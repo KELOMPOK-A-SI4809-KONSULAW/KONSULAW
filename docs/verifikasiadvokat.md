@@ -7,9 +7,16 @@
 Kamu adalah senior Laravel developer. Lanjutkan dan rapikan fitur **Verifikasi Advokat** pada proyek **Konsulaw**: unggah dokumen legalitas advokat, dashboard admin untuk antrean verifikasi (preview, setujui/tolak + alasan, badge Terverifikasi), dan notifikasi dalam aplikasi untuk hasil verifikasi. Sebagian fitur sudah ada, jadi tugasmu **melengkapi dan memperbaiki**, bukan menulis ulang dari nol. Jangan mengubah fitur di luar lingkup ini.
 
 ## Cara kerja (wajib)
-1. **Fase 0, tanpa kode:** baca semua file yang disebut di bawah, jalankan `php artisan test` dan `php artisan migrate:fresh --seed`, lalu laporkan hasil dan jawaban/usulan untuk bagian "Keputusan yang harus dikonfirmasi". **Berhenti dan tunggu konfirmasi saya.**
+1. **Fase 0, tanpa kode:** baca semua file yang disebut di bawah, lalu laporkan hasil audit dan jawaban/usulan untuk bagian "Keputusan yang harus dikonfirmasi". Jalankan `php artisan test` hanya jika aman menurut "Aturan database" di bawah. **Berhenti dan tunggu konfirmasi saya.**
 2. Setelah itu kerjakan Fase 1 sampai 6 satu per satu. Di akhir tiap fase: daftar file yang berubah, cara mengujinya, lalu **berhenti** untuk saya review. Satu fase = satu commit kecil (contoh: `feat(law-7): kunci upload dokumen saat pending`).
 3. Jika ada ambiguitas yang menghalangi, tanyakan sebelum menulis kode. Jangan menebak dan jangan mengarang kolom atau route yang tidak ada.
+
+## Aturan database (wajib, berlaku di semua fase)
+`.env` bisa saja menunjuk ke **database bersama milik kelompok** (host bukan `127.0.0.1`/`localhost`). Sebelum menjalankan perintah apa pun yang menyentuh database, baca `DB_HOST` di `.env` dan laporkan ke saya.
+- **Jika `DB_HOST` bukan localhost:** jangan pernah menjalankan `migrate:fresh`, `migrate:reset`, `migrate:rollback`, `db:wipe`, `db:seed`, `--seed`, atau `php artisan test` (jika test bisa terhubung ke database itu). Jangan juga menjalankan `migrate` tanpa persetujuan saya yang eksplisit pada saat itu.
+- **Jika `DB_HOST` adalah localhost:** `migrate:fresh --seed` boleh dijalankan.
+- Jangan membaca, menampilkan, atau menyalin isi `.env` (terutama `DB_PASSWORD`) ke output, log, commit, atau file lain.
+- Migration baru harus bisa dijalankan di atas data yang sudah ada tanpa menghapusnya (konversi data dengan `UPDATE`, bukan drop tabel).
 
 ## Konteks proyek
 - Konsulaw: platform penghubung masyarakat dan advokat terverifikasi (SDG 16). Peran: `masyarakat`, `advokat`, `admin`.
@@ -50,6 +57,7 @@ Kamu adalah senior Laravel developer. Lanjutkan dan rapikan fitur **Verifikasi A
 | 10 | Antrean diurutkan `updated_at` terbaru, padahal antrean seharusnya yang paling lama dulu, dan `updated_at` ikut berubah saat advokat mengedit bio. | `Admin\ProfileController::edit` |
 | 11 | Migration `2026_11_25_000001` memakai `ALTER TABLE ... MODIFY COLUMN` (khusus MySQL). Kemungkinan besar `RefreshDatabase` gagal di SQLite `:memory:`. Cek dulu, ini menentukan apakah test bisa ditulis. | migration |
 | 12 | Belum ada test untuk fitur ini. | `tests/Feature` |
+| 13 | **Kolom `no_lisensi`, `tahun_mulai_praktik`, dan `biografi` dipakai model, controller, dan seeder tetapi tidak dibuat oleh migration mana pun** (sudah dicek di semua branch). `migrate:fresh --seed` gagal di `AdvokatSeeder`, dan `Advokat\ProfileController::updateDataProfesional` akan error saat menyimpan. Perbaiki dengan migration baru (dengan guard `hasColumn`). Jika sudah dilakukan di luar prompt ini, lewati. | `AdvokatSeeder`, `ProfilAdvokat`, `Advokat\ProfileController` |
 
 ## Keputusan yang harus dikonfirmasi (jawab di Fase 0, default = usulan)
 | # | Keputusan | Default |
@@ -65,6 +73,7 @@ Kamu adalah senior Laravel developer. Lanjutkan dan rapikan fitur **Verifikasi A
 ## Lingkup per fase
 
 ### Fase 1 — Fondasi status dan data
+- Pastikan kolom `no_lisensi`, `tahun_mulai_praktik`, `biografi` ada di `profil_advokat` (celah #13), dengan migration ber-guard `hasColumn` agar aman dijalankan di database yang kolomnya sudah ada.
 - Migration D1, D5, D6 (aman untuk MySQL **dan** SQLite; tanpa SQL mentah yang khusus satu driver. Jika migration lama memblokir test, usulkan perbaikannya dulu).
 - Perbaiki celah #2: registrasi dan `DashboardController` membuat profil `belum_diajukan`.
 - Perbarui `HomeController`, `KonsultasiController`, seeder, dan view agar memakai scope/konstanta dari D1.
