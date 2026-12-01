@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\VerifikasiAdvokatController as AdminVerifikasiAdvokatController;
 use App\Http\Controllers\Advokat\DashboardController as AdvokatDashboardController;
 use App\Http\Controllers\Advokat\ProfileController as AdvokatProfileController;
+use App\Http\Controllers\AdvokatController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -26,8 +27,8 @@ use Illuminate\Support\Facades\Route;
 // Beranda Utama Konsulaw (Berisi Daftar Advokat Terverifikasi)
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
-// Halaman Cari Advokat (Direktori Publik)
-Route::get('/cari-advokat', [HomeController::class, 'index'])->name('advokat.index');
+// Halaman Cari Advokat (Direktori Publik Advokat Terverifikasi - LAW-14)
+Route::get('/cari-advokat', [AdvokatController::class, 'index'])->name('advokat.index');
 
 // Halaman Kamus Hukum
 Route::get('/kamus-hukum', function () {
