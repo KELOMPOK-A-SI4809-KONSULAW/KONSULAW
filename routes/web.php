@@ -27,8 +27,13 @@ use Illuminate\Support\Facades\Route;
 // Beranda Utama Konsulaw (Berisi Daftar Advokat Terverifikasi)
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
-// Halaman Cari Advokat (Direktori Publik Advokat Terverifikasi - LAW-14)
+// Halaman Cari Advokat (Direktori Publik Advokat Terverifikasi - LAW-14 & LAW-15)
 Route::get('/cari-advokat', [AdvokatController::class, 'index'])->name('advokat.index');
+
+// Halaman Detail Profil Advokat Terverifikasi (LAW-15)
+Route::get('/advokat/{id}', [AdvokatController::class, 'show'])
+    ->whereNumber('id')
+    ->name('advokat.show');
 
 // Halaman Kamus Hukum
 Route::get('/kamus-hukum', function () {
