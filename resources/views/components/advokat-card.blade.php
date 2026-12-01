@@ -13,51 +13,41 @@
         : ($advokat->user->wilayah->nama ?? 'Nasional');
 
     $bidangNames = $advokat->bidangHukum->pluck('nama')->toArray();
-    $ratingAvg = $advokat->ulasan->avg('rating');
-    $totalUlasan = $advokat->ulasan->count();
 
-    $tahunMulai = $advokat->tahun_mulai_praktik;
-    $lamaPraktik = $tahunMulai ? max(1, (int) date('Y') - (int) $tahunMulai) . ' tahun' : 'Berpengalaman';
-    $organisasi = $advokat->nama_organisasi ?: 'PERADI';
-    $biografi = $advokat->biografi
-        ?: ($advokat->pengalaman ?: 'Praktisi hukum berpengalaman yang siap memberikan telaah dan pendampingan hukum pra-litigasi.');
+    // Gunakan ulasanDisetujui agar ulasan yang ditolak/pending tidak tampil di skor publik
+    $ulasanApproved = $advokat->relationLoaded('ulasanDisetujui')
+        ? $advokat->ulasanDisetujui
+        : $advokat->ulasan->where('status_moderasi', 'disetujui');
 
-    $detailPayload = [
-        'nama'          => $namaAdvokat,
-        'inisial'       => $inisial,
-        'wilayah'       => $wilayahText,
-        'bidang'        => $bidangNames,
-        'tarif'         => 'Rp ' . number_format($advokat->tarif_konsultasi, 0, ',', '.') . ' / sesi',
-        'probono'       => $advokat->kuota_probono,
-        'ketersediaan'  => (bool) $advokat->ketersediaan,
-        'pengalaman'    => $lamaPraktik,
-        'organisasi'    => $organisasi,
-        'bio'           => $biografi,
-        'konsultasiUrl' => route('konsultasi.create', ['advokat' => $advokat->user_id]),
-    ];
+    $totalUlasan = $advokat->ulasan_disetujui_count ?? $ulasanApproved->count();
+    $ratingAvg = $advokat->ulasan_disetujui_avg_rating ?? ($totalUlasan > 0 ? $ulasanApproved->avg('rating') : null);
 @endphp
 
-<article class="rounded-[20px] border border-line bg-paper p-5 shadow-card transition hover:-translate-y-0.5 flex flex-col justify-between">
+<article class="group rounded-[20px] border border-line bg-paper p-5 shadow-card transition hover:-translate-y-0.5 hover:border-accent/40 flex flex-col justify-between">
     <div>
         {{-- Header Card: Foto / Fallback Inisial & Nama --}}
         <div class="flex items-start gap-3.5">
-            @if (! empty($advokat->user?->foto_profil))
-                <img
-                    src="{{ asset('storage/' . $advokat->user->foto_profil) }}"
-                    alt="{{ $namaAdvokat }}"
-                    loading="lazy"
-                    class="h-14 w-14 shrink-0 rounded-[16px] object-cover border border-line"
-                >
-            @else
-                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px] bg-accent-soft text-accent font-display font-bold text-xl">
-                    {{ $inisial }}
-                </div>
-            @endif
+            <a href="{{ route('advokat.show', $advokat->id) }}" class="shrink-0 focus:outline-none">
+                @if (! empty($advokat->user?->foto_profil))
+                    <img
+                        src="{{ asset('storage/' . $advokat->user->foto_profil) }}"
+                        alt="{{ $namaAdvokat }}"
+                        loading="lazy"
+                        class="h-14 w-14 rounded-[16px] object-cover border border-line"
+                    >
+                @else
+                    <div class="flex h-14 w-14 items-center justify-center rounded-[16px] bg-accent-soft text-accent font-display font-bold text-xl">
+                        {{ $inisial }}
+                    </div>
+                @endif
+            </a>
 
             <div class="flex-1 min-w-0">
-                <h2 class="font-display text-base sm:text-lg font-semibold text-ink leading-snug line-clamp-2">
-                    {{ $namaAdvokat }}
-                </h2>
+                <a href="{{ route('advokat.show', $advokat->id) }}" class="block focus:outline-none">
+                    <h2 class="font-display text-base sm:text-lg font-semibold text-ink leading-snug line-clamp-2 group-hover:text-accent transition">
+                        {{ $namaAdvokat }}
+                    </h2>
+                </a>
 
                 {{-- Badge Terverifikasi, Pro Bono, & Status Ketersediaan --}}
                 <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
@@ -111,8 +101,8 @@
             <svg class="h-3.5 w-3.5 text-amber-500 fill-amber-500 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z" />
             </svg>
-            @if ($totalUlasan > 0)
-                <span class="font-semibold text-ink">{{ number_format($ratingAvg, 1) }}</span>
+            @if ($totalUlasan > 0 && $ratingAvg !== null)
+                <span class="font-semibold text-ink">{{ number_format((float) $ratingAvg, 1) }}</span>
                 <span>({{ $totalUlasan }} ulasan)</span>
             @else
                 <span>Belum ada ulasan</span>
@@ -120,7 +110,7 @@
         </div>
     </div>
 
-    {{-- Footer Card: Tarif, Lihat Detail & Tombol Aksi --}}
+    {{-- Footer Card: Tarif, Lihat Profil & Tombol Aksi --}}
     <div class="mt-5 pt-3.5 border-t border-line flex items-center justify-between gap-2">
         <div>
             <span class="block text-[10px] text-ink-soft leading-tight">Tarif</span>
@@ -130,14 +120,12 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <button
-                type="button"
-                data-detail="{{ json_encode($detailPayload, JSON_UNESCAPED_UNICODE) }}"
-                onclick="bukaDetailAdvokat(JSON.parse(this.dataset.detail))"
-                class="min-h-[36px] px-2 text-xs font-semibold text-ink-soft hover:text-accent transition underline underline-offset-2 cursor-pointer"
+            <a
+                href="{{ route('advokat.show', $advokat->id) }}"
+                class="inline-flex items-center min-h-[36px] px-2 text-xs font-semibold text-ink-soft hover:text-accent transition underline underline-offset-2"
             >
-                Lihat detail
-            </button>
+                Lihat Profil
+            </a>
 
             @if ($advokat->ketersediaan)
                 <a

@@ -249,5 +249,4 @@
     {{-- INFORMASI BATASAN LAYANAN (PBI-08 & Bab 1.3 Proposal) --}}
     @include('components.scope-limitations')
 
-    <x-modal-detail-advokat />
 @endsection

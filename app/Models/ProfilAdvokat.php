@@ -165,5 +165,14 @@ class ProfilAdvokat extends Model
     {
         return $this->hasMany(Ulasan::class, 'advokat_id', 'user_id');
     }
+
+    /**
+     * Relasi ke Ulasan Klien yang telah lolos moderasi ('disetujui')
+     */
+    public function ulasanDisetujui()
+    {
+        return $this->hasMany(Ulasan::class, 'advokat_id', 'user_id')
+                    ->where('status_moderasi', 'disetujui');
+    }
 }
 
