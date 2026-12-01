@@ -4,8 +4,8 @@
 
 @php
     $namaAdvokat = $user->nama ?? $user->name ?? 'Advokat';
-    $statusVerif = $profil->status_verifikasi ?? 'pending';
-    $isVerif     = in_array($statusVerif, ['disetujui', 'terverifikasi']);
+    $statusVerif = $profil->status_verifikasi ?? \App\Models\ProfilAdvokat::STATUS_BELUM_DIAJUKAN;
+    $isVerif     = $profil->isTerverifikasi();
 @endphp
 
 @section('content')

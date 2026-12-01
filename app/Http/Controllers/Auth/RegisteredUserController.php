@@ -69,11 +69,11 @@ class RegisteredUserController extends Controller
                 'status_ekonomi' => $role === 'masyarakat' ? 'reguler' : null,
             ]);
 
-            // Jika mendaftar sebagai advokat, siapkan profil advokat awal (pending verifikasi dokumen)
+            // Jika mendaftar sebagai advokat, siapkan profil advokat awal (belum diajukan)
             if ($role === 'advokat') {
                 ProfilAdvokat::create([
                     'user_id'           => $user->id,
-                    'status_verifikasi' => 'pending',
+                    'status_verifikasi' => ProfilAdvokat::STATUS_BELUM_DIAJUKAN,
                     'ketersediaan'      => true,
                     'kuota_probono'     => 0,
                     'tarif_konsultasi'  => 0,

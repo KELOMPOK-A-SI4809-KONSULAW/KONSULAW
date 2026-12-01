@@ -9,8 +9,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        
-        DB::statement("ALTER TABLE `profil_advokat` MODIFY COLUMN `status_verifikasi` ENUM('belum_diajukan','pending','disetujui','terverifikasi','ditolak') NOT NULL DEFAULT 'belum_diajukan'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE `profil_advokat` MODIFY COLUMN `status_verifikasi` ENUM('belum_diajukan','pending','disetujui','terverifikasi','ditolak') NOT NULL DEFAULT 'belum_diajukan'");
+        } else {
+            Schema::table('profil_advokat', function (Blueprint $table) {
+                $table->string('status_verifikasi', 30)->default('belum_diajukan')->change();
+            });
+        }
 
         Schema::table('profil_advokat', function (Blueprint $table) {
             // 2. Kolom untuk catatan penolakan dari admin
@@ -37,6 +42,12 @@ return new class extends Migration
             }
         });
 
-        DB::statement("ALTER TABLE `profil_advokat` MODIFY COLUMN `status_verifikasi` ENUM('pending','disetujui','ditolak') NOT NULL DEFAULT 'pending'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE `profil_advokat` MODIFY COLUMN `status_verifikasi` ENUM('pending','disetujui','ditolak') NOT NULL DEFAULT 'pending'");
+        } else {
+            Schema::table('profil_advokat', function (Blueprint $table) {
+                $table->string('status_verifikasi', 30)->default('pending')->change();
+            });
+        }
     }
 };

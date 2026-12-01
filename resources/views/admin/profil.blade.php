@@ -335,191 +335,36 @@
             {{-- TAB 2: VERIFIKASI DOKUMEN ADVOKAT (Use Case C Hal 25-27 Proposal) --}}
             {{-- ======================================================== --}}
             @elseif($tabAktif === 'verifikasi-advokat')
-                <div class="space-y-6">
-                    <div class="rounded-[20px] border border-line bg-paper p-6 sm:p-8 shadow-card">
-                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-                            <div>
-                                <h2 class="font-display text-lg font-bold text-ink">Antrean Verifikasi Kredensial Advokat</h2>
-                                <p class="text-xs text-ink-soft">Pemeriksaan keabsahan Ijazah Sarjana Hukum (S.H.), Berita Acara Sumpah (BAS), dan Kartu Tanda Anggota (KTA).</p>
-                            </div>
-                            <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-bold text-warning">
-                                {{ $antreanAdvokat->count() }} Menunggu Tinjauan
-                            </span>
+                <div class="rounded-[20px] border border-line bg-paper p-6 sm:p-8 shadow-card space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div>
+                            <h2 class="font-display text-lg font-bold text-ink">Dashboard Verifikasi Advokat</h2>
+                            <p class="mt-1 text-xs text-ink-soft">
+                                Antrean pemeriksaan berkas, pratinjau dokumen legalitas, dan riwayat verifikasi kini tersedia di halaman khusus.
+                            </p>
                         </div>
-
-                        @if($antreanAdvokat->isEmpty())
-                            <div class="rounded-[14px] border border-line bg-ivory/50 p-8 text-center">
-                                <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-success mb-3">
-                                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                                    </svg>
-                                </div>
-                                <h3 class="font-display text-base font-bold text-ink">Semua Dokumen Telah Diverifikasi</h3>
-                                <p class="mt-1 text-xs text-ink-soft">Tidak ada permohonan verifikasi advokat yang sedang menunggu peninjauan saat ini.</p>
-                            </div>
-                        @else
-                            <div class="space-y-6">
-                                @foreach($antreanAdvokat as $adv)
-                                    @php
-                                        $uAdv = $adv->user;
-                                        $advInisial = mb_strtoupper(mb_substr($uAdv->nama ?? $uAdv->name ?? 'A', 0, 1) . mb_substr(explode(' ', $uAdv->nama ?? $uAdv->name ?? 'A')[1] ?? 'D', 0, 1));
-                                    @endphp
-                                    <div class="rounded-[16px] border border-amber-200 bg-amber-50/30 p-5 sm:p-6 transition hover:border-amber-300">
-                                        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-5">
-                                            {{-- Info Advokat --}}
-                                            <div class="flex items-start gap-4 flex-1">
-                                                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent text-white font-bold text-lg shadow-sm">
-                                                    {{ $advInisial }}
-                                                </div>
-                                                <div class="min-w-0">
-                                                    <h3 class="font-display text-base font-bold text-ink">{{ $uAdv->nama ?? $uAdv->name }}</h3>
-                                                    <p class="text-xs text-ink-soft">{{ $uAdv->email }} &bull; {{ $uAdv->no_hp }}</p>
-                                                    <div class="mt-2 flex flex-wrap gap-2 text-xs">
-                                                        <span class="rounded-md bg-paper border border-line px-2 py-0.5 font-medium text-ink">
-                                                            No. KTA: <strong>{{ $adv->no_kta ?? '—' }}</strong>
-                                                        </span>
-                                                        <span class="rounded-md bg-paper border border-line px-2 py-0.5 font-medium text-ink">
-                                                            No. BAS: <strong>{{ $adv->no_bas ?? '—' }}</strong>
-                                                        </span>
-                                                        @if($adv->tahun_mulai_praktik)
-                                                            <span class="rounded-md bg-paper border border-line px-2 py-0.5 font-medium text-ink">
-                                                                Praktik sejak: <strong>{{ $adv->tahun_mulai_praktik }}</strong>
-                                                            </span>
-                                                        @endif
-                                                    </div>
-
-                                                    @if($adv->bidangHukum->isNotEmpty())
-                                                        <div class="mt-2 flex flex-wrap gap-1">
-                                                            @foreach($adv->bidangHukum as $bh)
-                                                                <span class="rounded-full bg-accent-soft text-accent text-[10px] font-semibold px-2 py-0.5">
-                                                                    {{ $bh->nama }}
-                                                                </span>
-                                                            @endforeach
-                                                        </div>
-                                                    @endif
-                                                </div>
-                                            </div>
-
-                                            {{-- Berkas Dokumen --}}
-                                            <div class="w-full lg:w-72 bg-paper rounded-[12px] border border-line p-3.5 space-y-2">
-                                                <p class="text-xs font-bold text-ink">Dokumen Pendukung ({{ $adv->dokumen->count() }}/3):</p>
-                                                @forelse($adv->dokumen as $dok)
-                                                    <div class="flex items-center justify-between text-xs py-1 border-b border-line/60 last:border-b-0">
-                                                        <span class="font-semibold text-ink">{{ $dok->jenis }}</span>
-                                                        <a href="{{ route('admin.dokumen.unduh', $dok->id) }}" class="inline-flex items-center gap-1 text-accent hover:text-accent-dark font-medium underline">
-                                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                                                            </svg>
-                                                            Unduh Berkas
-                                                        </a>
-                                                    </div>
-                                                @empty
-                                                    <p class="text-xs text-danger">Belum ada dokumen yang diunggah.</p>
-                                                @endforelse
-                                            </div>
-                                        </div>
-
-                                        {{-- Tombol Aksi Verifikasi (Setujui / Tolak) --}}
-                                        <div class="mt-5 pt-4 border-t border-amber-200/80 flex flex-wrap items-center justify-end gap-3">
-                                            {{-- Tombol Tolak (Buka Modal) --}}
-                                            <button type="button" onclick="openModalTolak('{{ $adv->id }}', '{{ addslashes($uAdv->nama ?? $uAdv->name) }}')"
-                                                    class="rounded-full bg-red-50 border border-red-200 px-4 py-2 text-xs font-bold text-danger hover:bg-red-100 transition cursor-pointer">
-                                                Tolak Verifikasi...
-                                            </button>
-
-                                            {{-- Form Setujui --}}
-                                            <form method="POST" action="{{ route('admin.verifikasi.setujui', $adv->id) }}" onsubmit="return confirm('Apakah Anda yakin telah memeriksa dokumen dan menyetujui advokat {{ addslashes($uAdv->nama ?? $uAdv->name) }}?')">
-                                                @csrf
-                                                <button type="submit" class="rounded-full bg-emerald-700 px-5 py-2 text-xs font-bold text-white shadow-btn hover:bg-emerald-800 transition cursor-pointer">
-                                                    Setujui Verifikasi
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
+                        <a href="{{ route('admin.verifikasi.index') }}"
+                           class="inline-flex items-center gap-2 self-start rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-white shadow-btn transition hover:bg-accent-dark">
+                            Buka Halaman Verifikasi Advokat
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" /></svg>
+                        </a>
                     </div>
 
-                    {{-- Riwayat Verifikasi Terakhir --}}
-                    @if($riwayatVerifikasi->isNotEmpty())
-                        <div class="rounded-[20px] border border-line bg-paper p-6 shadow-card">
-                            <h3 class="font-display text-base font-bold text-ink mb-4">Riwayat Keputusan Verifikasi Terakhir</h3>
-                            <div class="divide-y divide-line">
-                                @foreach($riwayatVerifikasi as $rw)
-                                    @php $uRw = $rw->user; @endphp
-                                    <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                                        <div>
-                                            <span class="font-bold text-ink">{{ $uRw->nama ?? $uRw->name }}</span>
-                                            <span class="text-ink-soft ml-2">({{ $uRw->email }})</span>
-                                            @if($rw->catatan_verifikasi)
-                                                <p class="mt-0.5 text-danger font-medium">Catatan: {{ $rw->catatan_verifikasi }}</p>
-                                            @endif
-                                        </div>
-                                        <div class="flex items-center gap-3">
-                                            @if(in_array($rw->status_verifikasi, ['disetujui', 'terverifikasi']))
-                                                <span class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-success">
-                                                    Terverifikasi
-                                                </span>
-                                            @elseif($rw->status_verifikasi === 'ditolak')
-                                                <span class="rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 text-[11px] font-bold text-danger">
-                                                    Ditolak
-                                                </span>
-                                            @endif
-                                            <span class="text-ink-soft text-[11px]">{{ $rw->updated_at->diffForHumans() }}</span>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <div class="rounded-[14px] border border-line bg-ivory p-4">
+                            <p class="text-xs font-semibold text-ink-soft">Menunggu Pemeriksaan</p>
+                            <p class="mt-1 font-display text-2xl font-bold text-ink">{{ $totalAdvokatPending }}</p>
                         </div>
-                    @endif
-                </div>
-
-                {{-- Modal Dialog Tolak Verifikasi (Sesuai Use Case C Hal 26 Proposal) --}}
-                <div id="modal-tolak" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-                    <div class="bg-paper rounded-[20px] border border-line p-6 max-w-md w-full shadow-2xl animate-in fade-in zoom-in-95 duration-150">
-                        <div class="flex items-center justify-between mb-4">
-                            <h3 class="font-display text-base font-bold text-danger">Tolak Verifikasi Advokat</h3>
-                            <button type="button" onclick="closeModalTolak()" class="text-ink-soft hover:text-ink">
-                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                            </button>
+                        <div class="rounded-[14px] border border-line bg-ivory p-4">
+                            <p class="text-xs font-semibold text-ink-soft">Terverifikasi</p>
+                            <p class="mt-1 font-display text-2xl font-bold text-success">{{ $totalAdvokatAktif }}</p>
                         </div>
-                        <p class="text-xs text-ink-soft mb-3">
-                            Sistem mewajibkan Administrator memasukkan alasan penolakan secara jelas agar advokat yang bersangkutan dapat memperbaiki dokumen legalitasnya.
-                        </p>
-                        <form id="form-tolak-advokat" method="POST" action="">
-                            @csrf
-                            <div class="mb-4">
-                                <label for="alasan_penolakan" class="block text-xs font-bold text-ink mb-1.5">
-                                    Catatan / Alasan Penolakan <span class="text-danger">*</span>
-                                </label>
-                                <textarea id="alasan_penolakan" name="alasan_penolakan" rows="4" required
-                                    placeholder="Contoh: Foto Kartu Tanda Anggota (KTA) buram dan nomor BAS tidak sesuai dengan wilayah pengadilan."
-                                    class="block w-full rounded-[14px] border border-line bg-ivory px-3.5 py-2.5 text-xs text-ink placeholder-ink-soft/60 focus:border-danger focus:outline-none focus:ring-2 focus:ring-danger/20"></textarea>
-                            </div>
-                            <div class="flex items-center justify-end gap-2">
-                                <button type="button" onclick="closeModalTolak()" class="rounded-full bg-paper border border-line px-4 py-2 text-xs font-semibold text-ink-soft hover:bg-ivory cursor-pointer">
-                                    Batal
-                                </button>
-                                <button type="submit" class="rounded-full bg-danger px-4 py-2 text-xs font-bold text-white shadow-btn hover:bg-red-800 cursor-pointer">
-                                    Kirim Penolakan
-                                </button>
-                            </div>
-                        </form>
+                        <div class="rounded-[14px] border border-line bg-ivory p-4">
+                            <p class="text-xs font-semibold text-ink-soft">Ditolak</p>
+                            <p class="mt-1 font-display text-2xl font-bold text-danger">{{ $totalAdvokatDitolak }}</p>
+                        </div>
                     </div>
                 </div>
-
-                <script>
-                    function openModalTolak(advId, nama) {
-                        const modal = document.getElementById('modal-tolak');
-                        const form = document.getElementById('form-tolak-advokat');
-                        form.action = "{{ url('/admin/verifikasi-advokat') }}/" + advId + "/tolak";
-                        modal.classList.remove('hidden');
-                    }
-                    function closeModalTolak() {
-                        document.getElementById('modal-tolak').classList.add('hidden');
-                    }
-                </script>
 
             {{-- ======================================================== --}}
             {{-- TAB 3: VERIFIKASI PRO BONO (FR-04, PBI-09) --}}

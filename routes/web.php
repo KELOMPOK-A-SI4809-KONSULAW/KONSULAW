@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
+use App\Http\Controllers\Admin\VerifikasiAdvokatController as AdminVerifikasiAdvokatController;
 use App\Http\Controllers\Advokat\DashboardController as AdvokatDashboardController;
 use App\Http\Controllers\Advokat\ProfileController as AdvokatProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KonsultasiController;
 use App\Http\Controllers\Masyarakat\ProfileController as MasyarakatProfileController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\ProBonoApplicationController;
 use App\Http\Controllers\ProfileController;
@@ -69,6 +71,11 @@ Route::middleware('auth')->group(function () {
     // Hub Rute Profil Pengguna (Mengarahkan otomatis sesuai role)
     Route::get('/profil', [ProfileController::class, 'index'])->name('profil.index');
 
+    // Notifikasi dalam aplikasi (LAW-9)
+    Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
+    Route::post('/notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->name('notifikasi.baca');
+    Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
+
     // ---------------------------------------------------------------------
     // 0. Rute Modul Konsultasi & Pembayaran (Masyarakat & Advokat)
     // ---------------------------------------------------------------------
@@ -124,8 +131,11 @@ Route::middleware('auth')->group(function () {
         Route::put('/profil/info-pribadi', [AdvokatProfileController::class, 'updateInfoPribadi'])->name('profil.info-pribadi');
         Route::put('/profil/data-profesional', [AdvokatProfileController::class, 'updateDataProfesional'])->name('profil.data-profesional');
         Route::put('/profil/bidang-wilayah', [AdvokatProfileController::class, 'updateBidangWilayah'])->name('profil.bidang-wilayah');
-        Route::post('/profil/upload-dokumen', [AdvokatProfileController::class, 'uploadDokumen'])->name('profil.upload-dokumen');
+        Route::post('/profil/upload-dokumen', [AdvokatProfileController::class, 'uploadDokumen'])
+            ->middleware('throttle:15,1')
+            ->name('profil.upload-dokumen');
         Route::post('/profil/kirim-verifikasi', [AdvokatProfileController::class, 'kirimVerifikasi'])->name('profil.kirim-verifikasi');
+        Route::get('/dokumen/{id}/preview', [AdvokatProfileController::class, 'previewDokumen'])->name('dokumen.preview');
         Route::put('/profil/tarif-ketersediaan', [AdvokatProfileController::class, 'updateTarifKetersediaan'])->name('profil.tarif-ketersediaan');
         Route::put('/profil/kuota', [AdvokatProfileController::class, 'updateKuota'])->name('profil.kuota');
         Route::put('/profil/password', [AdvokatProfileController::class, 'updatePassword'])->name('profil.password');
@@ -141,10 +151,13 @@ Route::middleware('auth')->group(function () {
         Route::delete('/profil/foto', [AdminProfileController::class, 'hapusFoto'])->name('profil.hapus-foto');
         Route::put('/profil/password', [AdminProfileController::class, 'updatePassword'])->name('profil.password');
 
-        // Verifikasi Kredensial Advokat (FR-03 & Use Case C Hal 25-27 Proposal)
-        Route::post('/verifikasi-advokat/{id}/setujui', [AdminProfileController::class, 'setujuiAdvokat'])->name('verifikasi.setujui');
-        Route::post('/verifikasi-advokat/{id}/tolak', [AdminProfileController::class, 'tolakAdvokat'])->name('verifikasi.tolak');
-        Route::get('/dokumen-advokat/{id}/unduh', [AdminProfileController::class, 'unduhDokumen'])->name('dokumen.unduh');
+        // Verifikasi Kredensial Advokat (LAW-8 / D2)
+        Route::get('/verifikasi-advokat', [AdminVerifikasiAdvokatController::class, 'index'])->name('verifikasi.index');
+        Route::get('/verifikasi-advokat/{id}', [AdminVerifikasiAdvokatController::class, 'show'])->name('verifikasi.show');
+        Route::post('/verifikasi-advokat/{id}/setujui', [AdminVerifikasiAdvokatController::class, 'setujui'])->name('verifikasi.setujui');
+        Route::post('/verifikasi-advokat/{id}/tolak', [AdminVerifikasiAdvokatController::class, 'tolak'])->name('verifikasi.tolak');
+        Route::get('/dokumen-advokat/{id}/preview', [AdminVerifikasiAdvokatController::class, 'previewDokumen'])->name('dokumen.preview');
+        Route::get('/dokumen-advokat/{id}/unduh', [AdminVerifikasiAdvokatController::class, 'unduhDokumen'])->name('dokumen.unduh');
 
         // Verifikasi Status Ekonomi Masyarakat untuk Akses Pro Bono (FR-04, PBI-09)
         Route::post('/verifikasi-probono/{id}/setujui', [AdminProfileController::class, 'setujuiProBono'])->name('probono.setujui');

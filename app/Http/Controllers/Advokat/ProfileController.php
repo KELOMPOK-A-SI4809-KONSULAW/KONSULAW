@@ -9,9 +9,11 @@ use App\Models\ProfilAdvokat;
 use App\Models\Wilayah;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ProfileController extends Controller
 {
@@ -166,20 +168,37 @@ class ProfileController extends Controller
             'pengalaman.integer'  => 'Pengalaman harus berupa angka tahun.',
         ]);
 
+        $profil = $user->profilAdvokat;
+        $kredensialBerubah = $profil
+            && $profil->isTerverifikasi()
+            && ($profil->no_kta !== $validated['no_kta'] || $profil->no_bas !== $validated['no_bas']);
+
+        $payload = [
+            'no_kta'          => $validated['no_kta'],
+            'no_lisensi'      => $validated['no_kta'],
+            'no_bas'          => $validated['no_bas'],
+            'pengalaman'      => $validated['pengalaman'] . ' tahun',
+            'biografi'        => $validated['biografi'] ?? null,
+            'nama_organisasi' => $validated['nama_organisasi'] ?? null,
+        ];
+
+        if ($kredensialBerubah) {
+            $payload['status_verifikasi']  = ProfilAdvokat::STATUS_PENDING;
+            $payload['diajukan_pada']      = now();
+            $payload['catatan_verifikasi'] = null;
+        }
+
         $user->profilAdvokat()->updateOrCreate(
             ['user_id' => $user->id],
-            [
-                'no_kta'          => $validated['no_kta'],
-                'no_lisensi'      => $validated['no_kta'],
-                'no_bas'          => $validated['no_bas'],
-                'pengalaman'      => $validated['pengalaman'] . ' tahun',
-                'biografi'        => $validated['biografi'] ?? null,
-                'nama_organisasi' => $validated['nama_organisasi'] ?? null,
-            ]
+            $payload
         );
 
+        $pesan = $kredensialBerubah
+            ? 'Data profesional diperbarui. Karena No. KTA atau No. BAS diubah, status akun Anda kembali menjadi Menunggu Verifikasi dan profil sementara keluar dari direktori hingga disetujui ulang.'
+            : 'Data profesional berhasil disimpan.';
+
         return redirect()->route('advokat.profil.edit', ['tab' => 'data-profesional'])
-            ->with('success', 'Data profesional berhasil disimpan.');
+            ->with('success', $pesan);
     }
 
     /**
@@ -218,41 +237,82 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        $validated = $request->validate([
-            'jenis'  => ['required', 'in:KTA,BAS,Ijazah'],
-            'file'   => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-        ], [
-            'file.required' => 'File dokumen wajib dipilih.',
-            'file.mimes'    => 'Format file harus PDF, JPG, atau PNG.',
-            'file.max'      => 'Ukuran file maksimal 5 MB.',
-        ]);
-
         $profil = $user->profilAdvokat()->firstOrCreate(
             ['user_id' => $user->id],
-            ['status_verifikasi' => 'belum_diajukan', 'ketersediaan' => true]
+            ['status_verifikasi' => ProfilAdvokat::STATUS_BELUM_DIAJUKAN, 'ketersediaan' => true]
         );
 
-        // Hapus file lama jika ada
-        $existing = DokumenAdvokat::where('profil_advokat_id', $profil->id)
-            ->where('jenis', $validated['jenis'])
-            ->first();
+        if ($profil->status_verifikasi === ProfilAdvokat::STATUS_PENDING) {
+            if ($request->expectsJson()) {
+                abort(403, 'Dokumen tidak dapat diubah saat pengajuan sedang diperiksa admin.');
+            }
 
-        if ($existing && Storage::disk('private')->exists($existing->file)) {
-            Storage::disk('private')->delete($existing->file);
+            return redirect()->route('advokat.profil.edit', ['tab' => 'dokumen-verifikasi'])
+                ->with('error', 'Dokumen tidak dapat diubah karena pengajuan verifikasi Anda sedang diperiksa admin.');
         }
 
-        $path = $request->file('file')->store(
+        $validated = $request->validate([
+            'jenis' => ['required', 'in:KTA,BAS,Ijazah'],
+            'file'  => [
+                'required',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'mimetypes:application/pdf,image/jpeg,image/png',
+                'max:5120',
+            ],
+        ], [
+            'jenis.required'   => 'Jenis dokumen wajib dipilih (KTA, BAS, atau Ijazah).',
+            'jenis.in'         => 'Jenis dokumen tidak valid. Pilih KTA, BAS, atau Ijazah.',
+            'file.required'    => 'Berkas dokumen wajib dipilih sebelum mengunggah.',
+            'file.file'        => 'Unggahan harus berupa berkas yang valid.',
+            'file.mimes'       => 'Format berkas tidak didukung. Unggah berkas berformat PDF, JPG, atau PNG.',
+            'file.mimetypes'   => 'Tipe berkas tidak valid. Pastikan berkas asli berformat PDF, JPG, atau PNG.',
+            'file.max'         => 'Ukuran berkas melebihi 5 MB. Kompres atau pilih berkas yang lebih kecil.',
+        ]);
+
+        // Simpan file baru terlebih dahulu sebelum menghapus file lama
+        $newPath = $request->file('file')->store(
             'dokumen/advokat/' . $user->id,
             'private'
         );
 
-        DokumenAdvokat::updateOrCreate(
-            ['profil_advokat_id' => $profil->id, 'jenis' => $validated['jenis']],
-            ['file' => $path, 'status' => 'pending', 'catatan_admin' => null]
-        );
+        if (! $newPath) {
+            return redirect()->route('advokat.profil.edit', ['tab' => 'dokumen-verifikasi'])
+                ->with('error', 'Gagal menyimpan berkas ke server. Silakan coba unggah ulang.');
+        }
+
+        $existing = DokumenAdvokat::where('profil_advokat_id', $profil->id)
+            ->where('jenis', $validated['jenis'])
+            ->first();
+        $oldPath = $existing?->file;
+
+        $wasTerverifikasi = $profil->isTerverifikasi();
+
+        DB::transaction(function () use ($profil, $validated, $newPath, $wasTerverifikasi) {
+            DokumenAdvokat::updateOrCreate(
+                ['profil_advokat_id' => $profil->id, 'jenis' => $validated['jenis']],
+                ['file' => $newPath, 'status' => 'pending', 'catatan_admin' => null]
+            );
+
+            if ($wasTerverifikasi) {
+                $profil->update([
+                    'status_verifikasi'  => ProfilAdvokat::STATUS_PENDING,
+                    'diajukan_pada'      => now(),
+                    'catatan_verifikasi' => null,
+                ]);
+            }
+        });
+
+        if ($oldPath && $oldPath !== $newPath && Storage::disk('private')->exists($oldPath)) {
+            Storage::disk('private')->delete($oldPath);
+        }
+
+        $pesan = $wasTerverifikasi
+            ? "Dokumen {$validated['jenis']} berhasil diperbarui. Status verifikasi Anda kembali menjadi Menunggu Pemeriksaan dan profil sementara tidak tampil di direktori hingga disetujui ulang."
+            : "Dokumen {$validated['jenis']} berhasil diunggah.";
 
         return redirect()->route('advokat.profil.edit', ['tab' => 'dokumen-verifikasi'])
-            ->with('success', 'Dokumen ' . $validated['jenis'] . ' berhasil diunggah.');
+            ->with('success', $pesan);
     }
 
     /**
@@ -263,20 +323,62 @@ class ProfileController extends Controller
         $user   = $request->user();
         $profil = $user->profilAdvokat;
 
-        if (!$profil || !$profil->siapDikirim()) {
+        if (! $profil || ! in_array($profil->status_verifikasi, [ProfilAdvokat::STATUS_BELUM_DIAJUKAN, ProfilAdvokat::STATUS_DITOLAK], true)) {
             return redirect()->route('advokat.profil.edit', ['tab' => 'dokumen-verifikasi'])
-                ->with('error', 'Lengkapi semua data dan dokumen terlebih dahulu sebelum mengirim verifikasi.');
+                ->with('error', 'Pengajuan verifikasi hanya dapat dikirim saat status Belum Diajukan atau Ditolak.');
         }
 
-        if (!in_array($profil->status_verifikasi, ['belum_diajukan', 'ditolak'])) {
-            return redirect()->route('advokat.profil.edit')
-                ->with('error', 'Status verifikasi tidak memungkinkan pengiriman ulang.');
+        if (! $profil->siapDikirim()) {
+            return redirect()->route('advokat.profil.edit', ['tab' => 'dokumen-verifikasi'])
+                ->with('error', 'Lengkapi semua data profesional, bidang, wilayah, dan ketiga dokumen terlebih dahulu sebelum mengirim verifikasi.');
         }
 
-        $profil->update(['status_verifikasi' => 'pending']);
+        DB::transaction(function () use ($profil) {
+            $profil->update([
+                'status_verifikasi'  => ProfilAdvokat::STATUS_PENDING,
+                'diajukan_pada'      => now(),
+                'catatan_verifikasi' => null,
+            ]);
+
+            DokumenAdvokat::where('profil_advokat_id', $profil->id)
+                ->where('status', 'tidak_valid')
+                ->update([
+                    'status'        => 'pending',
+                    'catatan_admin' => null,
+                ]);
+        });
 
         return redirect()->route('advokat.profil.edit', ['tab' => 'dokumen-verifikasi'])
             ->with('success', 'Profil berhasil dikirim! Admin akan memeriksa dokumen Anda. Anda akan menerima notifikasi hasilnya.');
+    }
+
+    /**
+     * Preview dokumen milik advokat sendiri secara inline dari disk private.
+     */
+    public function previewDokumen(Request $request, int $id): BinaryFileResponse
+    {
+        $dokumen = DokumenAdvokat::with('profilAdvokat')->findOrFail($id);
+
+        if (! $dokumen->profilAdvokat || $dokumen->profilAdvokat->user_id !== $request->user()->id) {
+            abort(403, 'Anda tidak memiliki izin untuk mengakses dokumen ini.');
+        }
+
+        $disk = Storage::disk('private');
+        if (! $disk->exists($dokumen->file)) {
+            abort(404, 'Berkas dokumen tidak ditemukan di penyimpanan server.');
+        }
+
+        $fullPath = $disk->path($dokumen->file);
+        $mimeType = $disk->mimeType($dokumen->file) ?: 'application/octet-stream';
+        $ext      = pathinfo($fullPath, PATHINFO_EXTENSION);
+        $filename = "Dokumen_{$dokumen->jenis}" . ($ext ? ".{$ext}" : '');
+
+        return response()->file($fullPath, [
+            'Content-Type'           => $mimeType,
+            'Content-Disposition'    => 'inline; filename="' . $filename . '"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control'          => 'private, no-store',
+        ]);
     }
 
     /**

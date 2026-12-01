@@ -7,11 +7,11 @@
     $status  = $profil->status_verifikasi ?? 'belum_diajukan';
 
     // Tentukan kondisi banner (1-5 sesuai README)
-    if ($status === 'belum_diajukan') {
+    if ($status === \App\Models\ProfilAdvokat::STATUS_BELUM_DIAJUKAN) {
         $kondisi = $persen === 0 ? 1 : ($persen === 100 ? '1-siap' : 2);
-    } elseif ($status === 'pending') {
+    } elseif ($status === \App\Models\ProfilAdvokat::STATUS_PENDING) {
         $kondisi = 3;
-    } elseif (in_array($status, ['disetujui', 'terverifikasi'])) {
+    } elseif ($profil->isTerverifikasi()) {
         $kondisi = 4;
     } else {
         $kondisi = 5; // ditolak
@@ -87,11 +87,8 @@
                         {{ $nama }}
                     </h1>
                     {{-- Badge Status Verifikasi --}}
-                    @if(in_array($status, ['disetujui', 'terverifikasi']))
-                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold text-success">
-                            <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/></svg>
-                            Terverifikasi
-                        </span>
+                    @if($profil->isTerverifikasi())
+                        <x-badge-status status="terverifikasi" />
                     @elseif($status === 'pending')
                         <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-bold text-amber-800">
                             <svg class="h-3.5 w-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -148,7 +145,7 @@
 
             {{-- Tombol Lihat Tampilan Publik --}}
             <div class="shrink-0">
-                @if(in_array($status, ['disetujui', 'terverifikasi']))
+                @if($profil->isTerverifikasi())
                     <a href="{{ route('home') }}" target="_blank"
                        class="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.964-7.178Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
@@ -479,6 +476,12 @@
             @elseif($tabAktif === 'data-profesional')
                 <div class="rounded-[20px] border border-line bg-paper p-6 sm:p-8 shadow-card">
                     <h2 class="font-display text-lg font-bold text-ink mb-5">Data Profesional</h2>
+                    @if($profil->isTerverifikasi())
+                        <div class="mb-5 flex items-start gap-2.5 rounded-[12px] border border-warning/30 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                            <svg class="h-4 w-4 shrink-0 mt-0.5 text-warning" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>
+                            <span><strong>Perhatian:</strong> Mengubah No. KTA atau No. BAS akan mengembalikan status verifikasi Anda menjadi Menunggu Pemeriksaan dan profil sementara keluar dari direktori hingga disetujui ulang oleh admin.</span>
+                        </div>
+                    @endif
                     <form method="POST" action="{{ route('advokat.profil.data-profesional') }}" class="space-y-5">
                         @csrf @method('PUT')
 
@@ -627,8 +630,15 @@
                     <h2 class="font-display text-lg font-bold text-ink mb-2">Dokumen Verifikasi</h2>
                     <div class="mb-5 flex items-start gap-2 rounded-[10px] border border-line bg-ivory/80 px-3.5 py-3 text-xs text-ink-soft">
                         <svg class="h-4 w-4 shrink-0 mt-0.5 text-info" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>
-                        <span>Dokumen disimpan di server privat terenkripsi dan hanya dapat ditinjau oleh tim verifikator admin untuk validasi kredensial. Berkas tidak akan ditampilkan ke publik.</span>
+                        <span>Dokumen disimpan di server privat dan hanya dapat dilihat oleh Anda serta admin verifikator. Berkas tidak pernah ditampilkan ke publik.</span>
                     </div>
+
+                    @if($profil->isTerverifikasi())
+                        <div class="mb-5 flex items-start gap-2.5 rounded-[12px] border border-warning/30 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                            <svg class="h-4 w-4 shrink-0 mt-0.5 text-warning" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>
+                            <span><strong>Perhatian:</strong> Mengganti dokumen setelah berstatus Terverifikasi akan mengembalikan status akun ke Menunggu Pemeriksaan dan profil sementara tidak tampil di direktori sampai disetujui ulang.</span>
+                        </div>
+                    @endif
 
                     @php
                         $docsConfig = [
@@ -636,7 +646,7 @@
                             'BAS'    => ['label' => 'Berita Acara Sumpah (BAS)', 'desc' => 'PDF/JPG/PNG, maks 5 MB'],
                             'KTA'    => ['label' => 'Kartu Tanda Anggota (KTA)', 'desc' => 'PDF/JPG/PNG, maks 5 MB'],
                         ];
-                        $isPending = in_array($status, ['pending']);
+                        $isPending = $status === \App\Models\ProfilAdvokat::STATUS_PENDING;
                     @endphp
 
                     <div class="space-y-4">
@@ -647,33 +657,47 @@
                                     <div>
                                         <p class="font-semibold text-sm text-ink">{{ $cfg['label'] }}</p>
                                         @if($dok)
-                                            <div class="mt-1 flex items-center gap-2">
+                                            <div class="mt-1.5 flex flex-wrap items-center gap-2">
                                                 @if($dok->status === 'valid')
-                                                    <span class="inline-flex items-center gap-1 text-xs font-semibold text-success">
-                                                        <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/></svg>
+                                                    <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-success">
+                                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
                                                         Disetujui
                                                     </span>
                                                 @elseif($dok->status === 'tidak_valid')
-                                                    <span class="inline-flex items-center gap-1 text-xs font-semibold text-danger">
-                                                        <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd"/></svg>
+                                                    <span class="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 text-xs font-semibold text-danger">
+                                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
                                                         Ditolak
                                                     </span>
                                                 @else
-                                                    <span class="text-xs font-semibold text-warning">⏳ Menunggu pemeriksaan</span>
+                                                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-semibold text-warning">
+                                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+                                                        Menunggu
+                                                    </span>
                                                 @endif
-                                                <span class="text-xs text-ink-soft">· {{ basename($dok->file) }}</span>
+                                                <span class="text-xs text-ink-soft">{{ basename($dok->file) }}</span>
+                                                <a href="{{ route('advokat.dokumen.preview', $dok->id) }}" target="_blank" rel="noopener"
+                                                   class="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline">
+                                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.964-7.178Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
+                                                    Lihat Berkas
+                                                </a>
                                             </div>
                                             @if($dok->catatan_admin)
-                                                <p class="mt-1 text-xs text-danger">Catatan Admin: {{ $dok->catatan_admin }}</p>
+                                                <p class="mt-1.5 text-xs text-danger">Catatan Admin: {{ $dok->catatan_admin }}</p>
                                             @endif
-                                            <p class="mt-0.5 text-xs text-ink-soft">Diunggah: {{ $dok->updated_at->translatedFormat('d M Y, H:i') }}</p>
+                                            <p class="mt-1 text-xs text-ink-soft">Diunggah: {{ $dok->updated_at->translatedFormat('d M Y, H:i') }}</p>
                                         @else
-                                            <p class="mt-1 text-xs text-ink-soft italic">Belum diunggah — {{ $cfg['desc'] }}</p>
+                                            <div class="mt-1.5 flex items-center gap-2">
+                                                <span class="inline-flex items-center gap-1 rounded-full bg-line/60 px-2.5 py-0.5 text-xs font-semibold text-ink-soft">
+                                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m6.75 12-3-3m0 0-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
+                                                    Belum diunggah
+                                                </span>
+                                                <span class="text-xs text-ink-soft">{{ $cfg['desc'] }}</span>
+                                            </div>
                                         @endif
                                     </div>
 
-                                    {{-- Upload form per dokumen —- Hanya aktif jika bukan Pending --}}
-                                    @if(!$isPending || $dok?->status === 'tidak_valid')
+                                    {{-- Upload form per dokumen — Dikunci saat Pending --}}
+                                    @if(!$isPending)
                                         <form method="POST" action="{{ route('advokat.profil.upload-dokumen') }}" enctype="multipart/form-data"
                                               class="shrink-0 flex items-end gap-2">
                                             @csrf
@@ -690,8 +714,11 @@
                                                 Unggah
                                             </button>
                                         </form>
-                                    @elseif($isPending)
-                                        <span class="text-xs text-ink-soft italic shrink-0">Dikunci saat Pending</span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 text-xs text-ink-soft italic shrink-0">
+                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>
+                                            Dikunci saat Pending
+                                        </span>
                                     @endif
                                 </div>
                             </div>
@@ -699,14 +726,15 @@
                     </div>
 
                     {{-- Tombol Kirim untuk Verifikasi --}}
-                    @if(in_array($status, ['belum_diajukan', 'ditolak']))
+                    @if(in_array($status, [\App\Models\ProfilAdvokat::STATUS_BELUM_DIAJUKAN, \App\Models\ProfilAdvokat::STATUS_DITOLAK], true))
                         <div class="mt-6 pt-5 border-t border-line">
                             @if($profil->siapDikirim())
                                 <form action="{{ route('advokat.profil.kirim-verifikasi') }}" method="POST">
                                     @csrf
                                     <button type="submit"
-                                        class="w-full sm:w-auto rounded-full bg-success px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:opacity-90">
-                                        ✓ Kirim untuk Verifikasi
+                                        class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-success px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:opacity-90">
+                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+                                        Kirim untuk Verifikasi
                                     </button>
                                     <p class="mt-2 text-xs text-ink-soft">Proses verifikasi 1-3 hari kerja. Anda akan menerima notifikasi hasilnya.</p>
                                 </form>
@@ -786,7 +814,7 @@
                 <div class="rounded-[20px] border border-line bg-paper p-6 sm:p-8 shadow-card">
                     <h2 class="font-display text-lg font-bold text-ink mb-5">Kuota Pro Bono</h2>
 
-                    @if(!in_array($status, ['disetujui', 'terverifikasi']))
+                    @if(!$profil->isTerverifikasi())
                         <div class="mb-5 rounded-[12px] border border-line bg-ivory/80 p-4 text-sm text-ink-soft">
                             Atur kuota setelah profil Anda terverifikasi. Field dapat diisi sebagai persiapan.
                         </div>

@@ -51,7 +51,7 @@ class KonsultasiController extends Controller
 
             // Validasi kredensial advokat terpilih
             if ($advUser && $advUser->profilAdvokat &&
-                in_array($advUser->profilAdvokat->status_verifikasi, ['disetujui', 'terverifikasi']) &&
+                $advUser->profilAdvokat->isTerverifikasi() &&
                 $advUser->profilAdvokat->ketersediaan) {
 
                 // Cegah pengajuan duplikasi bila sudah ada konsultasi aktif
@@ -75,7 +75,7 @@ class KonsultasiController extends Controller
         // Daftar advokat terverifikasi yang siap konsultasi (untuk Langkah 1)
         $daftarAdvokat = User::where('role', 'advokat')
             ->whereHas('profilAdvokat', function ($q) {
-                $q->whereIn('status_verifikasi', ['disetujui', 'terverifikasi'])
+                $q->terverifikasi()
                   ->where('ketersediaan', true);
             })
             ->with(['profilAdvokat.bidangHukum', 'profilAdvokat.wilayahPraktik', 'profilAdvokat.ulasan', 'wilayah'])
@@ -134,7 +134,7 @@ class KonsultasiController extends Controller
         $advokat = User::with('profilAdvokat')->findOrFail($validated['advokat_id']);
         $profilAdvokat = $advokat->profilAdvokat;
 
-        if (! $profilAdvokat || ! in_array($profilAdvokat->status_verifikasi, ['disetujui', 'terverifikasi']) || ! $profilAdvokat->ketersediaan) {
+        if (! $profilAdvokat || ! $profilAdvokat->isTerverifikasi() || ! $profilAdvokat->ketersediaan) {
             return back()->withInput()->with('error', 'Advokat ini saat ini sedang tidak menerima konsultasi baru.');
         }
 

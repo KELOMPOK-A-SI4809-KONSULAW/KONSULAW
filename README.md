@@ -715,3 +715,30 @@ Tampilkan indikator langkah (misalnya 1 / 4). Untuk pintu masuk dari kartu advok
 6. Integrasi Midtrans sandbox: tabel `pembayaran`, Snap, webhook, status menunggu_pembayaran.
 7. Chat, rating, dan laporan.
 8. Pengujian alur lintas peran (masyarakat, advokat, admin).
+
+---
+
+## Uji Verifikasi Advokat (LAW-7, LAW-8, LAW-9)
+
+### Akun Seed (dari `UserSeeder` & `AdvokatSeeder`)
+- **Admin:** `admin@konsulaw.id` / `password123`
+- **Advokat terverifikasi (contoh):** `ratna.advokat@konsulaw.id` / `password123`
+
+### Langkah Uji Manual
+1. **Registrasi & Upload Dokumen (LAW-7):**
+   - Daftar akun baru dengan peran **Advokat** di `/register` (status awal otomatis `belum_diajukan`).
+   - Lengkapi tab **Informasi Pribadi**, **Data Profesional**, **Bidang & Wilayah**, lalu unggah **Ijazah S.H.**, **BAS**, dan **KTA** (PDF/JPG/PNG, maks 5 MB) di tab **Dokumen Verifikasi**.
+   - Klik **Lihat Berkas** untuk memastikan preview inline berjalan dan hanya pemilik yang dapat mengakses.
+   - Klik **Kirim untuk Verifikasi** → status berubah ke `pending` dan form unggah terkunci di server.
+2. **Pemeriksaan Admin (LAW-8):**
+   - Login sebagai admin (`admin@konsulaw.id`), buka menu **Verifikasi Advokat** (`/admin/verifikasi-advokat`).
+   - Pastikan antrean terurut dari pengajuan paling lama. Buka detail pengajuan untuk memeriksa data profesional berdampingan dengan preview 3 dokumen.
+   - Uji **Tolak Verifikasi** (alasan wajib minimal 10 karakter + opsional centang dokumen bermasalah) maupun **Setujui Verifikasi**.
+3. **Notifikasi & Direktori (LAW-9):**
+   - Login kembali sebagai advokat → cek ikon lonceng di navbar dan halaman `/notifikasi`.
+   - Jika disetujui: banner hijau tampil, badge **Terverifikasi** aktif, dan profil tampil di direktori beranda (`/`).
+   - Jika ditolak: banner merah menampilkan `catatan_verifikasi`, advokat dapat mengganti dokumen yang ditandai lalu mengirim ulang.
+4. **Test Otomatis:**
+   ```bash
+   php artisan test tests/Feature/VerifikasiAdvokatTest.php
+   ```
