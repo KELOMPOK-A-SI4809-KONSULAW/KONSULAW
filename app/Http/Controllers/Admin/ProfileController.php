@@ -37,9 +37,9 @@ class ProfileController extends Controller
         $tabAktif = $request->get('tab', 'informasi-pribadi');
 
         // Statistik operasional platform (Proposal Bab 3 & 4)
-        $totalAdvokatPending = ProfilAdvokat::where('status_verifikasi', 'pending')->count();
-        $totalAdvokatAktif   = ProfilAdvokat::whereIn('status_verifikasi', ['disetujui', 'terverifikasi'])->count();
-        $totalAdvokatDitolak = ProfilAdvokat::where('status_verifikasi', 'ditolak')->count();
+        $totalAdvokatPending = ProfilAdvokat::where('status_verifikasi', ProfilAdvokat::STATUS_PENDING)->count();
+        $totalAdvokatAktif   = ProfilAdvokat::terverifikasi()->count();
+        $totalAdvokatDitolak = ProfilAdvokat::where('status_verifikasi', ProfilAdvokat::STATUS_DITOLAK)->count();
 
         $totalProBonoPending = Schema::hasTable('verifikasi_ekonomi')
             ? DB::table('verifikasi_ekonomi')->where('status', 'pending')->count()
@@ -57,7 +57,7 @@ class ProfileController extends Controller
 
         // Riwayat verifikasi advokat (yang sudah diproses)
         $riwayatVerifikasi = ProfilAdvokat::with(['user.wilayah', 'dokumen', 'bidangHukum'])
-            ->whereIn('status_verifikasi', ['disetujui', 'terverifikasi', 'ditolak'])
+            ->whereIn('status_verifikasi', [ProfilAdvokat::STATUS_TERVERIFIKASI, ProfilAdvokat::STATUS_DITOLAK])
             ->latest('updated_at')
             ->take(15)
             ->get();
@@ -235,7 +235,7 @@ class ProfileController extends Controller
         $profil = ProfilAdvokat::with('user')->findOrFail($id);
 
         $profil->update([
-            'status_verifikasi'  => 'disetujui',
+            'status_verifikasi'  => ProfilAdvokat::STATUS_TERVERIFIKASI,
             'catatan_verifikasi' => null,
             'ketersediaan'       => true,
         ]);

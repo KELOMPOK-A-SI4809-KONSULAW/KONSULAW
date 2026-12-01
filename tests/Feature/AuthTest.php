@@ -67,7 +67,7 @@ class AuthTest extends TestCase
         $this->assertTrue(Hash::check('katasandi123', $user->password));
     }
 
-    public function test_advokat_dapat_mendaftar_dan_profil_advokat_dibuat_dengan_status_pending(): void
+    public function test_advokat_dapat_mendaftar_dan_profil_advokat_dibuat_dengan_status_belum_diajukan(): void
     {
         $response = $this->post('/register', [
             'nama'                  => 'Sari Dewi, S.H.',
@@ -84,10 +84,10 @@ class AuthTest extends TestCase
         $user = User::where('email', 'sari.dewi@kantorhukum.id')->firstOrFail();
         $this->assertEquals('advokat', $user->role);
 
-        // Profil advokat otomatis terbuat dan berstatus verifikasi 'pending'
+        // Profil advokat otomatis terbuat dan berstatus verifikasi 'belum_diajukan'
         $this->assertDatabaseHas('profil_advokat', [
             'user_id'           => $user->id,
-            'status_verifikasi' => 'pending',
+            'status_verifikasi' => 'belum_diajukan',
         ]);
     }
 

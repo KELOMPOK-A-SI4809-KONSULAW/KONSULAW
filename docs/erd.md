@@ -51,29 +51,37 @@ erDiagram
     notifikasi {
         bigint id PK
         bigint user_id FK
+        string tipe
         string judul
         text isi
-        string tipe
-        boolean sudah_dibaca
+        string tautan
+        timestamp dibaca_pada
     }
     profil_advokat {
         bigint id PK
         bigint user_id FK
         string no_kta
         string no_bas
-        text bio
-        int pengalaman_tahun
+        string no_lisensi
+        text pengalaman
+        smallint tahun_mulai_praktik
+        text biografi
+        string nama_organisasi
         decimal tarif_konsultasi
-        int kuota_pro_bono
-        int kuota_terpakai
-        enum status_verifikasi "pending|terverifikasi|ditolak"
-        decimal rating_rata
+        int kuota_probono
+        boolean ketersediaan
+        enum status_verifikasi "belum_diajukan|pending|terverifikasi|ditolak"
+        text catatan_verifikasi
+        timestamp diajukan_pada
+        bigint diverifikasi_oleh FK
+        timestamp diverifikasi_pada
     }
     dokumen_advokat {
         bigint id PK
         bigint profil_advokat_id FK
-        enum jenis "ijazah|bas|kta"
-        string file_path
+        enum jenis "KTA|BAS|Ijazah"
+        string file
+        enum status "pending|valid|tidak_valid"
         text catatan_admin
     }
     bidang_hukum {

@@ -23,7 +23,7 @@ class DashboardController extends Controller
         $profil = $user->profilAdvokat ?? ProfilAdvokat::firstOrCreate(
             ['user_id' => $user->id],
             [
-                'status_verifikasi' => 'pending',
+                'status_verifikasi' => ProfilAdvokat::STATUS_BELUM_DIAJUKAN,
                 'ketersediaan'      => true,
                 'kuota_probono'     => 5,
                 'tarif_konsultasi'  => 0,

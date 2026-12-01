@@ -185,12 +185,7 @@
 
                                         {{-- Badge Terverifikasi & Pro Bono --}}
                                         <div class="mt-1 flex items-center gap-1.5 flex-wrap">
-                                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-success border border-emerald-200">
-                                                <svg class="h-3 w-3 text-success shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                                                </svg>
-                                                <span>Terverifikasi</span>
-                                            </span>
+                                            <x-badge-status status="terverifikasi" />
 
                                             @if ($advokat->kuota_probono > 0)
                                                 <span class="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent-dark">

@@ -28,8 +28,8 @@
                 @if(auth()->user()->role === 'admin')
                     {{-- Navigasi khusus Administrator --}}
                     <a
-                        href="{{ route('admin.profil.edit', ['tab' => 'verifikasi-advokat']) }}"
-                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->is('admin/profil*') && request('tab') === 'verifikasi-advokat' ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                        href="{{ route('admin.verifikasi.index') }}"
+                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.verifikasi.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >
                         Verifikasi Advokat
                     </a>
@@ -41,7 +41,7 @@
                     </a>
                     <a
                         href="{{ route('admin.profil.edit') }}"
-                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->is('admin/profil*') && request('tab') !== 'verifikasi-advokat' ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->is('admin/profil*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >
                         Profil Admin
                     </a>
@@ -118,6 +118,88 @@
         {{-- Sisi Kanan: Status Pengguna --}}
         <div class="flex items-center gap-2">
             @auth
+                {{-- Lonceng Notifikasi (LAW-9) --}}
+                <div class="relative">
+                    <button
+                        type="button"
+                        id="notif-bell-btn"
+                        onclick="toggleNotifDropdown()"
+                        aria-label="Notifikasi"
+                        aria-expanded="false"
+                        class="relative flex h-10 w-10 items-center justify-center rounded-full border border-line bg-paper text-ink transition hover:border-accent hover:text-accent cursor-pointer"
+                    >
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                        </svg>
+                        @if(($unreadNotifikasiCount ?? 0) > 0)
+                            <span class="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
+                                {{ $unreadNotifikasiCount > 99 ? '99+' : $unreadNotifikasiCount }}
+                            </span>
+                        @endif
+                    </button>
+
+                    <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 max-w-[90vw] rounded-[20px] border border-line bg-paper p-3 shadow-xl z-50">
+                        <div class="flex items-center justify-between border-b border-line pb-2 mb-2 px-1">
+                            <span class="font-display text-sm font-bold text-ink">Notifikasi</span>
+                            @if(($unreadNotifikasiCount ?? 0) > 0)
+                                <form method="POST" action="{{ route('notifikasi.baca-semua') }}">
+                                    @csrf
+                                    <button type="submit" class="text-[11px] font-semibold text-accent hover:underline cursor-pointer">
+                                        Tandai semua dibaca
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+
+                        @if(($recentNotifikasi ?? collect())->isEmpty())
+                            <p class="py-4 text-center text-xs text-ink-soft">Belum ada notifikasi.</p>
+                        @else
+                            <div class="space-y-1.5 max-h-72 overflow-y-auto">
+                                @foreach($recentNotifikasi as $notif)
+                                    @php $belum = ! $notif->sudahDibaca(); @endphp
+                                    <form method="POST" action="{{ route('notifikasi.baca', $notif->id) }}">
+                                        @csrf
+                                        <button type="submit"
+                                                class="w-full text-left rounded-[12px] p-2.5 transition cursor-pointer {{ $belum ? 'bg-accent-soft/45 hover:bg-accent-soft/70' : 'hover:bg-ivory' }}">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <p class="text-xs font-bold text-ink line-clamp-1">{{ $notif->judul ?? 'Pemberitahuan' }}</p>
+                                                @if($belum)
+                                                    <span class="mt-1 h-2 w-2 rounded-full bg-accent shrink-0"></span>
+                                                @endif
+                                            </div>
+                                            <p class="mt-0.5 text-[11px] text-ink-soft line-clamp-2">{{ $notif->isi }}</p>
+                                            <p class="mt-1 text-[10px] text-ink-soft/80">{{ $notif->created_at?->diffForHumans() }}</p>
+                                        </button>
+                                    </form>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        <div class="mt-2 border-t border-line pt-2 text-center">
+                            <a href="{{ route('notifikasi.index') }}" class="text-xs font-semibold text-accent hover:underline">
+                                Lihat semua notifikasi
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <script>
+                    function toggleNotifDropdown() {
+                        const dd = document.getElementById('notif-dropdown');
+                        const btn = document.getElementById('notif-bell-btn');
+                        const hidden = dd.classList.toggle('hidden');
+                        btn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+                    }
+                    document.addEventListener('click', function (e) {
+                        const dd = document.getElementById('notif-dropdown');
+                        const btn = document.getElementById('notif-bell-btn');
+                        if (dd && btn && !dd.contains(e.target) && !btn.contains(e.target)) {
+                            dd.classList.add('hidden');
+                            btn.setAttribute('aria-expanded', 'false');
+                        }
+                    });
+                </script>
+
                 @php
                     $namaUser = auth()->user()->nama ?? auth()->user()->name ?? 'Pengguna';
                     $bagianNama = preg_split('/\s+/', trim($namaUser)) ?: ['A', 'N'];

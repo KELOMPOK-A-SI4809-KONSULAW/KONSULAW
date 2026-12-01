@@ -9,12 +9,17 @@ class Notifikasi extends Model
 {
     use HasFactory;
 
+    public const TIPE_VERIFIKASI_DISETUJUI = 'verifikasi_advokat_disetujui';
+    public const TIPE_VERIFIKASI_DITOLAK   = 'verifikasi_advokat_ditolak';
+
     protected $table = 'notifikasi';
 
     protected $fillable = [
         'user_id',
         'tipe',
+        'judul',
         'isi',
+        'tautan',
         'dibaca_pada',
     ];
 
@@ -23,6 +28,16 @@ class Notifikasi extends Model
         return [
             'dibaca_pada' => 'datetime',
         ];
+    }
+
+    public function scopeBelumDibaca($query)
+    {
+        return $query->whereNull('dibaca_pada');
+    }
+
+    public function sudahDibaca(): bool
+    {
+        return $this->dibaca_pada !== null;
     }
 
     public function user()
