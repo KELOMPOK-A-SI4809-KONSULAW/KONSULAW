@@ -34,6 +34,7 @@ class ProfilAdvokat extends Model
         'nama_organisasi',
         'tarif_konsultasi',
         'kuota_probono',
+        'kuota_terpakai',
         'ketersediaan',
         'status_verifikasi',
         'catatan_verifikasi',
@@ -100,6 +101,7 @@ class ProfilAdvokat extends Model
             'tahun_mulai_praktik' => 'integer',
             'tarif_konsultasi'    => 'decimal:2',
             'kuota_probono'       => 'integer',
+            'kuota_terpakai'      => 'integer',
             'ketersediaan'        => 'boolean',
             'diajukan_pada'       => 'datetime',
             'diverifikasi_pada'   => 'datetime',
@@ -108,12 +110,19 @@ class ProfilAdvokat extends Model
 
     public function scopeTerverifikasi($query)
     {
-        return $query->where('status_verifikasi', self::STATUS_TERVERIFIKASI);
+        return $query
+            ->where('status_verifikasi', self::STATUS_TERVERIFIKASI)
+            ->whereHas('user', fn ($userQuery) => $userQuery->where('status_akun', 'aktif'));
     }
 
     public function isTerverifikasi(): bool
     {
         return $this->status_verifikasi === self::STATUS_TERVERIFIKASI;
+    }
+
+    public function sisaKuotaProBono(): int
+    {
+        return max(0, (int) $this->kuota_probono - (int) $this->kuota_terpakai);
     }
 
     /**

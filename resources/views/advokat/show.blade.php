@@ -71,12 +71,12 @@
                                         </span>
                                     @endif
 
-                                    @if ($advokat->kuota_probono > 0)
+                                    @if ($advokat->sisaKuotaProBono() > 0)
                                         <span class="inline-flex items-center gap-1 rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent-dark">
                                             <svg class="h-3.5 w-3.5 text-accent shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
                                             </svg>
-                                            <span>Pro Bono: Sisa {{ $advokat->kuota_probono }} Kuota</span>
+                                            <span>Pro Bono: Sisa {{ $advokat->sisaKuotaProBono() }} Kuota</span>
                                         </span>
                                     @endif
                                 </div>
@@ -273,8 +273,8 @@
 
                             <div class="mt-3 flex items-center justify-between text-xs">
                                 <span class="text-ink-soft">Kuota Pro Bono (Gratis)</span>
-                                @if ($advokat->kuota_probono > 0)
-                                    <span class="font-bold text-accent-dark">Sisa {{ $advokat->kuota_probono }} kuota</span>
+                                @if ($advokat->sisaKuotaProBono() > 0)
+                                    <span class="font-bold text-accent-dark">Sisa {{ $advokat->sisaKuotaProBono() }} kuota</span>
                                 @else
                                     <span class="font-semibold text-ink-soft">Penuh bulan ini</span>
                                 @endif

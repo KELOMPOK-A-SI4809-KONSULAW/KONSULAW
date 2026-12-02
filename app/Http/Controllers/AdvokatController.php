@@ -34,12 +34,16 @@ class AdvokatController extends Controller
             ));
         }
 
-        $baseQuery = ProfilAdvokat::query()->terverifikasi();
+        // Direktori publik hanya memuat advokat yang terverifikasi, akunnya aktif,
+        // dan sedang membuka layanan (flowbisnis.md aturan direktori).
+        $baseQuery = ProfilAdvokat::query()
+            ->terverifikasi()
+            ->where('ketersediaan', true);
 
         $totalTerverifikasi = (clone $baseQuery)->count();
         $totalProBonoTersedia = (clone $baseQuery)
             ->where('ketersediaan', true)
-            ->where('kuota_probono', '>', 0)
+            ->whereColumn('kuota_probono', '>', 'kuota_terpakai')
             ->count();
 
         $query = (clone $baseQuery)
@@ -106,7 +110,7 @@ class AdvokatController extends Controller
 
         // 5. Filter ketersediaan kuota Pro Bono
         if ($request->boolean('pro_bono')) {
-            $query->where('kuota_probono', '>', 0);
+            $query->whereColumn('kuota_probono', '>', 'kuota_terpakai');
         }
 
         // 6. Filter hanya advokat yang sedang membuka layanan (FR-06)
@@ -127,7 +131,7 @@ class AdvokatController extends Controller
                 $query->orderBy('tarif_konsultasi', 'desc');
                 break;
             case 'pro_bono_terbanyak':
-                $query->orderByDesc('kuota_probono')
+                $query->orderByRaw('(kuota_probono - kuota_terpakai) DESC')
                       ->orderByDesc('ketersediaan');
                 break;
             default:
@@ -166,6 +170,7 @@ class AdvokatController extends Controller
     {
         $advokat = ProfilAdvokat::query()
             ->terverifikasi()
+            ->where('ketersediaan', true)
             ->with([
                 'user.wilayah',
                 'bidangHukum',
@@ -195,7 +200,7 @@ class AdvokatController extends Controller
         if ($request->user() && $request->user()->role === 'masyarakat' && Schema::hasTable('konsultasi')) {
             $konsultasiAktif = Konsultasi::where('masyarakat_id', $request->user()->id)
                 ->where('advokat_id', $advokat->user_id)
-                ->whereIn('status', ['menunggu_tanggapan', 'menunggu_pembayaran', 'berlangsung', 'diajukan', 'diproses'])
+                ->whereIn('status', ['menunggu_pembayaran', 'diajukan', 'berlangsung'])
                 ->latest('id')
                 ->first();
         }

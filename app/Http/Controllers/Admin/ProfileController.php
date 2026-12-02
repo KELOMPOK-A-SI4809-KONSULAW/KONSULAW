@@ -7,6 +7,7 @@ use App\Models\DokumenAdvokat;
 use App\Models\ProfilAdvokat;
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Services\NotifikasiService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ProfileController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
     /**
      * Menampilkan halaman Pengelolaan Profil & Pusat Kendali Administrator.
      * Sesuai Proposal Kelompok A_Sdg 16: FR-01, FR-02, FR-03, FR-04, FR-15, FR-16.
@@ -85,7 +87,7 @@ class ProfileController extends Controller
                     'users.nama as nama_user',
                     'users.email as email_user'
                 )
-                ->whereIn('verifikasi_ekonomi.status', ['disetujui', 'pro_bono', 'ditolak'])
+                ->whereIn('verifikasi_ekonomi.status', ['pro_bono', 'reguler'])
                 ->latest('verifikasi_ekonomi.updated_at')
                 ->take(15)
                 ->get();
@@ -322,14 +324,23 @@ class ProfileController extends Controller
             return back()->with('error', 'Data pengajuan pro bono tidak ditemukan.');
         }
 
+        $validated = $request->validate(['catatan_admin' => ['nullable', 'string', 'max:500']]);
+
         DB::table('verifikasi_ekonomi')->where('id', $id)->update([
-            'status'         => 'disetujui',
+            'status'         => 'pro_bono',
+            'catatan_admin'  => $validated['catatan_admin'] ?? null,
             'diperiksa_oleh' => $request->user()->id,
             'updated_at'     => now(),
         ]);
 
         // Perbarui status ekonomi akun masyarakat menjadi 'pro_bono'
         User::where('id', $verif->user_id)->update(['status_ekonomi' => 'pro_bono']);
+        $warga = User::find($verif->user_id);
+        if ($warga) {
+            $isi = 'Status ekonomi Anda ditetapkan Pro Bono. Anda kini dapat mengajukan layanan Pro Bono.';
+            if (! empty($validated['catatan_admin'])) $isi .= ' Catatan: ' . $validated['catatan_admin'];
+            $this->notifikasiService->kirim($warga, 'status_ekonomi', 'Status Pro Bono Disetujui', $isi, route('masyarakat.profil.edit', ['tab' => 'status-layanan']));
+        }
 
         return redirect()->route('admin.profil.edit', ['tab' => 'verifikasi-probono'])
             ->with('success', 'Status ekonomi masyarakat berhasil diverifikasi dan disetujui untuk akses Layanan Pro Bono!');
@@ -356,15 +367,43 @@ class ProfileController extends Controller
         }
 
         DB::table('verifikasi_ekonomi')->where('id', $id)->update([
-            'status'         => 'ditolak',
+            'status'         => 'reguler',
             'catatan_admin'  => $validated['catatan_admin'],
             'diperiksa_oleh' => $request->user()->id,
             'updated_at'     => now(),
         ]);
 
         User::where('id', $verif->user_id)->update(['status_ekonomi' => 'reguler']);
+        $warga = User::find($verif->user_id);
+        if ($warga) {
+            $this->notifikasiService->kirim($warga, 'status_ekonomi', 'Status Pro Bono Belum Disetujui', 'Pengajuan belum memenuhi persyaratan. Akun Anda tetap berstatus Reguler. Catatan: ' . $validated['catatan_admin'], route('masyarakat.profil.edit', ['tab' => 'status-layanan']));
+        }
 
         return redirect()->route('admin.profil.edit', ['tab' => 'verifikasi-probono'])
             ->with('success', 'Pengajuan verifikasi status ekonomi telah ditolak.');
+    }
+
+    public function pendingProBono(Request $request, int $id): RedirectResponse
+    {
+        $validated = $request->validate(['catatan_admin' => ['nullable', 'string', 'max:500']]);
+        $verif = DB::table('verifikasi_ekonomi')->where('id', $id)->first();
+        if (! $verif) return back()->with('error', 'Data pengajuan tidak ditemukan.');
+
+        DB::table('verifikasi_ekonomi')->where('id', $id)->update([
+            'status' => 'pending',
+            'catatan_admin' => $validated['catatan_admin'] ?? null,
+            'diperiksa_oleh' => $request->user()->id,
+            'updated_at' => now(),
+        ]);
+        User::whereKey($verif->user_id)->update(['status_ekonomi' => 'pending']);
+        $warga = User::find($verif->user_id);
+        if ($warga) {
+            $isi = 'Pemeriksaan status ekonomi Anda masih menunggu tindak lanjut.';
+            if (! empty($validated['catatan_admin'])) $isi .= ' Catatan: ' . $validated['catatan_admin'];
+            $this->notifikasiService->kirim($warga, 'status_ekonomi', 'Status Pro Bono Menunggu', $isi, route('masyarakat.profil.edit', ['tab' => 'status-layanan']));
+        }
+
+        return redirect()->route('admin.profil.edit', ['tab' => 'verifikasi-probono'])
+            ->with('success', 'Status pengajuan dikembalikan menjadi Pending.');
     }
 }

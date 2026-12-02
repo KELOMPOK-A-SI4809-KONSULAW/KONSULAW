@@ -45,7 +45,7 @@ class ProBonoApplicationController extends Controller
 
         if ($existing && in_array(
             $existing->status,
-            ['pending', 'disetujui'],
+            ['pending', 'pro_bono'],
             true
         )) {
             return back()->with(

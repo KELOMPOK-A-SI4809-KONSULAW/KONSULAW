@@ -64,7 +64,7 @@ class ProfileController extends Controller
             $daftarKonsultasi = $query->latest('created_at')->get();
 
             $totalBerjalan = Konsultasi::where('masyarakat_id', $user->id)
-                ->whereIn('status', ['menunggu_tanggapan', 'menunggu_pembayaran', 'berlangsung'])
+                ->whereIn('status', ['menunggu_pembayaran', 'diajukan', 'berlangsung'])
                 ->count();
 
             $totalSelesai = Konsultasi::where('masyarakat_id', $user->id)

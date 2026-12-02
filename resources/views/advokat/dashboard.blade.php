@@ -133,7 +133,7 @@
         {{-- ============================================================ --}}
         {{-- 4 KARTU STATISTIK RINGKAS --}}
         {{-- ============================================================ --}}
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="rounded-[20px] border border-line bg-paper p-5 shadow-card">
                 <span class="text-[10px] uppercase font-bold text-ink-soft tracking-wider">Antrean Masuk</span>
                 <p class="font-display text-2xl sm:text-3xl font-bold text-ink mt-1">
@@ -143,27 +143,20 @@
             </div>
 
             <div class="rounded-[20px] border border-line bg-paper p-5 shadow-card">
-                <span class="text-[10px] uppercase font-bold text-ink-soft tracking-wider">Sesi Berlangsung</span>
+                <span class="text-[10px] uppercase font-bold text-ink-soft tracking-wider">Warga Sedang Ditangani</span>
                 <p class="font-display text-2xl sm:text-3xl font-bold text-success mt-1">
-                    {{ $konsultasiBerlangsung->count() }}
+                    {{ $wargaSedangDitangani }}
                 </p>
-                <p class="text-[11px] text-ink-soft mt-0.5">Chat aktif saat ini</p>
-            </div>
-
-            <div class="rounded-[20px] border border-line bg-paper p-5 shadow-card">
-                <span class="text-[10px] uppercase font-bold text-ink-soft tracking-wider">Menunggu Pembayaran</span>
-                <p class="font-display text-2xl sm:text-3xl font-bold text-accent mt-1">
-                    {{ $konsultasiMenungguBayar->count() }}
-                </p>
-                <p class="text-[11px] text-ink-soft mt-0.5">Batas bayar klien 24 jam</p>
+                <p class="text-[11px] text-ink-soft mt-0.5">Warga dengan sesi berlangsung</p>
             </div>
 
             <div class="rounded-[20px] border border-line bg-paper p-5 shadow-card">
                 <span class="text-[10px] uppercase font-bold text-ink-soft tracking-wider">Sisa Kuota Pro Bono</span>
                 <p class="font-display text-2xl sm:text-3xl font-bold text-purple-900 mt-1">
-                    {{ $profil->kuota_probono ?? 0 }}
+                    {{ $profil->sisaKuotaProBono() }}
                 </p>
-                <p class="text-[11px] text-ink-soft mt-0.5">Alokasi bulan ini</p>
+                <p class="text-[11px] text-ink-soft mt-0.5">Total {{ $profil->kuota_probono }} · Terpakai {{ $profil->kuota_terpakai }} bulan ini</p>
+                <a href="{{ route('advokat.profil.edit', ['tab' => 'kuota-probono']) }}" class="mt-2 inline-block text-xs font-bold text-accent hover:underline">Atur kuota</a>
             </div>
         </div>
 
@@ -347,39 +340,6 @@
                 @endforelse
             </div>
         </div>
-
-        {{-- ============================================================ --}}
-        {{-- BAGIAN 3: MENUNGGU PEMBAYARAN KLIEN --}}
-        {{-- ============================================================ --}}
-        @if ($konsultasiMenungguBayar->count() > 0)
-            <div class="rounded-[24px] border border-line bg-paper p-6 sm:p-8 shadow-card">
-                <div class="border-b border-line pb-4 mb-4">
-                    <h2 class="font-display text-base sm:text-lg font-bold text-ink">
-                        Menunggu Pembayaran dari Klien (Jalur Reguler)
-                    </h2>
-                    <p class="text-xs text-ink-soft mt-0.5">
-                        Klien memiliki waktu 24 jam untuk melunasi tagihan. Chat terbuka otomatis setelah pembayaran terverifikasi.
-                    </p>
-                </div>
-
-                <div class="divide-y divide-line">
-                    @foreach ($konsultasiMenungguBayar as $mb)
-                        <div class="py-3 flex items-center justify-between gap-3 text-xs">
-                            <div>
-                                <h4 class="font-bold text-ink">{{ $mb->judul }}</h4>
-                                <p class="text-ink-soft mt-0.5">
-                                    Klien: {{ $mb->masyarakat->nama ?? $mb->masyarakat->name }} &bull; Disetujui: {{ $mb->updated_at->diffForHumans() }}
-                                </p>
-                            </div>
-                            <div class="text-right shrink-0">
-                                <span class="font-bold text-ink block">Rp {{ number_format($mb->pembayaran?->jumlah ?? $profil->tarif_konsultasi, 0, ',', '.') }}</span>
-                                <span class="text-[10px] text-amber-800 font-semibold">Menunggu Pelunasan</span>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        @endif
 
         {{-- ============================================================ --}}
         {{-- BAGIAN 4: RIWAYAT KONSULTASI TERDAHULU --}}

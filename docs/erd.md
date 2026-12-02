@@ -37,8 +37,12 @@ erDiagram
         string email UK
         string no_hp
         string password
+        string nik
+        string alamat
+        string foto_profil
         enum role "masyarakat|advokat|admin"
-        enum status_akun "aktif|nonaktif"
+        enum status_akun "aktif|nonaktif|pending"
+        enum status_ekonomi "reguler|pro_bono|pending"
         bigint wilayah_id FK
     }
     wilayah {
@@ -50,7 +54,7 @@ erDiagram
     verifikasi_ekonomi {
         bigint id PK
         bigint user_id FK
-        string dokumen_path
+        string dokumen
         enum status "pending|pro_bono|reguler"
         text catatan_admin
         bigint diperiksa_oleh FK
@@ -61,28 +65,32 @@ erDiagram
         string tipe
         string judul
         text isi
-        string url
-        boolean sudah_dibaca
+        string tautan
+        timestamp dibaca_pada
     }
     profil_advokat {
         bigint id PK
         bigint user_id FK
         string no_kta
         string no_bas
-        text bio
-        int pengalaman_tahun
+        string no_lisensi
+        text pengalaman
+        int tahun_mulai_praktik
+        text biografi
+        string nama_organisasi
         int tarif_konsultasi
-        int kuota_pro_bono
+        int kuota_probono "total kuota"
         int kuota_terpakai
         boolean tersedia
-        enum status_verifikasi "pending|terverifikasi|ditolak"
+        enum status_verifikasi "belum_diajukan|pending|terverifikasi|ditolak"
         decimal rating_rata
     }
     dokumen_advokat {
         bigint id PK
         bigint profil_advokat_id FK
-        enum jenis "ijazah|bas|kta"
-        string file_path
+        enum jenis "KTA|BAS|Ijazah"
+        string file
+        enum status "pending|valid|tidak_valid"
         text catatan_admin
     }
     bidang_hukum {
@@ -92,7 +100,7 @@ erDiagram
     }
     advokat_bidang {
         bigint profil_advokat_id FK
-        bigint bidang_hukum_id FK
+        bigint bidang_id FK
     }
     advokat_wilayah {
         bigint profil_advokat_id FK
@@ -102,15 +110,19 @@ erDiagram
         bigint id PK
         bigint masyarakat_id FK
         bigint advokat_id FK
-        bigint bidang_hukum_id FK
+        bigint bidang_id FK
         enum jenis_layanan "reguler|pro_bono"
+        string judul
         text kronologi
+        text pertanyaan_hukum
+        text lampiran "JSON berkas yang diunggah"
         int tarif "snapshot, 0 untuk pro bono"
         enum status "menunggu_pembayaran|diajukan|berlangsung|selesai|ditolak|dibatalkan"
         string alasan_penolakan "opsional"
         timestamp diterima_at
         timestamp selesai_at
         timestamp dibatalkan_at
+        timestamp batas_bayar
     }
     pembayaran {
         bigint id PK
@@ -131,13 +143,17 @@ erDiagram
         bigint konsultasi_id FK
         bigint pengirim_id FK
         text isi
+        string lampiran
         timestamp created_at
     }
     ulasan {
         bigint id PK
         bigint konsultasi_id FK
+        bigint masyarakat_id FK
+        bigint advokat_id FK
         tinyint rating "1-5"
         text komentar
+        enum status_moderasi "pending|disetujui|ditolak"
     }
     laporan {
         bigint id PK
@@ -174,21 +190,21 @@ erDiagram
 - `konsultasi`: pengajuan warga ke advokat. Reguler lahir `menunggu_pembayaran`. Pro bono lahir `diajukan`.
 - `pembayaran`: percobaan bayar Midtrans per konsultasi reguler. Maksimal satu `lunas`.
 - `ulasan`: rating 1-5, satu per konsultasi.
-- `notifikasi`: `url` = tujuan saat diklik.
+- `notifikasi`: `tautan` = tujuan saat diklik; `dibaca_pada` kosong berarti belum dibaca.
 - `kamus_hukum`, `peraturan`: konten edukasi yang dikelola admin.
 - Lainnya: referensi dan pivot N:M.
 
 ## Aturan data
 
 - Reguler: `konsultasi` = `menunggu_pembayaran` + `pembayaran` `pending`. Jadi `diajukan` (tampil ke advokat) hanya setelah `pembayaran.status = lunas`.
-- Pro bono: syarat status ekonomi efektif `pro_bono` dan `kuota_pro_bono - kuota_terpakai > 0`. Lolos = `diajukan`. Tanpa record `pembayaran`.
+- Pro bono: syarat status ekonomi efektif `pro_bono` dan `kuota_probono - kuota_terpakai > 0`. Lolos = `diajukan`. Tanpa record `pembayaran`.
 - `kuota_terpakai` bertambah saat advokat menerima pro bono (`DB::transaction` + `lockForUpdate()`). Tidak pernah dikurangi.
 - Warga membatalkan hanya saat `menunggu_pembayaran`. Setelah `diajukan`: tidak ada pembatalan, tidak ada refund.
 - `pembayaran.gross_amount = konsultasi.tarif`, dibaca di server.
 - `ulasan.konsultasi_id` UNIQUE, hanya jika `selesai`.
 - Satu pasangan warga-advokat maksimal satu konsultasi aktif (`menunggu_pembayaran`, `diajukan`, `berlangsung`).
 - `pesan_konsultasi` hanya dibuat saat `berlangsung`.
-- `kuota_pro_bono >= kuota_terpakai` saat diedit.
+- `kuota_probono >= kuota_terpakai` saat diedit.
 - Pivot memakai composite unique.
 
 ## Query turunan (beranda advokat)
@@ -197,7 +213,7 @@ erDiagram
 |---|---|
 | Permintaan Masuk | `COUNT(konsultasi)`: `advokat_id = me`, `status = 'diajukan'` |
 | Warga Sedang Ditangani | `COUNT(DISTINCT masyarakat_id)`: `advokat_id = me`, `status = 'berlangsung'` |
-| Sisa Kuota | `kuota_pro_bono - kuota_terpakai` |
+| Sisa Kuota | `kuota_probono - kuota_terpakai` |
 
 Indeks: `konsultasi (advokat_id, status)`, `konsultasi (masyarakat_id, status)`, `pembayaran (konsultasi_id, status)`.
 

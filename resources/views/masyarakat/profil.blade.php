@@ -331,9 +331,9 @@
                                 </svg>
                                 Sedang Diproses
                             </span>
-                        @elseif ($verifikasiEkonomi && $verifikasiEkonomi->status === 'ditolak')
+                        @elseif ($verifikasiEkonomi && $verifikasiEkonomi->status === 'reguler')
                             <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-3.5 py-1 text-xs font-bold text-danger">
-                                Ditolak
+                                Status Reguler · Pengajuan Belum Disetujui
                             </span>
                         @else
                             <span class="inline-flex items-center gap-1.5 rounded-full bg-paper border border-line px-3.5 py-1 text-xs font-semibold text-ink-soft">
@@ -344,7 +344,7 @@
                 </div>
 
                 {{-- KONDISI 1: BELUM PERNAH MENGAJUKAN --}}
-                @if ($statusEko === 'reguler' && (!$verifikasiEkonomi || $verifikasiEkonomi->status !== 'ditolak'))
+                @if ($statusEko === 'reguler' && (!$verifikasiEkonomi || $verifikasiEkonomi->status !== 'reguler'))
                     <div class="mt-6 space-y-6">
                         <div class="rounded-[16px] bg-ivory border border-line p-5 space-y-3">
                             <h3 class="font-display text-base font-bold text-ink">
@@ -486,7 +486,7 @@
                     </div>
 
                 {{-- KONDISI 4: DITOLAK (DENGAN ALASAN & UNGGAH ULANG) --}}
-                @elseif ($verifikasiEkonomi && $verifikasiEkonomi->status === 'ditolak')
+                @elseif ($verifikasiEkonomi && $verifikasiEkonomi->status === 'reguler')
                     <div class="mt-6 space-y-6">
                         <div class="rounded-[16px] bg-red-50 border border-red-200 p-5 space-y-2">
                             <div class="flex items-center gap-2 text-danger font-bold text-sm">
@@ -547,7 +547,7 @@
                         $statusQuery = request('status', 'semua');
                         $filters = [
                             'semua'               => 'Semua',
-                            'menunggu_tanggapan'  => 'Menunggu Tanggapan',
+                            'diajukan'            => 'Menunggu Tanggapan',
                             'menunggu_pembayaran' => 'Menunggu Pembayaran',
                             'berlangsung'         => 'Berlangsung',
                             'selesai'             => 'Selesai',
@@ -591,7 +591,7 @@
                                     <span class="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-xs font-bold text-blue-800">
                                         Menunggu Pembayaran
                                     </span>
-                                @elseif ($k->status === 'menunggu_tanggapan')
+                                @elseif ($k->status === 'diajukan')
                                     <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-bold text-amber-800">
                                         Menunggu Tanggapan
                                     </span>

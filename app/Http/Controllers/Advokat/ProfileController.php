@@ -419,12 +419,19 @@ class ProfileController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'kuota_probono' => ['required', 'integer', 'min:0', 'max:10'],
+            'kuota_probono' => ['required', 'integer', 'min:0', 'max:100'],
         ], [
             'kuota_probono.required' => 'Kuota pro bono wajib diisi.',
             'kuota_probono.integer'  => 'Kuota harus berupa angka bulat.',
-            'kuota_probono.max'      => 'Kuota maksimal 10 kasus per bulan.',
+            'kuota_probono.max'      => 'Kuota maksimal 100 kasus per bulan.',
         ]);
+
+        $profil = $user->profilAdvokat;
+        if ($validated['kuota_probono'] < (int) ($profil?->kuota_terpakai ?? 0)) {
+            return back()->withInput()->withErrors([
+                'kuota_probono' => 'Total kuota tidak boleh lebih kecil daripada kuota yang sudah terpakai bulan ini.',
+            ]);
+        }
 
         $user->profilAdvokat()->updateOrCreate(
             ['user_id' => $user->id],

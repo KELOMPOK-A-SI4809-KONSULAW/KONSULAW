@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\EdukasiHukumController as AdminEdukasiHukumController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\VerifikasiAdvokatController as AdminVerifikasiAdvokatController;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Controllers\Advokat\DashboardController as AdvokatDashboardController;
 use App\Http\Controllers\Advokat\ProfileController as AdvokatProfileController;
 use App\Http\Controllers\AdvokatController;
@@ -76,7 +78,7 @@ Route::post('/midtrans/notification', [PembayaranController::class, 'webhook'])-
 // =========================================================================
 // Rute Pengguna Terautentikasi (Auth Protected)
 // =========================================================================
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     // Keluar / Logout
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
@@ -123,6 +125,7 @@ Route::middleware('auth')->group(function () {
     // 2. Rute Pengelolaan Profil & Layanan ADVOKAT
     // ---------------------------------------------------------------------
     Route::middleware('role:advokat')->prefix('advokat')->name('advokat.')->group(function () {
+        Route::get('/', [AdvokatDashboardController::class, 'index'])->name('home');
         // Dasbor
         Route::get('/dashboard', [AdvokatDashboardController::class, 'index'])->name('dashboard');
         Route::put('/layanan', [AdvokatDashboardController::class, 'updateLayanan'])->name('layanan.update');
@@ -157,6 +160,7 @@ Route::middleware('auth')->group(function () {
     // 3. Rute Pengelolaan Profil & Pusat Kendali ADMINISTRATOR (Proposal Sdg 16)
     // ---------------------------------------------------------------------
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/', [AdminDashboardController::class, 'index'])->name('home');
         Route::get('/profil', [AdminProfileController::class, 'edit'])->name('profil.edit');
         Route::put('/profil/info', [AdminProfileController::class, 'updateInfo'])->name('profil.update-info');
         Route::post('/profil/foto', [AdminProfileController::class, 'updateFoto'])->name('profil.foto');
@@ -174,6 +178,7 @@ Route::middleware('auth')->group(function () {
         // Verifikasi Status Ekonomi Masyarakat untuk Akses Pro Bono (FR-04, PBI-09)
         Route::post('/verifikasi-probono/{id}/setujui', [AdminProfileController::class, 'setujuiProBono'])->name('probono.setujui');
         Route::post('/verifikasi-probono/{id}/tolak', [AdminProfileController::class, 'tolakProBono'])->name('probono.tolak');
+        Route::post('/verifikasi-probono/{id}/pending', [AdminProfileController::class, 'pendingProBono'])->name('probono.pending');
 
         // CRUD Konten Edukasi Hukum oleh Admin (LAW-17 / FR-14 / PBI-07)
         Route::prefix('edukasi')->name('edukasi.')->group(function () {

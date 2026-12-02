@@ -62,7 +62,7 @@ class AuthenticatedSessionController extends Controller
         $user = Auth::user();
 
         // Pemeriksaan status akun aktif/nonaktif (NFR-01 Security & FR-15)
-        if ($user->status_akun === 'nonaktif') {
+        if ($user->status_akun !== 'aktif') {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -82,11 +82,11 @@ class AuthenticatedSessionController extends Controller
 
         // Pengalihan berdasarkan peran (Advokat -> Profil Advokat, Admin -> Profil & Panel Admin)
         if ($user->role === 'advokat') {
-            return redirect()->route('advokat.profil.edit')->with('success', $pesanPeran);
+            return redirect()->route('advokat.home')->with('success', $pesanPeran);
         }
 
         if ($user->role === 'admin') {
-            return redirect()->route('admin.profil.edit')->with('success', $pesanPeran);
+            return redirect()->route('admin.home')->with('success', $pesanPeran);
         }
 
         return redirect()->intended('/')->with('success', $pesanPeran);

@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\BidangHukum;
 use App\Models\Konsultasi;
 use App\Models\PesanKonsultasi;
+use App\Models\Pembayaran;
 use App\Models\ProfilAdvokat;
 use App\Models\Ulasan;
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Services\NotifikasiService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +21,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class KonsultasiController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
     /**
      * Menampilkan formulir pengajuan konsultasi (B2.1, B4A.3, B4A.4).
      * Mendukung 2 pintu masuk:
@@ -57,7 +60,7 @@ class KonsultasiController extends Controller
                 // Cegah pengajuan duplikasi bila sudah ada konsultasi aktif
                 $duplikat = Konsultasi::where('masyarakat_id', $user->id)
                     ->where('advokat_id', $advUser->id)
-                    ->whereIn('status', ['menunggu_tanggapan', 'menunggu_pembayaran', 'berlangsung'])
+                    ->whereIn('status', ['menunggu_pembayaran', 'diajukan', 'berlangsung'])
                     ->first();
 
                 if ($duplikat) {
@@ -131,10 +134,10 @@ class KonsultasiController extends Controller
             'lampiran.*.max'         => 'Ukuran masing-masing berkas lampiran maksimal 5 MB.',
         ]);
 
-        $advokat = User::with('profilAdvokat')->findOrFail($validated['advokat_id']);
+        $advokat = User::with('profilAdvokat')->where('role', 'advokat')->findOrFail($validated['advokat_id']);
         $profilAdvokat = $advokat->profilAdvokat;
 
-        if (! $profilAdvokat || ! $profilAdvokat->isTerverifikasi() || ! $profilAdvokat->ketersediaan) {
+        if (! $profilAdvokat || ! $profilAdvokat->isTerverifikasi() || $advokat->status_akun !== 'aktif' || ! $profilAdvokat->ketersediaan) {
             return back()->withInput()->with('error', 'Advokat ini saat ini sedang tidak menerima konsultasi baru.');
         }
 
@@ -166,7 +169,7 @@ class KonsultasiController extends Controller
             }
 
             // Cek kuota pro bono advokat
-            if ($profilAdvokat->kuota_probono <= 0) {
+            if ($profilAdvokat->sisaKuotaProBono() <= 0) {
                 return back()->withInput()->with('error', 'Kuota Pro Bono advokat ini untuk bulan berjalan telah habis. Silakan pilih jalur Reguler atau ajukan ke advokat lain yang masih memiliki kuota.');
             }
         }
@@ -174,7 +177,7 @@ class KonsultasiController extends Controller
         // Cegah pengajuan ganda ke advokat yang sama jika masih ada konsultasi aktif
         $duplikat = Konsultasi::where('masyarakat_id', $user->id)
             ->where('advokat_id', $advokat->id)
-            ->whereIn('status', ['menunggu_tanggapan', 'menunggu_pembayaran', 'berlangsung'])
+            ->whereIn('status', ['menunggu_pembayaran', 'diajukan', 'berlangsung'])
             ->first();
 
         if ($duplikat) {
@@ -198,27 +201,49 @@ class KonsultasiController extends Controller
         }
 
         // Buat record konsultasi
+        $tarif = $validated['jenis_layanan'] === 'reguler'
+            ? (int) $profilAdvokat->tarif_konsultasi
+            : 0;
+        if ($validated['jenis_layanan'] === 'reguler' && $tarif <= 0) {
+            return back()->withInput()->with('error', 'Tarif konsultasi reguler advokat ini belum tersedia.');
+        }
+
         $konsultasi = Konsultasi::create([
             'masyarakat_id'    => $user->id,
             'advokat_id'       => $advokat->id,
             'bidang_id'        => $validated['bidang_id'],
             'jenis_layanan'    => $validated['jenis_layanan'],
+            'tarif'            => $tarif,
             'judul'            => $validated['judul'],
             'kronologi'        => $validated['kronologi'],
             'pertanyaan_hukum' => $validated['pertanyaan_hukum'] ?? null,
             'lampiran'         => $lampiranPaths,
-            'status'           => 'menunggu_tanggapan',
+            'status'           => $validated['jenis_layanan'] === 'reguler' ? 'menunggu_pembayaran' : 'diajukan',
+            'batas_bayar'      => $validated['jenis_layanan'] === 'reguler' ? now()->addHours(24) : null,
         ]);
+
+        if ($validated['jenis_layanan'] === 'reguler') {
+            Pembayaran::create([
+                'konsultasi_id' => $konsultasi->id,
+                'order_id' => 'KSL-' . $konsultasi->id . '-' . bin2hex(random_bytes(6)),
+                'jumlah' => $tarif,
+                'gross_amount' => $tarif,
+                'status' => 'pending',
+            ]);
+        }
 
         // Hapus draf di session jika berhasil
         session()->forget('draf_konsultasi');
 
         // Kirim notifikasi jika tabel notifikasi ada
-        if (Schema::hasTable('notifikasi')) {
+        if ($validated['jenis_layanan'] === 'pro_bono' && Schema::hasTable('notifikasi')) {
             DB::table('notifikasi')->insert([
                 'user_id'    => $advokat->id,
                 'tipe'       => 'konsultasi_masuk',
-                'isi'        => "Permintaan konsultasi baru dari {$user->nama} ({$validated['judul']})",
+                'judul'      => 'Permintaan Pro Bono Baru',
+                'isi'        => "Permintaan konsultasi Pro Bono baru dari {$user->nama} ({$validated['judul']})",
+                'tautan'     => route('advokat.dashboard'),
+                'dibaca_pada' => null,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -260,11 +285,12 @@ class KonsultasiController extends Controller
             abort(403, 'Akses tidak diizinkan.');
         }
 
-        if (! in_array($konsultasi->status, ['menunggu_tanggapan', 'menunggu_pembayaran'])) {
+        if ($konsultasi->status !== 'menunggu_pembayaran') {
             return back()->with('error', 'Konsultasi yang sedang berlangsung atau sudah selesai tidak dapat dibatalkan.');
         }
 
-        $konsultasi->update(['status' => 'dibatalkan']);
+        $konsultasi->update(['status' => 'dibatalkan', 'dibatalkan_at' => now()]);
+        $konsultasi->pembayarans()->where('status', 'pending')->update(['status' => 'dibatalkan']);
 
         return redirect()->route('konsultasi.show', $konsultasi->id)
             ->with('success', 'Konsultasi berhasil dibatalkan.');
@@ -289,10 +315,10 @@ class KonsultasiController extends Controller
         // Cek gerbang chat: Hanya bisa dibuka jika status berlangsung atau selesai
         if (! in_array($konsultasi->status, ['berlangsung', 'selesai'])) {
             $pesanAlasan = match ($konsultasi->status) {
-                'menunggu_tanggapan'  => 'Ruang chat baru akan dibuka setelah advokat menyetujui permintaan konsultasi.',
+                'diajukan'            => 'Ruang chat baru akan dibuka setelah advokat menerima permintaan konsultasi.',
                 'menunggu_pembayaran' => 'Ruang chat baru akan dibuka setelah pembayaran sesi konsultasi terkonfirmasi.',
                 'ditolak'             => 'Permintaan konsultasi ini ditolak oleh advokat.',
-                'kedaluwarsa'         => 'Permintaan konsultasi ini telah kedaluwarsa.',
+                'dibatalkan'          => 'Permintaan konsultasi ini telah dibatalkan atau melewati batas waktu pembayaran.',
                 default               => 'Sesi chat konsultasi belum dapat diakses.',
             };
 
@@ -354,7 +380,7 @@ class KonsultasiController extends Controller
         $user = $request->user();
         $konsultasi = Konsultasi::findOrFail($id);
 
-        if ($user->id !== $konsultasi->masyarakat_id && $user->id !== $konsultasi->advokat_id) {
+        if ($user->id !== $konsultasi->advokat_id) {
             abort(403, 'Akses tidak diizinkan.');
         }
 
@@ -362,7 +388,8 @@ class KonsultasiController extends Controller
             return back()->with('error', 'Hanya konsultasi yang sedang berlangsung yang dapat diselesaikan.');
         }
 
-        $konsultasi->update(['status' => 'selesai']);
+        $konsultasi->update(['status' => 'selesai', 'selesai_at' => now()]);
+        $this->notifikasiService->kirim($konsultasi->masyarakat, 'konsultasi_selesai', 'Konsultasi Selesai', 'Konsultasi Anda selesai. Silakan berikan rating dan ulasan.', route('konsultasi.show', $konsultasi->id));
 
         return redirect()->route('konsultasi.show', $konsultasi->id)
             ->with('success', 'Sesi konsultasi hukum telah resmi diselesaikan. Terima kasih atas kerja sama Anda.');
@@ -405,6 +432,7 @@ class KonsultasiController extends Controller
             'komentar'        => $validated['komentar'] ?? null,
             'status_moderasi' => 'disetujui',
         ]);
+        $this->notifikasiService->kirim($konsultasi->advokat, 'ulasan_baru', 'Ulasan Baru', 'Masyarakat memberikan rating dan ulasan setelah konsultasi selesai.', route('advokat.profil.edit', ['tab' => 'ulasan']));
 
         return redirect()->route('konsultasi.show', $konsultasi->id)
             ->with('success', 'Terima kasih! Ulasan dan rating Anda telah berhasil disimpan.');

@@ -780,7 +780,7 @@
                                 <div>
                                     <p class="font-semibold text-sm text-ink">Ketersediaan Menerima Konsultasi Baru</p>
                                     <p class="mt-0.5 text-xs text-ink-soft leading-relaxed">
-                                        Jika dimatikan, profil tetap tampil di direktori dengan label <strong>"Sedang tidak menerima"</strong>, tetapi tidak bisa diajukan konsultasi baru.
+                                        Jika dimatikan, profil tidak muncul di direktori publik dan tidak bisa menerima pengajuan baru.
                                     </p>
                                 </div>
                                 <div class="shrink-0">
@@ -827,16 +827,16 @@
                             <label for="kuota_probono" class="block text-sm font-semibold text-ink mb-1.5">
                                 Kuota Pro Bono per Bulan <span class="text-danger">*</span>
                             </label>
-                            <input id="kuota_probono" name="kuota_probono" type="number" min="0" max="10"
+                            <input id="kuota_probono" name="kuota_probono" type="number" min="0" max="100"
                                 value="{{ old('kuota_probono', $profil->kuota_probono ?? 0) }}"
                                 class="block w-32 rounded-[14px] border border-line bg-ivory px-4 py-3 text-sm font-bold text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20">
-                            <p class="mt-1 text-xs text-ink-soft">Nilai 0 = tidak menyediakan pro bono. Maks 10 kasus/bulan.</p>
+                            <p class="mt-1 text-xs text-ink-soft">Total kasus Pro Bono yang bersedia Anda tangani per bulan. Maks 100 kasus.</p>
                             @error('kuota_probono') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
                         </div>
 
                         <div class="rounded-[12px] border border-line bg-ivory/60 p-4">
-                            <p class="text-xs font-semibold text-ink-soft uppercase tracking-wider">Sisa Kuota Bulan Ini</p>
-                            <p class="mt-1 text-2xl font-black text-accent">{{ $profil->kuota_probono ?? 0 }}
+                            <p class="text-xs font-semibold text-ink-soft uppercase tracking-wider">Total / Terpakai / Sisa</p>
+                            <p class="mt-1 text-2xl font-black text-accent">{{ $profil->kuota_probono ?? 0 }} / {{ $profil->kuota_terpakai ?? 0 }} / {{ $profil->sisaKuotaProBono() }}
                                 <span class="text-sm font-semibold text-ink-soft">kasus</span>
                             </p>
                             <p class="mt-1 text-xs text-ink-soft">Kuota berkurang saat Anda <strong>menerima</strong> permintaan pro bono. Kuota direset tiap awal bulan.</p>
