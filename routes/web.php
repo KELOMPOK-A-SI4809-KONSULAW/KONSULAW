@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\EdukasiHukumController as AdminEdukasiHukumController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\VerifikasiAdvokatController as AdminVerifikasiAdvokatController;
 use App\Http\Controllers\Advokat\DashboardController as AdvokatDashboardController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\KamusHukumController;
 use App\Http\Controllers\KonsultasiController;
 use App\Http\Controllers\Masyarakat\ProfileController as MasyarakatProfileController;
 use App\Http\Controllers\NotifikasiController;
@@ -35,10 +37,14 @@ Route::get('/advokat/{id}', [AdvokatController::class, 'show'])
     ->whereNumber('id')
     ->name('advokat.show');
 
-// Halaman Kamus Hukum
-Route::get('/kamus-hukum', function () {
-    return view('kamus.index');
-})->name('kamus.index');
+// Halaman Publik Kamus Hukum Populer & Direktori Peraturan (LAW-16 / FR-14)
+Route::get('/kamus-hukum', [KamusHukumController::class, 'index'])->name('kamus.index');
+Route::get('/kamus-hukum/peraturan/{id}/pdf', [KamusHukumController::class, 'lihatPdf'])
+    ->whereNumber('id')
+    ->name('kamus.peraturan.pdf');
+Route::get('/kamus-hukum/peraturan/{id}/unduh', [KamusHukumController::class, 'unduhPdf'])
+    ->whereNumber('id')
+    ->name('kamus.peraturan.unduh');
 
 // Rute Autentikasi Pengguna Tamu (Guest)
 Route::middleware('guest')->group(function () {
@@ -168,5 +174,16 @@ Route::middleware('auth')->group(function () {
         // Verifikasi Status Ekonomi Masyarakat untuk Akses Pro Bono (FR-04, PBI-09)
         Route::post('/verifikasi-probono/{id}/setujui', [AdminProfileController::class, 'setujuiProBono'])->name('probono.setujui');
         Route::post('/verifikasi-probono/{id}/tolak', [AdminProfileController::class, 'tolakProBono'])->name('probono.tolak');
+
+        // CRUD Konten Edukasi Hukum oleh Admin (LAW-17 / FR-14 / PBI-07)
+        Route::prefix('edukasi')->name('edukasi.')->group(function () {
+            Route::get('/', [AdminEdukasiHukumController::class, 'index'])->name('index');
+            Route::post('/kamus', [AdminEdukasiHukumController::class, 'storeKamus'])->name('kamus.store');
+            Route::put('/kamus/{id}', [AdminEdukasiHukumController::class, 'updateKamus'])->whereNumber('id')->name('kamus.update');
+            Route::delete('/kamus/{id}', [AdminEdukasiHukumController::class, 'destroyKamus'])->whereNumber('id')->name('kamus.destroy');
+            Route::post('/peraturan', [AdminEdukasiHukumController::class, 'storePeraturan'])->name('peraturan.store');
+            Route::put('/peraturan/{id}', [AdminEdukasiHukumController::class, 'updatePeraturan'])->whereNumber('id')->name('peraturan.update');
+            Route::delete('/peraturan/{id}', [AdminEdukasiHukumController::class, 'destroyPeraturan'])->whereNumber('id')->name('peraturan.destroy');
+        });
     });
 });
