@@ -16,6 +16,7 @@ class Konsultasi extends Model
         'advokat_id',
         'bidang_id',
         'jenis_layanan',
+        'tarif',
         'judul',
         'kronologi',
         'pertanyaan_hukum',
@@ -52,7 +53,12 @@ class Konsultasi extends Model
 
     public function pembayaran()
     {
-        return $this->hasOne(Pembayaran::class, 'konsultasi_id');
+        return $this->hasOne(Pembayaran::class, 'konsultasi_id')->latestOfMany();
+    }
+
+    public function pembayarans()
+    {
+        return $this->hasMany(Pembayaran::class, 'konsultasi_id');
     }
 
     public function masyarakat()

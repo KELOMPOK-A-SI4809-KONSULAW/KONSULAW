@@ -97,7 +97,7 @@
             @endguest
 
             {{-- Tampilan Status Terakhir Bila Sudah Pernah Mengajukan --}}
-            @if ($verifikasi && in_array($verifikasi->status, ['pending', 'disetujui'], true))
+            @if ($verifikasi && in_array($verifikasi->status, ['pending', 'pro_bono'], true))
                 <div class="mt-8 rounded-[14px] border border-line bg-ivory p-6">
                     <p class="text-xs font-bold uppercase tracking-wider text-ink-soft">
                         Status Pengajuan Verifikasi Ekonomi

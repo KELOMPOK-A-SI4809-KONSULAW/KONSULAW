@@ -1,8 +1,11 @@
 # erd.md — ERD Konsulaw
 
-> Sumber: Proposal Kelompok A (Bab 4.3, 13 tabel). Nama tabel sesuai proposal. **Kolom = usulan**, sesuaikan dengan gambar ERD final.
+Sumber: Proposal (13 tabel). Kolom = usulan, cocokkan dengan gambar ERD proposal.
+Tabel di luar 13 proposal: `pembayaran`, `kamus_hukum`, `peraturan` **[TAMBAHAN]**.
+Tidak ada tabel atau kolom refund.
+Konvensi: "warga" = `users.role = masyarakat`.
 
-## Diagram (Mermaid)
+## Diagram
 
 ```mermaid
 erDiagram
@@ -16,11 +19,15 @@ erDiagram
     users ||--o{ konsultasi : "advokat"
     users ||--o{ pesan_konsultasi : "mengirim"
     users ||--o{ laporan : "melapor"
+    users ||--o{ kamus_hukum : "dibuat admin"
+    users ||--o{ peraturan : "dibuat admin"
     profil_advokat ||--o{ dokumen_advokat : "punya"
     profil_advokat ||--o{ advokat_bidang : ""
     profil_advokat ||--o{ advokat_wilayah : ""
     bidang_hukum ||--o{ advokat_bidang : ""
     bidang_hukum ||--o{ konsultasi : "kategori"
+    bidang_hukum ||--o{ peraturan : "kategori"
+    konsultasi ||--o{ pembayaran : "dibayar lewat"
     konsultasi ||--o{ pesan_konsultasi : "berisi"
     konsultasi ||--o| ulasan : "dinilai"
 
@@ -30,8 +37,12 @@ erDiagram
         string email UK
         string no_hp
         string password
+        string nik
+        string alamat
+        string foto_profil
         enum role "masyarakat|advokat|admin"
-        enum status_akun "aktif|nonaktif"
+        enum status_akun "aktif|nonaktif|pending"
+        enum status_ekonomi "reguler|pro_bono|pending"
         bigint wilayah_id FK
     }
     wilayah {
@@ -43,7 +54,7 @@ erDiagram
     verifikasi_ekonomi {
         bigint id PK
         bigint user_id FK
-        string dokumen_path
+        string dokumen
         enum status "pending|pro_bono|reguler"
         text catatan_admin
         bigint diperiksa_oleh FK
@@ -64,17 +75,15 @@ erDiagram
         string no_bas
         string no_lisensi
         text pengalaman
-        smallint tahun_mulai_praktik
+        int tahun_mulai_praktik
         text biografi
         string nama_organisasi
-        decimal tarif_konsultasi
-        int kuota_probono
-        boolean ketersediaan
+        int tarif_konsultasi
+        int kuota_probono "total kuota"
+        int kuota_terpakai
+        boolean tersedia
         enum status_verifikasi "belum_diajukan|pending|terverifikasi|ditolak"
-        text catatan_verifikasi
-        timestamp diajukan_pada
-        bigint diverifikasi_oleh FK
-        timestamp diverifikasi_pada
+        decimal rating_rata
     }
     dokumen_advokat {
         bigint id PK
@@ -91,7 +100,7 @@ erDiagram
     }
     advokat_bidang {
         bigint profil_advokat_id FK
-        bigint bidang_hukum_id FK
+        bigint bidang_id FK
     }
     advokat_wilayah {
         bigint profil_advokat_id FK
@@ -101,24 +110,50 @@ erDiagram
         bigint id PK
         bigint masyarakat_id FK
         bigint advokat_id FK
-        bigint bidang_hukum_id FK
+        bigint bidang_id FK
         enum jenis_layanan "reguler|pro_bono"
+        string judul
         text kronologi
-        enum status "menunggu|diterima|ditolak|berlangsung|selesai|dibatalkan"
-        text alasan_penolakan
+        text pertanyaan_hukum
+        text lampiran "JSON berkas yang diunggah"
+        int tarif "snapshot, 0 untuk pro bono"
+        enum status "menunggu_pembayaran|diajukan|berlangsung|selesai|ditolak|dibatalkan"
+        string alasan_penolakan "opsional"
+        timestamp diterima_at
+        timestamp selesai_at
+        timestamp dibatalkan_at
+        timestamp batas_bayar
+    }
+    pembayaran {
+        bigint id PK
+        bigint konsultasi_id FK
+        string order_id UK
+        int gross_amount
+        string snap_token
+        enum status "pending|lunas|gagal|kedaluwarsa|dibatalkan"
+        string payment_type
+        string transaction_id
+        string fraud_status
+        json raw_notification
+        timestamp paid_at
+        timestamp expired_at
     }
     pesan_konsultasi {
         bigint id PK
         bigint konsultasi_id FK
         bigint pengirim_id FK
         text isi
+        string lampiran
         timestamp created_at
     }
     ulasan {
         bigint id PK
         bigint konsultasi_id FK
+        bigint masyarakat_id FK
+        bigint advokat_id FK
         tinyint rating "1-5"
         text komentar
+        enum status_moderasi "pending|disetujui|ditolak"
     }
     laporan {
         bigint id PK
@@ -129,55 +164,9 @@ erDiagram
         enum status "baru|diproses|selesai"
         bigint ditangani_oleh FK
     }
-```
-
-## Penjelasan per modul
-
-### Modul Akun
-- **users**: tabel utama semua pengguna. Pembeda peran lewat kolom `role`.
-- **verifikasi_ekonomi**: dokumen + hasil pemeriksaan status ekonomi (pending / pro_bono / reguler) untuk akses pro bono.
-- **notifikasi**: pemberitahuan dalam aplikasi (status konsultasi, hasil verifikasi).
-- **wilayah**: referensi wilayah, dipakai buat domisili user dan wilayah praktik advokat.
-
-### Modul Advokat
-- **profil_advokat**: data khusus advokat (KTA, BAS, pengalaman, tarif, kuota pro bono).
-- **dokumen_advokat**: berkas verifikasi (ijazah, BAS, KTA) yang diperiksa admin.
-- **bidang_hukum**: referensi bidang keahlian.
-- **advokat_bidang** dan **advokat_wilayah**: tabel pivot many-to-many. Satu advokat bisa banyak bidang dan banyak wilayah.
-
-### Modul Konsultasi
-- **konsultasi**: pengajuan masyarakat ke advokat (bidang, jenis layanan, kronologi, status).
-- **pesan_konsultasi**: isi chat selama konsultasi.
-- **ulasan**: rating 1-5 + komentar, **maksimal satu per konsultasi**.
-- **laporan**: pengaduan terhadap profil, layanan, atau ulasan untuk ditindak admin.
-
-## Relasi utama
-| Relasi | Kardinalitas |
-|---|---|
-| users — profil_advokat | 1 : 0..1 (hanya role advokat) |
-| profil_advokat — dokumen_advokat | 1 : N |
-| profil_advokat — bidang_hukum | N : M (via advokat_bidang) |
-| profil_advokat — wilayah | N : M (via advokat_wilayah) |
-| users — verifikasi_ekonomi | 1 : N |
-| users (masyarakat) — konsultasi | 1 : N |
-| users (advokat) — konsultasi | 1 : N |
-| konsultasi — pesan_konsultasi | 1 : N |
-| konsultasi — ulasan | 1 : 0..1 |
-
-## Aturan integritas (usulan)
-- `ulasan.konsultasi_id` UNIQUE, dan hanya boleh dibuat kalau `konsultasi.status = selesai`.
-- `profil_advokat.kuota_terpakai <= kuota_pro_bono`.
-- `konsultasi.jenis_layanan = pro_bono` hanya boleh kalau `verifikasi_ekonomi.status = pro_bono`.
-- Pivot `advokat_bidang` dan `advokat_wilayah` pakai composite unique.
-
-## Tabel tambahan usulan (DI LUAR 13 tabel proposal)
-Dibutuhkan fitur edukasi (LAW-16, LAW-17). Kalau mau tetap 13 tabel, ini harus diputuskan dulu sama tim.
-
-```mermaid
-erDiagram
     kamus_hukum {
         bigint id PK
-        string istilah
+        string istilah UK
         text arti_awam
         text contoh
         bigint dibuat_oleh FK
@@ -192,3 +181,42 @@ erDiagram
         bigint dibuat_oleh FK
     }
 ```
+
+## Fungsi tabel
+
+- `users`: semua pengguna. `status_akun = nonaktif` memblokir login dan menyembunyikan advokat dari direktori.
+- `verifikasi_ekonomi`: pengajuan warga untuk pro bono. Tanpa record = Reguler.
+- `profil_advokat`: KTA, BAS, tarif, kuota pro bono (total, terpakai), `tersedia`, status verifikasi, rata-rata rating.
+- `konsultasi`: pengajuan warga ke advokat. Reguler lahir `menunggu_pembayaran`. Pro bono lahir `diajukan`.
+- `pembayaran`: percobaan bayar Midtrans per konsultasi reguler. Maksimal satu `lunas`.
+- `ulasan`: rating 1-5, satu per konsultasi.
+- `notifikasi`: `tautan` = tujuan saat diklik; `dibaca_pada` kosong berarti belum dibaca.
+- `kamus_hukum`, `peraturan`: konten edukasi yang dikelola admin.
+- Lainnya: referensi dan pivot N:M.
+
+## Aturan data
+
+- Reguler: `konsultasi` = `menunggu_pembayaran` + `pembayaran` `pending`. Jadi `diajukan` (tampil ke advokat) hanya setelah `pembayaran.status = lunas`.
+- Pro bono: syarat status ekonomi efektif `pro_bono` dan `kuota_probono - kuota_terpakai > 0`. Lolos = `diajukan`. Tanpa record `pembayaran`.
+- `kuota_terpakai` bertambah saat advokat menerima pro bono (`DB::transaction` + `lockForUpdate()`). Tidak pernah dikurangi.
+- Warga membatalkan hanya saat `menunggu_pembayaran`. Setelah `diajukan`: tidak ada pembatalan, tidak ada refund.
+- `pembayaran.gross_amount = konsultasi.tarif`, dibaca di server.
+- `ulasan.konsultasi_id` UNIQUE, hanya jika `selesai`.
+- Satu pasangan warga-advokat maksimal satu konsultasi aktif (`menunggu_pembayaran`, `diajukan`, `berlangsung`).
+- `pesan_konsultasi` hanya dibuat saat `berlangsung`.
+- `kuota_probono >= kuota_terpakai` saat diedit.
+- Pivot memakai composite unique.
+
+## Query turunan (beranda advokat)
+
+| Angka | Definisi |
+|---|---|
+| Permintaan Masuk | `COUNT(konsultasi)`: `advokat_id = me`, `status = 'diajukan'` |
+| Warga Sedang Ditangani | `COUNT(DISTINCT masyarakat_id)`: `advokat_id = me`, `status = 'berlangsung'` |
+| Sisa Kuota | `kuota_probono - kuota_terpakai` |
+
+Indeks: `konsultasi (advokat_id, status)`, `konsultasi (masyarakat_id, status)`, `pembayaran (konsultasi_id, status)`.
+
+## Catatan
+- `pembayaran`, `kamus_hukum`, `peraturan` belum ada di 13 tabel proposal. Revisi proposal.
+- Reset kuota: Laravel Scheduler tiap tanggal 1 (`Asia/Jakarta`).

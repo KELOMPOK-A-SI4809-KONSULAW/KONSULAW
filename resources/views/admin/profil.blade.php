@@ -401,12 +401,13 @@
                                         <p class="text-xs text-ink-soft">{{ $pb->email_user }} &bull; {{ $pb->no_hp_user }}</p>
                                         <p class="mt-1 text-xs text-info font-medium">Diajukan: {{ \Carbon\Carbon::parse($pb->created_at)->translatedFormat('d M Y H:i') }}</p>
                                     </div>
-                                    <div class="flex items-center gap-2">
-                                        <form method="POST" action="{{ route('admin.probono.setujui', $pb->id) }}">
+                                    <div class="flex flex-col gap-2">
+                                        <form method="POST" class="flex flex-wrap items-center gap-2">
                                             @csrf
-                                            <button type="submit" class="rounded-full bg-emerald-700 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer">
-                                                Setujui Pro Bono
-                                            </button>
+                                            <input name="catatan_admin" maxlength="500" placeholder="Catatan admin (opsional)" class="rounded-full border border-line bg-paper px-3 py-1.5 text-xs">
+                                            <button formaction="{{ route('admin.probono.setujui', $pb->id) }}" formnovalidate type="submit" class="rounded-full bg-emerald-700 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer">Tetapkan Pro Bono</button>
+                                            <button formaction="{{ route('admin.probono.tolak', $pb->id) }}" type="submit" class="rounded-full border border-line bg-paper px-4 py-1.5 text-xs font-bold text-ink hover:border-accent cursor-pointer">Tetapkan Reguler</button>
+                                            <button formaction="{{ route('admin.probono.pending', $pb->id) }}" formnovalidate type="submit" class="rounded-full border border-line bg-paper px-4 py-1.5 text-xs font-bold text-ink-soft hover:text-ink cursor-pointer">Tetapkan Pending</button>
                                         </form>
                                     </div>
                                 </div>

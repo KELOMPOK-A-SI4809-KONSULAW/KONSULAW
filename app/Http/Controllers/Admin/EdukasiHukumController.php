@@ -10,6 +10,7 @@ use App\Services\EdukasiHukumService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class EdukasiHukumController extends Controller
@@ -97,7 +98,7 @@ class EdukasiHukumController extends Controller
         }
 
         $validated = $request->validate([
-            'istilah' => ['required', 'string', 'max:150'],
+            'istilah' => ['required', 'string', 'max:100', Rule::unique('kamus_hukum', 'istilah')],
             'bidang_hukum_id' => ['nullable', 'exists:bidang_hukum,id'],
             'arti_awam' => ['required', 'string', 'min:10', 'max:3000'],
             'contoh' => ['nullable', 'string', 'max:2000'],
@@ -128,7 +129,7 @@ class EdukasiHukumController extends Controller
         $kamus = KamusHukum::query()->findOrFail($id);
 
         $validated = $request->validate([
-            'istilah' => ['required', 'string', 'max:150'],
+            'istilah' => ['required', 'string', 'max:100', Rule::unique('kamus_hukum', 'istilah')->ignore($kamus->id)],
             'bidang_hukum_id' => ['nullable', 'exists:bidang_hukum,id'],
             'arti_awam' => ['required', 'string', 'min:10', 'max:3000'],
             'contoh' => ['nullable', 'string', 'max:2000'],

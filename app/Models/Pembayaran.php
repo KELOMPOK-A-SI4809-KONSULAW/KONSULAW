@@ -15,12 +15,18 @@ class Pembayaran extends Model
         'konsultasi_id',
         'order_id',
         'jumlah',
+        'gross_amount',
         'status',
         'metode',
         'snap_token',
         'transaction_id',
         'dibayar_pada',
         'payload_notifikasi',
+        'payment_type',
+        'fraud_status',
+        'raw_notification',
+        'paid_at',
+        'expired_at',
     ];
 
     protected function casts(): array
@@ -28,6 +34,10 @@ class Pembayaran extends Model
         return [
             'jumlah'       => 'decimal:2',
             'dibayar_pada' => 'datetime',
+            'gross_amount' => 'integer',
+            'raw_notification' => 'array',
+            'paid_at' => 'datetime',
+            'expired_at' => 'datetime',
         ];
     }
 

@@ -1,116 +1,125 @@
 # flow_bisnis.md — Alur Bisnis Konsulaw
 
-> Sumber: Proposal Bab 2.3 (As-Is dan To-Be) dan use case Bab 4.1.
+## Ketentuan kunci
+1. Tidak ada refund.
+2. Advokat hanya menerima atau menolak.
+3. Permintaan reguler tampil ke advokat setelah warga membayar.
+4. Pro bono tidak membayar. Tampil ke advokat setelah lolos validasi.
 
-## 1. As-Is (kondisi sekarang)
-1. Masyarakat cari advokat lewat medsos, rekomendasi, atau iklan lepas.
-2. Hubungi advokat manual untuk tanya layanan, kualifikasi, dan biaya.
-3. Konsultasi biasanya harus datang langsung ke kantor advokat / LBH.
-4. Cari info bantuan gratis dan syarat kelayakannya secara terpisah.
-5. Cari sendiri istilah hukum dan peraturan terkait.
+## 1. As-Is
+- Advokat dicari lewat medsos atau rekomendasi. Kualifikasi sulit dicek.
+- Konsultasi tatap muka. Kendala jarak dan biaya.
+- Info pro bono, istilah hukum, dan peraturan tersebar.
 
-**Masalah:** info tersebar, kualifikasi advokat nggak bisa dicek, kendala jarak dan biaya, pro bono belum terintegrasi dengan pencarian advokat, rawan advokat bodong dan calo.
-
-## 2. To-Be (alur Konsulaw)
+## 2. To-Be
 
 ```mermaid
 flowchart TD
-    A([Mulai]) --> B{Punya akun?}
-    B -- Belum --> C[Registrasi sesuai peran]
-    B -- Sudah --> D[Login]
+    A([Mulai]) --> B{"Punya akun?"}
+    B -- Belum --> C["Registrasi sesuai peran"]
+    B -- Sudah --> D["Login"]
     C --> D
-    D --> E{Peran}
+    D --> E{"Peran"}
 
-    E -- Advokat --> F[Lengkapi profil dan upload Ijazah, BAS, KTA]
-    F --> G[Admin periksa dokumen]
-    G --> H{Valid?}
-    H -- Tidak --> I[Ditolak, notifikasi + alasan, advokat revisi] --> F
-    H -- Ya --> J[Terverifikasi, tampil di direktori]
-    J --> K[Atur kuota pro bono]
+    E -- Advokat --> F["Lengkapi profil dan upload Ijazah, BAS, KTA"]
+    F --> G["Admin periksa di menu Verifikasi Advokat"]
+    G --> H{"Dokumen valid?"}
+    H -- Tidak --> I["Ditolak dengan alasan, advokat revisi"] --> F
+    H -- Ya --> J["Terverifikasi dan tampil di direktori"]
+    J --> K["Atur tarif dan Kuota Pro Bono"]
 
-    E -- Masyarakat --> L{Butuh pro bono?}
-    L -- Ya --> M[Upload dokumen status ekonomi]
-    M --> N[Admin tetapkan status: Pending / Pro Bono / Reguler]
+    E -- Warga --> L{"Butuh pro bono?"}
+    L -- Ya --> M["Ajukan dokumen status ekonomi"]
+    M --> N["Admin tetapkan di menu Verifikasi Warga Pro Bono"]
     L -- Tidak --> O
-    N --> O[Cari advokat: wilayah, bidang, rating, ketersediaan]
-    O --> P[Pilih advokat dan jenis layanan]
-    P --> Q[Isi masalah hukum dan kronologi]
-    Q --> R[Status: Menunggu Tanggapan, notifikasi ke advokat]
-    R --> S{Advokat putuskan}
-    S -- Tolak --> T[Status Ditolak, notifikasi + alasan, pilih advokat lain] --> O
-    S -- Terima --> U{Jenis layanan}
+    N --> O["Cari advokat berdasarkan kasus dan wilayah"]
+    O --> P["Pilih advokat, jenis layanan, isi kronologi"]
+    P --> Q{"Jenis layanan"}
 
-    U -- Pro Bono --> V{Status Pro Bono dan kuota ada?}
-    V -- Tidak --> W[Tidak bisa lanjut, pilih advokat lain / jalur reguler] --> O
-    V -- Ya --> X[Konsultasi dikonfirmasi, kuota berkurang]
-    U -- Reguler --> Y[Tampil tarif dan pembayaran]
-    Y --> Z{Pembayaran sukses?}
-    Z -- Belum --> Z1[Chat terkunci] --> Y
-    Z -- Ya --> X
+    Q -- Reguler --> R["Status Menunggu Pembayaran, tampil peringatan tidak ada refund"]
+    R --> S["Bayar lewat Midtrans"]
+    S --> T{"Pembayaran berhasil?"}
+    T -- Belum --> T1["Tetap Menunggu Pembayaran"]
+    T1 --> T2{"Batal atau kedaluwarsa?"}
+    T2 -- Ya --> T3["Status Dibatalkan"]
+    T2 -- Tidak --> S
+    T -- Ya --> U["Status Diajukan, tampil di menu Konsultasi advokat"]
 
-    X --> AA[Chat dibuka, akses hanya pihak terkait]
-    AA --> AB[Konsultasi selesai, riwayat tersimpan]
-    AB --> AC[Masyarakat beri rating 1-5 dan ulasan]
-    AC --> AD[Rata-rata rating advokat diperbarui]
-    AD --> AE([Selesai])
+    Q -- ProBono --> V{"Status Pro Bono dan kuota ada?"}
+    V -- Tidak --> W["Tidak bisa lanjut, pilih advokat lain atau layanan reguler"] --> O
+    V -- Ya --> U
+
+    U --> X{"Keputusan advokat"}
+    X -- Tolak --> Y["Status Ditolak, tanpa refund"]
+    X -- Terima --> Z["Status Berlangsung, chat aktif, kuota berkurang jika pro bono"]
+    Z --> AA["Advokat menyelesaikan konsultasi"]
+    AA --> AB["Warga beri rating dan ulasan"]
+    AB --> AC["Rata-rata rating diperbarui"]
+    AC --> AD([Selesai])
 ```
 
 ## 3. Alur per aktor
 
-### Pengunjung (belum login)
-- Lihat direktori advokat, Kamus Hukum Populer, dan Daftar Peraturan.
+**Pengunjung**
+- Beranda (direktori + filter), detail advokat, Kamus Hukum, Daftar Peraturan.
 - Registrasi atau login.
 
-### Masyarakat
-1. Registrasi dan login, kelola profil.
-2. (Opsional) ajukan verifikasi status ekonomi untuk pro bono.
-3. Cari dan filter advokat, lihat detail profil.
-4. Ajukan konsultasi (pilih layanan, isi kronologi).
-5. Terima notifikasi hasil, chat dengan advokat.
-6. Beri rating dan ulasan, laporkan jika ada masalah.
+**Warga**
+1. Registrasi, login, kelola profil.
+2. Opsional: ajukan verifikasi status ekonomi untuk pro bono.
+3. Cari dan filter advokat, buka detail.
+4. Ajukan konsultasi: layanan, kategori, kronologi.
+5. Reguler: bayar dulu (peringatan tanpa refund tampil). Pro bono: langsung diajukan jika lolos validasi.
+6. Tunggu keputusan advokat. Diterima: chat. Selesai: rating. Bermasalah: laporkan.
 
-### Advokat
-1. Registrasi, lengkapi profil, upload dokumen verifikasi.
-2. Tunggu verifikasi admin, lalu atur bidang, wilayah, tarif, kuota pro bono.
-3. Tinjau permintaan masuk, terima atau tolak (wajib alasan kalau tolak).
-4. Chat dengan masyarakat, tandai konsultasi selesai.
+**Advokat** (tampilan terpisah)
+1. Registrasi, lengkapi profil, upload dokumen, tunggu verifikasi.
+2. **Beranda:** jumlah permintaan masuk dan jumlah warga yang sedang ditangani.
+3. **Konsultasi:** permintaan yang sudah dibayar (reguler) atau lolos validasi (pro bono). Aksi: **Terima** atau **Tolak** (alasan opsional).
+4. **Kuota Pro Bono:** lihat dan edit.
+5. Chat, lalu tandai selesai.
 
-### Admin
-1. Verifikasi dokumen advokat (setujui / tolak + alasan).
-2. Verifikasi dokumen ekonomi masyarakat (tetapkan status).
-3. Kelola konten edukasi (kamus dan peraturan).
-4. Kelola akun (nonaktifkan) dan tindak lanjut laporan.
+**Admin** (tampilan terpisah)
+1. **Verifikasi Advokat:** setujui atau tolak dokumen (alasan wajib jika tolak).
+2. **Verifikasi Warga Pro Bono:** tetapkan Pro Bono / Reguler / Pending.
+3. **Kamus Hukum:** tambah, edit, hapus (juga peraturan).
+4. Kelola akun dan tindak lanjut laporan.
 
 ## 4. Status konsultasi
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Menunggu: diajukan
-    Menunggu --> Ditolak: advokat tolak
-    Menunggu --> Dibatalkan: pemohon batal
-    Menunggu --> Diterima: advokat terima
-    Diterima --> Berlangsung: syarat layanan terpenuhi, chat aktif
-    Berlangsung --> Selesai
-    Ditolak --> [*]
-    Dibatalkan --> [*]
-    Selesai --> [*]
+    [*] --> menunggu_pembayaran: reguler dibuat
+    [*] --> diajukan: pro bono lolos validasi
+    menunggu_pembayaran --> diajukan: pembayaran lunas
+    menunggu_pembayaran --> dibatalkan: warga batal atau kedaluwarsa
+    diajukan --> berlangsung: advokat terima
+    diajukan --> ditolak: advokat tolak
+    berlangsung --> selesai: advokat menyelesaikan
+    selesai --> [*]
+    ditolak --> [*]
+    dibatalkan --> [*]
 ```
 
-## 5. Aturan bisnis penting
-- Advokat **baru tampil di direktori** setelah status *Terverifikasi*.
-- Pro bono hanya kalau status ekonomi = **Pro Bono** dan **kuota bulanan** advokat masih ada.
-- Kuota berkurang saat konsultasi pro bono **dikonfirmasi**, dan **dikembalikan** kalau pengajuan ditolak.
-- Chat hanya bisa dibuka setelah syarat layanan terpenuhi, dan hanya diakses 2 pihak terkait.
-- Rating 1-5, **satu per konsultasi**, hanya setelah status *Selesai*.
-- Keputusan manusia tetap manual: verifikasi dokumen, terima/tolak kasus, penanganan sengketa.
+Label UI: `menunggu_pembayaran` = Menunggu Pembayaran, `diajukan` = Menunggu Tanggapan, `berlangsung` = Diterima / Berlangsung, `selesai` = Selesai, `ditolak` = Ditolak, `dibatalkan` = Dibatalkan.
 
-## 6. Batasan sistem
-- Bukan pengganti advokat dan tidak menjamin hasil perkara.
-- Tidak mencakup persidangan atau pengajuan dokumen ke pengadilan.
-- Status verifikasi bukan pengesahan resmi pemerintah / organisasi advokat.
-- Ketersediaan pro bono bergantung pada advokat.
+## 5. Aturan bisnis
 
-## 7. Catatan: pembayaran reguler (perlu diputuskan tim)
-Proposal tidak konsisten. Bab proses bisnis dan FR-10 bilang sistem memverifikasi pembayaran, tapi Bab jadwal bilang pembayaran **di luar sistem** (tanpa payment gateway).
-- **Opsi A (sesuai jadwal):** sistem hanya tampilkan tarif dan advokat konfirmasi manual bahwa pembayaran sudah diterima.
-- **Opsi B:** integrasi payment gateway, tapi wajib tambah FR, TR, PBI, dan tabel pembayaran dulu.
+- Advokat tampil di direktori jika Terverifikasi, akun aktif, dan `tersedia`.
+- Reguler: permintaan tampil ke advokat setelah pembayaran `lunas` (dari webhook Midtrans, bukan callback browser).
+- Pro bono: syarat status ekonomi Pro Bono dan kuota advokat tersisa.
+- Kuota berkurang saat advokat menerima. Tidak ada pengembalian kuota.
+- Warga membatalkan hanya sebelum bayar.
+- Tidak ada refund, termasuk saat advokat menolak. Tidak ada pengalihan permintaan. Peringatan wajib tampil sebelum bayar.
+- Chat dibuka setelah advokat menerima. Akses hanya dua pihak.
+- Rating 1-5, satu per konsultasi, setelah Selesai.
+- Verifikasi dokumen, keputusan kasus, dan penanganan laporan dilakukan manual.
+
+## 6. Batasan
+- Bukan pengganti advokat. Tidak menjamin hasil perkara.
+- Tidak mencakup persidangan dan pengajuan dokumen ke pengadilan.
+- Status verifikasi bukan pengesahan resmi pemerintah atau organisasi advokat.
+- Midtrans mode Sandbox (tanpa uang sungguhan).
+
+## 7. Risiko
+Warga dapat membayar lalu ditolak tanpa pengembalian. Mitigasi: notice sebelum bayar, advokat yang penuh menonaktifkan `tersedia`.

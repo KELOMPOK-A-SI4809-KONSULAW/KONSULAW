@@ -1,17 +1,15 @@
 # baselineui.md — Baseline UI Konsulaw (Soft Editorial)
 
-> Arah: **editorial web design** — serif besar, latar ivory, merah vermilion tegas, banyak ruang kosong. Modern tapi tidak kaku.
-> Referensi rasa: poster/situs editorial (contoh Dribbble). Ambil **tipografi dan warna**, bukan layout collage.
+Stack: Laravel Blade + Tailwind CSS. Mobile-first, lalu desktop.
+Gaya: editorial. Serif besar, latar ivory, merah vermilion, ruang kosong lega.
+Tiga tampilan berbeda: warga, advokat, admin.
 
 ## 1. Prinsip
-
-1. **Sedikit teks.** Satu kalimat cukup. Detail ditaruh di halaman lain.
-2. **Tipografi yang bekerja.** Judul serif besar jadi "wajah" desain, bukan dekorasi.
-3. **Merah = aksi dan penekanan.** Dominan di tombol, kata kunci judul, dan state aktif. Latar tetap tenang.
-4. **Garis, bukan kotak berat.** Pemisah pakai garis tipis dan jarak, bayangan seminimal mungkin.
-5. **Ramah, bukan kaku.** Sudut membulat sedang, chip dan tombol berbentuk pill, bahasa awam.
-6. **Kepercayaan terlihat.** Badge verifikasi dan disclaimer selalu jelas, tanpa klaim palsu.
-7. **Ringan.** Tanpa blur berat dan animasi besar. Cocok untuk HP dan koneksi 4G.
+1. Teks sedikit. Satu kalimat cukup.
+2. Merah hanya untuk aksi, penekanan, state aktif.
+3. Pemisah pakai garis tipis, bukan bayangan berat.
+4. Status selalu ikon + teks + warna.
+5. Tanpa blur berat dan animasi besar.
 
 ## 2. Design Tokens
 
@@ -19,77 +17,61 @@
 
 | Token | Hex | Fungsi |
 |---|---|---|
-| `ivory` | `#FAF6EF` | latar halaman |
-| `paper` | `#FFFFFF` | kartu, input |
-| `ink` | `#1A1412` | teks utama, judul |
-| `ink-soft` | `#6B5E57` | teks sekunder (±5.7:1 di atas ivory) |
-| `line` | `#E7DED2` | garis dan border tipis |
-| `accent` | `#C8321E` | tombol utama, kata penekanan, tab aktif (putih di atasnya ±5.3:1) |
-| `accent-dark` | `#9E2415` | hover/pressed |
-| `accent-soft` | `#FBE3DC` | latar chip aktif, focus ring (peach, bukan pink) |
-| `glow-top` | `#F2542D` | ujung atas gradien header |
-| `navy` | `#1E2A5E` | aksen sekunder opsional (maks ±5% tampilan, misal satu kata judul / link) |
-| `dark` | `#1A1412` | bottom nav, footer |
+| `ivory` | `#FAF6EF` | Latar halaman |
+| `paper` | `#FFFFFF` | Kartu, input |
+| `ink` | `#1A1412` | Teks utama |
+| `ink-soft` | `#6B5E57` | Teks sekunder (±5.7:1 di atas ivory) |
+| `line` | `#E7DED2` | Garis, border |
+| `accent` | `#C8321E` | Tombol utama, penekanan, state aktif (putih di atasnya ±5.3:1) |
+| `accent-dark` | `#9E2415` | Hover, pressed |
+| `accent-soft` | `#FBE3DC` | Chip aktif, focus ring |
+| `glow` | `#F2542D` | Gradien header beranda warga (hanya di sana) |
+| `navy` | `#1E2A5E` | Penanda tampilan advokat |
+| `dark` | `#1A1412` | Bottom nav, sidebar admin, footer |
 
-### Gradien header (satu-satunya "glow")
+### Status
 
-```css
-.header-glow {
-  background: linear-gradient(180deg, rgba(242,84,45,.22) 0%, rgba(250,246,239,0) 100%);
-}
-```
-Hanya dipakai di **area atas beranda** (tinggi maks ±240px). Halaman lain polos ivory.
-
-### Warna status (ikon + teks wajib, jangan cuma warna)
-
-| Token | Hex | Pakai untuk |
+| Token | Hex | Pakai |
 |---|---|---|
 | `success` | `#15803D` | Terverifikasi, Selesai, Lunas |
-| `info` | `#1D4ED8` | Diterima, Berlangsung |
+| `info` | `#1D4ED8` | Berlangsung |
 | `warning` | `#B45309` | Pending, Menunggu |
-| `danger` | `#8A1538` | Ditolak, error, hapus (**outline + ikon**, jangan solid, biar beda dari aksen merah) |
-| `neutral` | `#6B7280` | Dibatalkan, nonaktif |
+| `danger` | `#8A1538` | Ditolak, error (outline + ikon) |
+| `neutral` | `#6B7280` | Dibatalkan, kedaluwarsa, nonaktif |
 
-Badge khusus:
-- **Pro Bono:** latar `accent-soft`, teks `accent-dark`, ikon hati/tangan.
-- **Terverifikasi:** hijau + ikon centang.
+| Nilai | Label | Gaya |
+|---|---|---|
+| `menunggu_pembayaran` | Menunggu Pembayaran | warning + ikon kartu |
+| `diajukan` | Menunggu Tanggapan | warning + ikon jam |
+| `berlangsung` | Diterima / Berlangsung | info + ikon chat |
+| `selesai` | Selesai | success + ikon centang |
+| `ditolak` | Ditolak | danger outline + ikon silang |
+| `dibatalkan` | Dibatalkan | neutral |
+| pembayaran `pending / lunas / gagal / kedaluwarsa` | Menunggu / Lunas / Gagal / Kedaluwarsa | warning / success / danger / neutral |
+| advokat `pending / terverifikasi / ditolak` | Menunggu / Terverifikasi / Ditolak | warning / success / danger |
+| ekonomi `pro_bono / reguler / pending` | Pro Bono / Reguler / Menunggu | `accent-soft` / neutral / warning |
 
 ### Tipografi
+- Judul: **Fraunces**. Isi dan UI: **Plus Jakarta Sans**.
+- Muat: `family=Fraunces:opsz,wght@9..144,500..800&family=Plus+Jakarta+Sans:wght@400;500;600;700`. Fallback: `Georgia`, `system-ui`.
 
-- **Display (judul): Fraunces** (Google Fonts, serif modern yang hangat, tidak kaku).
-- **Body & UI: Plus Jakarta Sans.**
-- Muat seperlunya:
-  `family=Fraunces:opsz,wght@9..144,500..800&family=Plus+Jakarta+Sans:wght@400;500;600;700`
-- Fallback: serif -> `Georgia, serif`; sans -> `system-ui, sans-serif`.
-
-| Level | Mobile | Desktop | Font / bobot |
+| Level | Mobile | Desktop | Font |
 |---|---|---|---|
-| Display / H1 | 30px | 52px | Fraunces 700, line-height 1.05, letter-spacing -0.02em |
+| H1 | 30px | 52px | Fraunces 700, line-height 1.05, letter-spacing -0.02em |
 | H2 | 22px | 32px | Fraunces 600 |
-| H3 (nama advokat) | 18px | 20px | Fraunces 600 |
+| H3 | 18px | 20px | Fraunces 600 |
 | Body | 15px | 16px | Jakarta 400, line-height 1.55 |
-| Label / chip | 12-13px | 13px | Jakarta 600 |
-| Angka langkah (01, 02, 03) | 36px | 48px | Fraunces 700, warna `accent` |
+| Label, chip | 12-13px | 13px | Jakarta 600 |
+| Angka besar | 36px | 48px | Fraunces 700 (`accent` warga, `navy` advokat) |
 
-Gaya khas editorial:
-- **Satu kata penekanan** di judul: *italic* Fraunces + warna `accent`.
-- Garis tipis `line` sebagai pemisah antar bagian.
-- Nomor besar untuk langkah.
+Kata penekanan di judul: *italic* Fraunces + `accent`.
 
-### Bentuk, spasi, bayangan
+### Bentuk
+- Radius kartu / gambar / input / chip dan tombol: 20 / 16 / 14 / 999 px.
+- Spasi: 4, 8, 12, 16, 24, 32, 48, 64 px. Padding halaman: 16px mobile, 32px desktop.
+- Bayangan kartu: `0 1px 0 rgba(26,20,18,.04)`. Bayangan tombol utama: `0 6px 16px rgba(200,50,30,.25)`.
 
-| Token | Nilai |
-|---|---|
-| radius kartu | 20px |
-| radius gambar | 16px |
-| radius chip / tombol | 999px (pill) |
-| radius input | 14px |
-| skala spasi | 4, 8, 12, 16, 24, 32, 48, 64 px |
-| padding halaman | 16px mobile, 32px desktop |
-| bayangan kartu | `0 1px 0 rgba(26,20,18,.04)` (nyaris tanpa bayangan; pemisah utama = border `line`) |
-| bayangan tombol utama | `0 6px 16px rgba(200,50,30,.25)` |
-
-## 3. Tailwind config
+## 3. Tailwind
 
 ```js
 // tailwind.config.js
@@ -121,184 +103,130 @@ export default {
 /* resources/css/app.css */
 body { @apply bg-ivory text-ink font-sans min-h-dvh; }
 h1, h2, h3 { @apply font-display; }
-.em { @apply italic text-accent; }          /* kata penekanan di judul */
+.em { @apply italic text-accent; }
 .header-glow { background: linear-gradient(180deg, rgba(242,84,45,.22), rgba(250,246,239,0)); }
 ```
 
-## 4. Struktur Beranda (halaman utama = direktori advokat)
+## 4. Tampilan per peran
 
-Beranda **hanya** berisi direktori advokat. Kamus, peraturan, riwayat konsultasi, dan lainnya ada di halaman masing-masing, jangan ditumpuk di sini.
-
-Urutan dari atas ke bawah:
-
-| # | Bagian | Isi | Catatan |
+| Aspek | Warga (+ pengunjung) | Advokat | Admin |
 |---|---|---|---|
-| 1 | **Top bar** | logo Konsulaw, tombol Masuk / Daftar | ringkas, sticky |
-| 2 | **Header + filter** (pakai `header-glow`) | judul 1 baris, **chip filter kasus** (scroll horizontal), filter wilayah, toggle "Pro bono tersedia", urutkan | **paling atas**, ini inti beranda |
-| 3 | **Daftar card advokat** | grid card (lihat bagian 5), pagination / "muat lebih banyak" | mayoritas isi halaman |
-| 4 | **Panduan singkat warga** | 3 langkah bernomor besar, 1 kalimat tiap langkah, tautan "Lihat Kamus Hukum" | di bawah card |
-| 5 | **Tentang Konsulaw (ringkas)** | maks 2 kalimat + disclaimer kecil + tautan ke halaman Tentang | paling bawah, lalu footer |
+| Layout | `layouts/warga` | `layouts/advokat` | `layouts/admin` |
+| Karakter | Lega, editorial | Ruang kerja ringkas | Padat |
+| Nav mobile | Bottom nav | Bottom nav | Hamburger |
+| Nav desktop | Top bar | Sidebar ramping | Sidebar `dark` |
+| Penanda peran | Tidak ada | Chip "Advokat" (`navy`) | Chip "Admin" (`dark`) |
+| Redirect login | `/` | `/advokat` | `/admin` |
 
-### Wireframe mobile (teks)
+### Warga
+Nav: **Beranda, Konsultasi, Kamus, Akun**.
 
-```
-[Logo Konsulaw]                [Masuk] [Daftar]
+### Advokat
+Nav: **Beranda, Konsultasi, Kuota Pro Bono, Profil**. Lonceng notifikasi di top bar.
+- **Beranda:** banner status verifikasi (jika belum Terverifikasi), dua kartu statistik (**Permintaan Masuk**, **Warga Sedang Ditangani**, masing-masing menaut ke Konsultasi), ringkasan kuota + "Atur kuota", 5 permintaan terbaru.
+- **Konsultasi:** tab Permintaan Masuk | Berlangsung | Selesai | Ditolak. Permintaan Masuk hanya berisi reguler yang sudah dibayar dan pro bono yang lolos validasi. Detail: kategori, badge layanan, kronologi. Aksi: **Terima** (utama), **Tolak** (sekunder, alasan opsional maks 200 karakter). Setelah diterima: chat + tombol **Selesaikan Konsultasi**.
+- **Kuota Pro Bono:** angka Total, Terpakai, Sisa. Form edit Total (tidak boleh di bawah Terpakai).
+- **Profil:** profil profesional, tarif, bidang, wilayah, toggle ketersediaan, dokumen verifikasi + catatan admin.
 
-Cari advokat sesuai *kasus* Anda          <- judul 1 baris
-( Semua )( Tanah & Desa )( Keluarga & Waris )( Kerja )( Pidana ) ->
-[ Wilayah v ]  [ o Pro bono ]  [ Urutkan v ]
+### Admin
+Sidebar: **Dashboard, Verifikasi Advokat, Verifikasi Warga Pro Bono, Kamus Hukum, Peraturan, Pengguna dan Laporan, Transaksi (opsional)**.
 
-+---------------------------+
-| foto  Nama Advokat   [v]  |
-|       Tanah . Perdata     |
-|       Kab. X . 4.8 (23)   |
-|       Rp 75rb / sesi      |
-|       [Pro bono]          |
-|  [ Lihat Profil ]         |
-+---------------------------+
-... (card berikutnya)
-
-------------------------------------
-Panduan singkat
-01  Pilih advokat sesuai kasus
-02  Ajukan konsultasi
-03  Chat setelah disetujui
-Lihat Kamus Hukum ->
-
-------------------------------------
-Konsulaw menghubungkan warga dengan advokat
-terverifikasi. Informasi di sini bersifat edukasi.
-Selengkapnya ->
-```
-
-### Contoh teks (sengaja pendek)
-
-| Elemen | Teks |
+| Menu | Isi |
 |---|---|
-| H1 | Cari advokat sesuai *kasus* Anda |
-| Langkah 1 | Pilih advokat sesuai kasus |
-| Langkah 2 | Ajukan konsultasi awal |
-| Langkah 3 | Mulai chat setelah disetujui |
-| Tentang | Konsulaw menghubungkan warga dengan advokat terverifikasi. Informasi di sini bersifat edukasi dan bukan pengganti konsultasi advokat. |
+| Dashboard | Angka: advokat menunggu verifikasi, warga pro bono menunggu, laporan baru, pembayaran lunas hari ini. Menaut ke menunya |
+| Verifikasi Advokat | Antrean, preview Ijazah/BAS/KTA, Setujui atau Tolak (alasan wajib) |
+| Verifikasi Warga Pro Bono | Antrean, preview dokumen ekonomi, tetapkan Pro Bono / Reguler / Pending + catatan |
+| Kamus Hukum | Daftar, cari, tambah, edit, hapus istilah |
+| Peraturan | Daftar, tambah, edit, hapus (ringkasan awam + PDF) |
+| Pengguna dan Laporan | Nonaktifkan akun, tindak lanjut laporan |
+| Transaksi | Daftar pembayaran, read-only |
 
-### Filter kasus
-- Chip diambil dari tabel `bidang_hukum` (dinamis, bukan hardcode).
-- Chip pertama **"Semua"**, chip aktif: latar `accent`, teks putih. Tidak aktif: border `line`, latar `paper`.
-- Filter wilayah dari tabel `wilayah`. Toggle **Pro bono** menyaring advokat dengan kuota tersisa.
-- Hasil filter diperbarui tanpa pindah halaman (query string, bisa dibagikan).
-- Kalau hasil kosong: tampilkan empty state "Belum ada advokat untuk kasus ini" + tombol "Reset filter".
+Tabel rapat, garis `line`, filter status di atas, aksi di kolom kanan. Mobile: tabel jadi kartu.
 
-## 5. Card Advokat
+## 5. Beranda warga
+
+1. Top bar: logo, Masuk / Daftar.
+2. Header + filter (`header-glow`): H1 "Cari advokat sesuai *kasus* Anda", chip kasus (dari `bidang_hukum`, "Semua" di awal), filter wilayah, toggle "Pro bono tersedia", urutkan.
+3. Card advokat (grid, pagination).
+4. Panduan singkat: 01 Pilih advokat sesuai kasus. 02 Ajukan konsultasi (layanan reguler dibayar di awal). 03 Chat setelah advokat menerima.
+5. Tentang ringkas: "Konsulaw menghubungkan warga dengan advokat terverifikasi. Informasi di sini bersifat edukasi dan bukan pengganti konsultasi advokat."
+
+Filter lewat query string. Hasil kosong: "Belum ada advokat untuk kasus ini" + tombol "Reset filter".
+
+## 6. Card advokat
 
 | Bagian | Spesifikasi |
 |---|---|
-| Foto | persegi / 4:5, radius 16px; **fallback inisial** nama (serif, di atas `accent-soft`) kalau belum ada foto |
-| Nama | Fraunces 18px, 1-2 baris |
-| Badge | **Terverifikasi** (selalu tampil) + **Pro Bono** (jika kuota > 0) |
-| Bidang | maks 2 chip + "+n" |
-| Wilayah | satu baris, ikon pin |
-| Rating | bintang + angka + jumlah ulasan; tampilkan "Belum ada ulasan" kalau 0 (jangan tampil 0.0) |
-| Tarif | "Rp xx / sesi" dari `tarif_konsultasi`; "Gratis (pro bono)" bukan klaim otomatis, hanya jika layanan pro bono dipilih |
-| Aksi | satu tombol utama **Lihat Profil** (ajukan konsultasi ada di halaman detail) |
-| Interaksi | seluruh card bisa disentuh; hover naik 2px di desktop |
-| Gaya | latar `paper`, border 1px `line`, radius 20px, bayangan `card` |
+| Foto | Persegi atau 4:5, radius 16px. Fallback: inisial (serif, latar `accent-soft`) |
+| Nama | Fraunces 18px |
+| Badge | Terverifikasi (selalu), Pro Bono (jika sisa kuota > 0) |
+| Bidang | Maks 2 chip + "+n" |
+| Wilayah | Satu baris + ikon pin |
+| Rating | Bintang + angka + jumlah ulasan. "Belum ada ulasan" jika 0 |
+| Tarif | "Rp xx / sesi" |
+| Aksi | **Lihat Profil** |
+| Gaya | `paper`, border `line`, radius 20px |
 
-Grid: 1 kolom (mobile), 2 kolom (`md`), 3 kolom (`lg`).
+Grid: 1 kolom mobile, 2 (`md`), 3 (`lg`).
 
-## 6. Komponen dasar
+## 7. Komponen
 
 | Komponen | Spesifikasi |
 |---|---|
-| Button utama | bg `accent`, teks putih 700, pill, tinggi min 48px, bayangan `btn`, hover `accent-dark` |
-| Button sekunder | border `line`, latar `paper`, teks `ink` |
-| Button bahaya | outline `danger` + ikon |
-| Chip filter | pill, tinggi 36px, aktif `accent`, tidak aktif border `line` |
-| Input | radius 14px, tinggi min 48px, border `line`, focus ring 3px `accent-soft`, label di atas |
-| Textarea kronologi | radius 14px, counter karakter |
-| Badge status | pill, ikon + teks + warna (bagian 2) |
-| Bottom nav | floating, bg `dark`, item aktif `accent`, 4 item (lihat bagian 7) |
-| Modal | untuk alasan penolakan (wajib isi) dan konfirmasi aksi permanen |
-| Tabel admin | rapat, garis `line`; mobile berubah jadi kartu |
-| Empty state | ikon garis + 1 kalimat + 1 tombol |
-| Skeleton | untuk card advokat dan chat saat memuat |
-| Ikon | **Lucide / Heroicons (garis)**. Jangan emoji. |
+| Button utama | `accent`, teks putih 700, pill, tinggi min 48px |
+| Button sekunder | Border `line`, latar `paper` |
+| Button bahaya | Outline `danger` + ikon |
+| Chip filter | Pill 36px. Aktif = `accent` |
+| Input | Radius 14px, tinggi min 48px, border `line`, focus ring 3px `accent-soft`, label di atas |
+| Kartu statistik | `paper`, border `line`, angka serif besar, tautan di bawah |
+| Notice pembayaran | Kotak border `warning` + ikon. Teks: "Pembayaran tidak dapat dikembalikan. Advokat dapat menerima atau menolak permintaan Anda." Wajib tampil sebelum tombol Bayar |
+| Bottom nav | Floating, `dark`, item aktif `accent`, 4 item |
+| Sidebar | Admin: `dark`. Advokat (desktop): ramping, item aktif `navy` |
+| Modal | Konfirmasi tolak, selesaikan, hapus |
+| Empty state | Ikon garis + 1 kalimat + 1 tombol |
+| Skeleton | Card advokat, chat |
+| Ikon | Lucide atau Heroicons. Tanpa emoji |
 
-## 7. Navigasi
+## 8. Halaman warga
 
-Karena beranda sudah **menjadi direktori**, tab "Cari" terpisah tidak perlu.
+- Detail advokat: profil, tarif, kuota pro bono, ulasan, tombol Ajukan Konsultasi.
+- Form konsultasi: layanan, kategori, kronologi. Reguler: tarif + notice + "Lanjut ke Pembayaran".
+- Pembayaran: tarif, notice, tombol bayar (Snap), status.
+- Konsultasi: daftar dan detail, badge status, tombol bayar (jika `menunggu_pembayaran`), chat, ulasan, laporkan. Chat terkunci selain `berlangsung`.
+- Status ekonomi: status, upload dokumen, catatan admin.
+- Kamus dan peraturan: pencarian, ringkasan awam, unduh PDF.
+- Auth: registrasi (pilih peran), login, lupa sandi.
 
-| Item | Tujuan |
-|---|---|
-| Beranda | direktori advokat + filter |
-| Konsultasi | riwayat dan status (butuh login) |
-| Kamus | Kamus Hukum Populer + Daftar Peraturan |
-| Akun | profil, verifikasi ekonomi, keluar / masuk |
+## 9. Teks dan aksesibilitas
+- Bahasa Indonesia awam. Sapaan "Anda". Tombol berupa kata kerja.
+- Pesan error: masalah + tindakan.
+- Tanpa angka palsu. Pakai angka dinamis dari database.
+- Disclaimer di beranda dan form konsultasi: informasi edukasi, bukan pengganti konsultasi advokat, verifikasi bukan pengesahan resmi.
+- Penolakan ke warga: "Advokat belum dapat menerima permintaan ini." + alasan (jika diisi) + tautan "Cari advokat lain".
+- Kontras teks minimal 4.5:1. Target sentuh minimal 44x44px. Focus ring terlihat. Setiap input punya `<label>`. Error dibacakan (`aria-live`). Hormati `prefers-reduced-motion`.
+- Uji: 2 HP, 1 tablet, 1 desktop, 2 browser. Muat beranda < 3 detik.
 
-- Mobile: bottom nav floating (4 item). Desktop (`lg`): berubah jadi top bar horizontal atau sidebar ramping.
-- Halaman diberi `padding-bottom` agar tidak tertutup bottom nav.
-
-## 8. Pola halaman lain (ringkas)
-
-| Halaman | Isi utama | Catatan |
-|---|---|---|
-| Detail advokat | profil, bidang, wilayah, tarif, kuota pro bono, ulasan, tombol **Ajukan Konsultasi** (sticky di mobile) | tanpa glow |
-| Form konsultasi | pilih layanan (reguler / pro bono), kategori, kronologi | tenang, 1 kolom |
-| Pembayaran | ringkasan tarif + tombol bayar (Midtrans Snap) | status jelas |
-| Chat | bubble pesan, header lawan bicara + status | hanya 2 pihak |
-| Riwayat konsultasi | daftar + badge status | |
-| Verifikasi ekonomi | status saat ini, upload dokumen, catatan admin | |
-| Dashboard advokat | permintaan masuk, kuota pro bono, rating, status verifikasi | |
-| Dashboard admin | antrean verifikasi, laporan, akun, konten | tabel padat |
-| Kamus & peraturan | pencarian, ringkasan awam, unduh PDF | fokus keterbacaan |
-| Auth | registrasi (pilih peran), login, lupa sandi | 1 kolom |
-
-Glow header **hanya beranda**. Halaman lain polos ivory.
-
-## 9. Konten dan tone
-
-- Bahasa Indonesia awam, sapaan "Anda", hangat tapi tidak lebay.
-- Tombol berupa kata kerja: "Lihat Profil", "Ajukan Konsultasi", "Terima Permintaan".
-- Pesan error: **apa yang salah + apa yang harus dilakukan**.
-- **Jangan pasang angka palsu** ("500+ advokat") kalau data belum ada. Pakai angka dinamis dari database atau jangan tampilkan.
-- Disclaimer wajib (di bagian "Tentang" beranda dan form konsultasi): informasi bersifat edukasi, bukan pengganti konsultasi advokat, status verifikasi bukan pengesahan resmi pemerintah / organisasi advokat.
-
-## 10. Performa dan aksesibilitas
-
-- Kontras teks normal minimal 4.5:1 (cek ulang tiap kombinasi warna baru).
-- Target sentuh minimal 44x44px.
-- Focus ring terlihat di semua elemen interaktif.
-- Setiap input punya `<label>`, error dibacakan (`aria-live`).
-- Status tidak cuma warna: selalu ikon + teks.
-- Font: preload hanya bobot yang dipakai. Fraunces dibatasi 500-800.
-- Gambar advokat: lazy-load, ukuran dioptimalkan, atribut `alt`.
-- Hormati `prefers-reduced-motion`.
-- Uji minimal: 2 ukuran HP, 1 tablet, 1 desktop, 2 browser (NFR-04, NFR-06). Target muat beranda rata-rata < 3 detik (NFR-02).
-
-## 11. Struktur Blade (usulan)
+## 10. Struktur Blade
 
 ```
 resources/views/
+  layouts/        warga  advokat  admin
   beranda.blade.php
-  components/
-    top-bar.blade.php
-    filter-kasus.blade.php        # chip kasus + wilayah + pro bono + urutkan
-    advokat-card.blade.php
-    panduan-singkat.blade.php     # 3 langkah
-    tentang-ringkas.blade.php     # 2 kalimat + disclaimer
-    badge-status.blade.php
-    bottom-nav.blade.php
+  advokat/        beranda  konsultasi/(index,show)  kuota  profil
+  admin/          dashboard  verifikasi-advokat  verifikasi-pro-bono  kamus  peraturan  pengguna  laporan  transaksi
+  components/     top-bar  filter-kasus  advokat-card  panduan-singkat  tentang-ringkas
+                  badge-status  notice-pembayaran  stat-card  bottom-nav  sidebar
 ```
 
-## 12. Checklist sebelum merge
-
-- [ ] Memakai token Tailwind (tidak ada hex liar di Blade)
-- [ ] Judul memakai `font-display`, body memakai sans
-- [ ] Beranda hanya berisi: filter, card advokat, panduan singkat, tentang ringkas
-- [ ] Tidak ada emoji sebagai ikon
-- [ ] Glow hanya di header beranda
-- [ ] Responsif di 360px, 768px, 1280px
-- [ ] Badge status = ikon + teks + warna
-- [ ] Ada state: loading, kosong, error
-- [ ] Kontras teks lolos 4.5:1
-- [ ] Padding bawah cukup (tidak tertutup bottom nav)
-- [ ] Tidak ada angka/klaim palsu
+## 11. Checklist merge
+- [ ] Token Tailwind dipakai, tanpa hex liar
+- [ ] Judul `font-display`, isi sans
+- [ ] Layout sesuai peran + penanda peran
+- [ ] Menu advokat: Beranda, Konsultasi, Kuota Pro Bono, Profil
+- [ ] Menu admin memuat Verifikasi Advokat, Verifikasi Warga Pro Bono, Kamus Hukum
+- [ ] `menunggu_pembayaran` tidak tampil di akun advokat
+- [ ] Notice pembayaran tampil sebelum tombol bayar
+- [ ] Badge status sesuai tabel
+- [ ] State loading, kosong, error ada
+- [ ] Responsif 360 / 768 / 1280px, kontras 4.5:1
+- [ ] Tanpa emoji dan angka palsu

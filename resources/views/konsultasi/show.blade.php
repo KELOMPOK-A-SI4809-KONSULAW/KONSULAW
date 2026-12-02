@@ -90,7 +90,7 @@
                             <span class="h-2 w-2 rounded-full bg-success animate-pulse"></span>
                             Sedang Berlangsung
                         </span>
-                    @elseif ($status === 'menunggu_tanggapan')
+                    @elseif ($status === 'diajukan')
                         <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3.5 py-1 text-xs font-bold text-amber-800 shadow-xs">
                             <svg class="h-3.5 w-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
@@ -201,7 +201,7 @@
                                 Tagihan Konsultasi Reguler
                             </h3>
                             <p class="text-xs text-ink-soft leading-relaxed">
-                                Permohonan Anda telah disetujui advokat. Selesaikan pembayaran dalam 24 jam untuk membuka ruang chat konsultasi.
+                                Lakukan pembayaran untuk meneruskan permintaan ke advokat. Chat dibuka setelah advokat menerima permintaan Anda.
                             </p>
                             @if ($konsultasi->batas_bayar)
                                 <p class="text-xs font-semibold text-accent-dark">
@@ -213,7 +213,7 @@
                         <div class="text-right sm:border-l sm:border-line sm:pl-6 shrink-0">
                             <span class="text-[11px] text-ink-soft block">Jumlah Pembayaran:</span>
                             <span class="font-display text-xl sm:text-2xl font-bold text-ink block">
-                                Rp {{ number_format($pembayaran?->jumlah ?? $tarif, 0, ',', '.') }}
+                                Rp {{ number_format($pembayaran?->gross_amount ?? $konsultasi->tarif, 0, ',', '.') }}
                             </span>
 
                             @if ($isMasyarakat)
@@ -244,7 +244,7 @@
                             @endif
                         </div>
                     </div>
-                @elseif ($status === 'menunggu_tanggapan')
+                @elseif ($status === 'diajukan')
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div class="flex items-center gap-3">
                             <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800">

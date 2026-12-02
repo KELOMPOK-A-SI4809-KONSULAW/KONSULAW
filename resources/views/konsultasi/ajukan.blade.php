@@ -128,7 +128,7 @@
                                 $wilayahAdv = $profilAdv?->wilayahPraktik->pluck('nama')->toArray() ?: [$adv->wilayah->nama ?? 'Nasional'];
                                 $bidangAdv  = $profilAdv?->bidangHukum->pluck('nama')->toArray() ?: [];
                                 $tarifAdv   = $profilAdv?->tarif_konsultasi ?? 0;
-                                $kuotaAdv   = $profilAdv?->kuota_probono ?? 0;
+                                $kuotaAdv   = $profilAdv?->sisaKuotaProBono() ?? 0;
                                 $isTerpilih = ($advokatTerpilihId == $adv->id);
                             @endphp
                             <div
@@ -279,7 +279,7 @@
 
                         {{-- Kartu Pro Bono --}}
                         @php
-                            $sisaKuota = $advokatTerpilih?->profilAdvokat?->kuota_probono ?? 5;
+                            $sisaKuota = $advokatTerpilih?->profilAdvokat?->sisaKuotaProBono() ?? 0;
                             $kuotaHabis = ($sisaKuota <= 0);
                         @endphp
                         <div
@@ -647,7 +647,7 @@
     let terpilihAdvokatId = {{ $advokatTerpilihId ? $advokatTerpilihId : 'null' }};
     let terpilihNamaAdv = '{{ addslashes($advokatTerpilih?->nama ?? $advokatTerpilih?->name ?? '') }}';
     let terpilihTarifAdv = {{ $advokatTerpilih?->profilAdvokat?->tarif_konsultasi ?? 0 }};
-    let terpilihKuotaAdv = {{ $advokatTerpilih?->profilAdvokat?->kuota_probono ?? 0 }};
+    let terpilihKuotaAdv = {{ $advokatTerpilih?->profilAdvokat?->sisaKuotaProBono() ?? 0 }};
     let jenisLayananAktif = '{{ old('jenis_layanan', 'reguler') }}';
     const statusEkonomiUser = '{{ $statusEkonomi }}';
 

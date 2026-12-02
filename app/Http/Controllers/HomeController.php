@@ -38,7 +38,7 @@ class HomeController extends Controller
 
         // Filter toggle Pro Bono tersedia
         if ($request->boolean('pro_bono')) {
-            $query->where('kuota_probono', '>', 0);
+            $query->whereColumn('kuota_probono', '>', 'kuota_terpakai');
         }
 
         // Filter wilayah
