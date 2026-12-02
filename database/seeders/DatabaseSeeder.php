@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             AdvokatSeeder::class,
             OperasionalSeeder::class,
+            EdukasiHukumSeeder::class,
         ]);
     }
 }

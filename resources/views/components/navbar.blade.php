@@ -34,6 +34,12 @@
                         Verifikasi Advokat
                     </a>
                     <a
+                        href="{{ route('admin.edukasi.index') }}"
+                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.edukasi.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                    >
+                        Kelola Edukasi
+                    </a>
+                    <a
                         href="{{ route('kamus.index') }}"
                         class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('kamus.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >
