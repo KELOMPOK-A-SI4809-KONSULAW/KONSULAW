@@ -23,5 +23,20 @@ class BidangHukum extends Model
         return $this->belongsToMany(ProfilAdvokat::class, 'advokat_bidang', 'bidang_id', 'profil_advokat_id')
                     ->withTimestamps();
     }
-}
 
+    /**
+     * Relasi One-to-Many ke istilah Kamus Hukum pada bidang ini (LAW-16)
+     */
+    public function kamusHukum()
+    {
+        return $this->hasMany(KamusHukum::class, 'bidang_hukum_id');
+    }
+
+    /**
+     * Relasi One-to-Many ke Peraturan Perundang-undangan pada bidang ini (LAW-16)
+     */
+    public function peraturan()
+    {
+        return $this->hasMany(Peraturan::class, 'bidang_hukum_id');
+    }
+}
