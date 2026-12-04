@@ -34,6 +34,12 @@
                         Verifikasi Advokat
                     </a>
                     <a
+                        href="{{ route('admin.verifikasi-probono.index') }}"
+                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.verifikasi-probono.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                    >
+                        Verifikasi Pro Bono
+                    </a>
+                    <a
                         href="{{ route('admin.edukasi.index') }}"
                         class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.edukasi.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >

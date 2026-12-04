@@ -375,45 +375,38 @@
                 </div>
 
             {{-- ======================================================== --}}
-            {{-- TAB 3: VERIFIKASI PRO BONO (FR-04, PBI-09) --}}
+            {{-- TAB 3: VERIFIKASI PRO BONO (FR-04, PBI-09 / LAW-11) --}}
             {{-- ======================================================== --}}
             @elseif($tabAktif === 'verifikasi-probono')
-                <div class="rounded-[20px] border border-line bg-paper p-6 sm:p-8 shadow-card">
-                    <h2 class="font-display text-lg font-bold text-ink mb-1">Verifikasi Kelayakan Layanan Pro Bono</h2>
-                    <p class="text-xs text-ink-soft mb-6">Pemeriksaan dokumen SKTM / pendukung kondisi ekonomi masyarakat untuk akses konsultasi hukum pro bono (cuma-cuma).</p>
+                <div class="rounded-[20px] border border-line bg-paper p-6 sm:p-8 shadow-card space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div>
+                            <h2 class="font-display text-lg font-bold text-ink">Verifikasi Warga Pro Bono</h2>
+                            <p class="mt-1 text-xs text-ink-soft">
+                                Antrean pemeriksaan dokumen ekonomi, pratinjau berkas privat, riwayat keputusan, dan penetapan status kini tersedia di halaman khusus.
+                            </p>
+                        </div>
+                        <a href="{{ route('admin.verifikasi-probono.index') }}"
+                           class="inline-flex items-center gap-2 self-start rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-white shadow-btn transition hover:bg-accent-dark">
+                            Buka Halaman Verifikasi Pro Bono
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" /></svg>
+                        </a>
+                    </div>
 
-                    @if($antreanProBono->isEmpty())
-                        <div class="rounded-[14px] border border-line bg-ivory/50 p-8 text-center">
-                            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-info mb-3">
-                                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.333A48.51 48.51 0 0 0 12 9.75c-2.551 0-5.056.2-7.5.583V21" />
-                                </svg>
-                            </div>
-                            <h3 class="font-display text-base font-bold text-ink">Tidak Ada Antrean Pro Bono</h3>
-                            <p class="mt-1 text-xs text-ink-soft">Seluruh permohonan status ekonomi masyarakat telah selesai diproses.</p>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <div class="rounded-[14px] border border-line bg-ivory p-4">
+                            <p class="text-xs font-semibold text-ink-soft">Menunggu Pemeriksaan</p>
+                            <p class="mt-1 font-display text-2xl font-bold text-ink">{{ $totalProBonoPending }}</p>
                         </div>
-                    @else
-                        <div class="space-y-4">
-                            @foreach($antreanProBono as $pb)
-                                <div class="rounded-[14px] border border-line bg-ivory p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                    <div>
-                                        <p class="font-bold text-sm text-ink">{{ $pb->nama_user }}</p>
-                                        <p class="text-xs text-ink-soft">{{ $pb->email_user }} &bull; {{ $pb->no_hp_user }}</p>
-                                        <p class="mt-1 text-xs text-info font-medium">Diajukan: {{ \Carbon\Carbon::parse($pb->created_at)->translatedFormat('d M Y H:i') }}</p>
-                                    </div>
-                                    <div class="flex flex-col gap-2">
-                                        <form method="POST" class="flex flex-wrap items-center gap-2">
-                                            @csrf
-                                            <input name="catatan_admin" maxlength="500" placeholder="Catatan admin (opsional)" class="rounded-full border border-line bg-paper px-3 py-1.5 text-xs">
-                                            <button formaction="{{ route('admin.probono.setujui', $pb->id) }}" formnovalidate type="submit" class="rounded-full bg-emerald-700 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer">Tetapkan Pro Bono</button>
-                                            <button formaction="{{ route('admin.probono.tolak', $pb->id) }}" type="submit" class="rounded-full border border-line bg-paper px-4 py-1.5 text-xs font-bold text-ink hover:border-accent cursor-pointer">Tetapkan Reguler</button>
-                                            <button formaction="{{ route('admin.probono.pending', $pb->id) }}" formnovalidate type="submit" class="rounded-full border border-line bg-paper px-4 py-1.5 text-xs font-bold text-ink-soft hover:text-ink cursor-pointer">Tetapkan Pending</button>
-                                        </form>
-                                    </div>
-                                </div>
-                            @endforeach
+                        <div class="rounded-[14px] border border-line bg-ivory p-4">
+                            <p class="text-xs font-semibold text-ink-soft">Pro Bono Aktif</p>
+                            <p class="mt-1 font-display text-2xl font-bold text-accent">{{ $totalProBonoAktif }}</p>
                         </div>
-                    @endif
+                        <div class="rounded-[14px] border border-line bg-ivory p-4">
+                            <p class="text-xs font-semibold text-ink-soft">Reguler</p>
+                            <p class="mt-1 font-display text-2xl font-bold text-ink-soft">{{ $totalProBonoReguler }}</p>
+                        </div>
+                    </div>
                 </div>
 
             {{-- ======================================================== --}}

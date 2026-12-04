@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Models\VerifikasiEkonomi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
+use RuntimeException;
 use Throwable;
 
 class ProBonoApplicationController extends Controller
@@ -39,21 +41,6 @@ class ProBonoApplicationController extends Controller
             ]);
         }
 
-        $existing = VerifikasiEkonomi::where('user_id', $user->id)
-            ->latest('id')
-            ->first();
-
-        if ($existing && in_array(
-            $existing->status,
-            ['pending', 'pro_bono'],
-            true
-        )) {
-            return back()->with(
-                'error',
-                'Pengajuan sebelumnya masih diproses atau sudah disetujui.'
-            );
-        }
-
         $validated = $request->validate([
             'dokumen' => [
                 'required',
@@ -63,26 +50,65 @@ class ProBonoApplicationController extends Controller
             ],
         ]);
 
-        $path = $validated['dokumen']->store(
-            "verifikasi-ekonomi/{$user->id}",
-            'local'
-        );
+        $newPath = null;
 
         try {
-            DB::transaction(function () use ($user, $path) {
+            $blocked = DB::transaction(function () use ($user, $validated, &$newPath): bool {
+                $lockedUser = User::whereKey($user->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $existing = VerifikasiEkonomi::where('user_id', $lockedUser->id)
+                    ->latest('id')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (
+                    ($existing && in_array($existing->status, ['pending', 'pro_bono'], true))
+                    || in_array($lockedUser->status_ekonomi, ['pending', 'pro_bono'], true)
+                ) {
+                    return true;
+                }
+
+                $newPath = $validated['dokumen']->store(
+                    "verifikasi-ekonomi/{$lockedUser->id}",
+                    'local'
+                );
+
+                if (! $newPath) {
+                    throw new RuntimeException('Gagal menyimpan dokumen verifikasi ekonomi.');
+                }
+
                 VerifikasiEkonomi::create([
-                    'user_id' => $user->id,
-                    'dokumen' => $path,
-                    'status' => 'pending',
+                    'user_id' => $lockedUser->id,
+                    'dokumen' => $newPath,
+                    'status'  => 'pending',
                 ]);
 
-                $user->update([
+                $lockedUser->update([
                     'status_ekonomi' => 'pending',
                 ]);
+
+                return false;
             });
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($path);
-            throw $exception;
+            if ($newPath) {
+                Storage::disk('local')->delete($newPath);
+            }
+
+            report($exception);
+
+            return back()->with(
+                'error',
+                'Terjadi kesalahan saat menyimpan pengajuan. Silakan coba lagi.'
+            );
+        }
+
+        if ($blocked) {
+            return back()->with(
+                'error',
+                'Pengajuan sebelumnya masih diproses atau sudah disetujui.'
+            );
         }
 
         return redirect()

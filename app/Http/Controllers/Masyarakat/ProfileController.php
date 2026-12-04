@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use RuntimeException;
+use Throwable;
 
 class ProfileController extends Controller
 {
@@ -192,19 +194,58 @@ class ProfileController extends Controller
             'dokumen.max'      => 'Ukuran berkas maksimal 5 MB.',
         ]);
 
-        $path = $validated['dokumen']->store("verifikasi-ekonomi/{$user->id}", 'local');
+        $newPath = null;
 
-        DB::transaction(function () use ($user, $path) {
-            VerifikasiEkonomi::create([
-                'user_id' => $user->id,
-                'dokumen' => $path,
-                'status'  => 'pending',
-            ]);
+        try {
+            $blocked = DB::transaction(function () use ($user, $validated, &$newPath): bool {
+                $lockedUser = User::whereKey($user->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            $user->update([
-                'status_ekonomi' => 'pending',
-            ]);
-        });
+                $existing = VerifikasiEkonomi::where('user_id', $lockedUser->id)
+                    ->latest('id')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (
+                    ($existing && in_array($existing->status, ['pending', 'pro_bono'], true))
+                    || in_array($lockedUser->status_ekonomi, ['pending', 'pro_bono'], true)
+                ) {
+                    return true;
+                }
+
+                $newPath = $validated['dokumen']->store("verifikasi-ekonomi/{$lockedUser->id}", 'local');
+                if (! $newPath) {
+                    throw new RuntimeException('Gagal menyimpan dokumen verifikasi ekonomi.');
+                }
+
+                VerifikasiEkonomi::create([
+                    'user_id' => $lockedUser->id,
+                    'dokumen' => $newPath,
+                    'status'  => 'pending',
+                ]);
+
+                $lockedUser->update([
+                    'status_ekonomi' => 'pending',
+                ]);
+
+                return false;
+            });
+        } catch (Throwable $exception) {
+            if ($newPath) {
+                Storage::disk('local')->delete($newPath);
+            }
+
+            report($exception);
+
+            return redirect()->route('masyarakat.profil.edit', ['tab' => 'status-layanan'])
+                ->with('error', 'Terjadi kesalahan saat menyimpan pengajuan. Silakan coba lagi.');
+        }
+
+        if ($blocked) {
+            return redirect()->route('masyarakat.profil.edit', ['tab' => 'status-layanan'])
+                ->with('error', 'Pengajuan sebelumnya masih diproses atau sudah disetujui.');
+        }
 
         return redirect()->route('masyarakat.profil.edit', ['tab' => 'status-layanan'])
             ->with('success', 'Dokumen verifikasi berhasil dikirim. Tim administrator akan memeriksa permohonan Anda.');
