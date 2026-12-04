@@ -146,6 +146,12 @@ class VerifikasiEkonomiAdminTest extends TestCase
         $homeRes = $this->get(route('admin.home'));
         $homeRes->assertRedirect(route('admin.verifikasi-probono.index'));
 
+        $this->followingRedirects()
+            ->get(route('admin.verifikasi-probono.index'))
+            ->assertOk()
+            ->assertSee('Verifikasi Warga')
+            ->assertSee('Selamat datang, Administrator Konsulaw.');
+
         $this->actingAs($admin)
             ->followingRedirects()
             ->get(route('admin.home'))

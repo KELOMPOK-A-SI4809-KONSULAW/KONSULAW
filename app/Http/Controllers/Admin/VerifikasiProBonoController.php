@@ -18,6 +18,16 @@ class VerifikasiProBonoController extends Controller
     ) {}
 
     /**
+     * Mengarahkan landing admin (/admin) ke halaman utama Verifikasi Pro Bono.
+     */
+    public function redirectHome(): RedirectResponse
+    {
+        session()->reflash();
+
+        return redirect()->route('admin.verifikasi-probono.index');
+    }
+
+    /**
      * Menampilkan antrean & riwayat pemeriksaan dokumen ekonomi masyarakat (LAW-11).
      */
     public function index(Request $request): View
