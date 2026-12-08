@@ -318,7 +318,10 @@
                     </div>
 
                     {{-- Status Badge --}}
-                    <div>
+                    @php
+                        $isPeninjauanUlang = $statusEko === 'pending' && $verifikasiEkonomi && $verifikasiEkonomi->diperiksa_oleh !== null;
+                    @endphp
+                    <div class="flex flex-wrap items-center gap-2">
                         @if ($statusEko === 'pro_bono')
                             <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3.5 py-1 text-xs font-bold text-success">
                                 <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/></svg>
@@ -331,6 +334,11 @@
                                 </svg>
                                 Sedang Diproses
                             </span>
+                            @if ($isPeninjauanUlang)
+                                <span class="inline-flex items-center rounded-full border border-warning/30 bg-amber-50 px-3 py-1 text-xs font-semibold text-warning">
+                                    Peninjauan Ulang
+                                </span>
+                            @endif
                         @elseif ($verifikasiEkonomi && $verifikasiEkonomi->status === 'reguler')
                             <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-3.5 py-1 text-xs font-bold text-danger">
                                 Status Reguler · Pengajuan Belum Disetujui
@@ -414,17 +422,37 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                                 </svg>
                             </div>
-                            <div class="space-y-1">
-                                <h3 class="font-display text-base font-bold text-amber-900">
-                                    Dokumen Verifikasi Sedang Diperiksa Admin
-                                </h3>
-                                <p class="text-xs text-amber-800 leading-relaxed">
-                                    Permohonan status Pro Bono Anda telah diterima dan saat ini berada dalam antrean pemeriksaan administrator sistem.
-                                </p>
-                                @if ($verifikasiEkonomi)
-                                    <p class="text-[11px] text-amber-800/80 font-mono mt-2">
-                                        Tanggal pengajuan: {{ $verifikasiEkonomi->created_at->translatedFormat('d F Y, H:i') }} WIB
+                            <div class="flex-1 space-y-1">
+                                @if ($isPeninjauanUlang)
+                                    <h3 class="font-display text-base font-bold text-amber-900">
+                                        Status Pro Bono Dikembalikan untuk Peninjauan Ulang
+                                    </h3>
+                                    <p class="text-xs text-amber-800 leading-relaxed">
+                                        Status Pro Bono Anda sedang ditinjau ulang oleh administrator sistem. Selama pemeriksaan ulang berlangsung, layanan bantuan hukum gratis belum dapat digunakan sementara.
                                     </p>
+                                    @if ($verifikasiEkonomi->catatan_admin)
+                                        <div class="mt-2.5 rounded-[12px] border border-amber-200 bg-paper px-3.5 py-2.5 text-xs text-ink">
+                                            <strong class="font-bold text-amber-950">Catatan Administrator:</strong>
+                                            <span class="text-ink-soft">{{ $verifikasiEkonomi->catatan_admin }}</span>
+                                        </div>
+                                    @endif
+                                    @if ($verifikasiEkonomi->created_at)
+                                        <p class="text-[11px] text-amber-800/80 font-mono mt-2">
+                                            Dikembalikan untuk peninjauan ulang: {{ $verifikasiEkonomi->created_at->translatedFormat('d F Y, H:i') }} WIB
+                                        </p>
+                                    @endif
+                                @else
+                                    <h3 class="font-display text-base font-bold text-amber-900">
+                                        Dokumen Verifikasi Sedang Diperiksa Admin
+                                    </h3>
+                                    <p class="text-xs text-amber-800 leading-relaxed">
+                                        Permohonan status Pro Bono Anda telah diterima dan saat ini berada dalam antrean pemeriksaan administrator sistem.
+                                    </p>
+                                    @if ($verifikasiEkonomi && $verifikasiEkonomi->created_at)
+                                        <p class="text-[11px] text-amber-800/80 font-mono mt-2">
+                                            Tanggal pengajuan: {{ $verifikasiEkonomi->created_at->translatedFormat('d F Y, H:i') }} WIB
+                                        </p>
+                                    @endif
                                 @endif
                             </div>
                         </div>
@@ -448,13 +476,19 @@
                                     <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/>
                                 </svg>
                             </div>
-                            <div class="space-y-1">
+                            <div class="flex-1 space-y-1">
                                 <h3 class="font-display text-base font-bold text-emerald-900">
                                     Status Pro Bono Anda Aktif & Terverifikasi
                                 </h3>
                                 <p class="text-xs text-emerald-800 leading-relaxed">
                                     Selamat! Akun Anda berhak menerima layanan konsultasi hukum cuma-cuma (gratis) dari advokat mitra yang masih memiliki alokasi kuota pro bono.
                                 </p>
+                                @if ($verifikasiEkonomi && $verifikasiEkonomi->catatan_admin)
+                                    <div class="mt-2.5 rounded-[12px] border border-emerald-200 bg-paper px-3.5 py-2.5 text-xs text-ink">
+                                        <strong class="font-bold text-emerald-950">Catatan Administrator:</strong>
+                                        <span class="text-ink-soft">{{ $verifikasiEkonomi->catatan_admin }}</span>
+                                    </div>
+                                @endif
                             </div>
                         </div>
 
