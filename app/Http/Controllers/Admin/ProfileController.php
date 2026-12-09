@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\DokumenAdvokat;
 use App\Models\ProfilAdvokat;
 use App\Models\User;
+use App\Models\VerifikasiEkonomi;
 use App\Models\Wilayah;
-use App\Services\NotifikasiService;
+use App\Services\VerifikasiEkonomiService;
+use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +21,9 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ProfileController extends Controller
 {
-    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+    public function __construct(
+        private readonly VerifikasiEkonomiService $verifikasiEkonomiService
+    ) {}
     /**
      * Menampilkan halaman Pengelolaan Profil & Pusat Kendali Administrator.
      * Sesuai Proposal Kelompok A_Sdg 16: FR-01, FR-02, FR-03, FR-04, FR-15, FR-16.
@@ -43,9 +47,27 @@ class ProfileController extends Controller
         $totalAdvokatAktif   = ProfilAdvokat::terverifikasi()->count();
         $totalAdvokatDitolak = ProfilAdvokat::where('status_verifikasi', ProfilAdvokat::STATUS_DITOLAK)->count();
 
-        $totalProBonoPending = Schema::hasTable('verifikasi_ekonomi')
-            ? DB::table('verifikasi_ekonomi')->where('status', 'pending')->count()
-            : 0;
+        $totalProBonoPending = 0;
+        $totalProBonoAktif   = 0;
+        $totalProBonoReguler = 0;
+        if (Schema::hasTable('verifikasi_ekonomi')) {
+            $latestIdsSubquery = VerifikasiEkonomi::query()
+                ->selectRaw('MAX(id)')
+                ->groupBy('user_id');
+
+            $totalProBonoPending = VerifikasiEkonomi::query()
+                ->whereIn('id', (clone $latestIdsSubquery))
+                ->where('status', VerifikasiEkonomiService::STATUS_PENDING)
+                ->count();
+            $totalProBonoAktif = VerifikasiEkonomi::query()
+                ->whereIn('id', (clone $latestIdsSubquery))
+                ->where('status', VerifikasiEkonomiService::STATUS_PRO_BONO)
+                ->count();
+            $totalProBonoReguler = VerifikasiEkonomi::query()
+                ->whereIn('id', (clone $latestIdsSubquery))
+                ->where('status', VerifikasiEkonomiService::STATUS_REGULER)
+                ->count();
+        }
 
         $totalMasyarakat = User::where('role', 'masyarakat')->count();
         $totalAdvokat    = User::where('role', 'advokat')->count();
@@ -64,35 +86,6 @@ class ProfileController extends Controller
             ->take(15)
             ->get();
 
-        // Antrean verifikasi ekonomi masyarakat untuk akses Pro Bono (FR-04, PBI-09)
-        $antreanProBono = collect();
-        $riwayatProBono = collect();
-        if (Schema::hasTable('verifikasi_ekonomi')) {
-            $antreanProBono = DB::table('verifikasi_ekonomi')
-                ->join('users', 'verifikasi_ekonomi.user_id', '=', 'users.id')
-                ->select(
-                    'verifikasi_ekonomi.*',
-                    'users.nama as nama_user',
-                    'users.email as email_user',
-                    'users.no_hp as no_hp_user'
-                )
-                ->where('verifikasi_ekonomi.status', 'pending')
-                ->latest('verifikasi_ekonomi.created_at')
-                ->get();
-
-            $riwayatProBono = DB::table('verifikasi_ekonomi')
-                ->join('users', 'verifikasi_ekonomi.user_id', '=', 'users.id')
-                ->select(
-                    'verifikasi_ekonomi.*',
-                    'users.nama as nama_user',
-                    'users.email as email_user'
-                )
-                ->whereIn('verifikasi_ekonomi.status', ['pro_bono', 'reguler'])
-                ->latest('verifikasi_ekonomi.updated_at')
-                ->take(15)
-                ->get();
-        }
-
         // Daftar pengguna untuk ringkasan moderasi akun (FR-15)
         $daftarPengguna = User::with('wilayah')->latest('id')->paginate(10);
 
@@ -109,13 +102,13 @@ class ProfileController extends Controller
             'totalAdvokatAktif',
             'totalAdvokatDitolak',
             'totalProBonoPending',
+            'totalProBonoAktif',
+            'totalProBonoReguler',
             'totalMasyarakat',
             'totalAdvokat',
             'totalUser',
             'antreanAdvokat',
             'riwayatVerifikasi',
-            'antreanProBono',
-            'riwayatProBono',
             'daftarPengguna',
             'daftarWilayah'
         ));
@@ -319,27 +312,21 @@ class ProfileController extends Controller
             return back()->with('error', 'Tabel verifikasi ekonomi belum tersedia.');
         }
 
-        $verif = DB::table('verifikasi_ekonomi')->where('id', $id)->first();
-        if (! $verif) {
-            return back()->with('error', 'Data pengajuan pro bono tidak ditemukan.');
-        }
-
-        $validated = $request->validate(['catatan_admin' => ['nullable', 'string', 'max:500']]);
-
-        DB::table('verifikasi_ekonomi')->where('id', $id)->update([
-            'status'         => 'pro_bono',
-            'catatan_admin'  => $validated['catatan_admin'] ?? null,
-            'diperiksa_oleh' => $request->user()->id,
-            'updated_at'     => now(),
+        $validated = $request->validate([
+            'catatan_admin' => ['nullable', 'string', 'max:500'],
+        ], [
+            'catatan_admin.max' => 'Catatan admin maksimal 500 karakter.',
         ]);
 
-        // Perbarui status ekonomi akun masyarakat menjadi 'pro_bono'
-        User::where('id', $verif->user_id)->update(['status_ekonomi' => 'pro_bono']);
-        $warga = User::find($verif->user_id);
-        if ($warga) {
-            $isi = 'Status ekonomi Anda ditetapkan Pro Bono. Anda kini dapat mengajukan layanan Pro Bono.';
-            if (! empty($validated['catatan_admin'])) $isi .= ' Catatan: ' . $validated['catatan_admin'];
-            $this->notifikasiService->kirim($warga, 'status_ekonomi', 'Status Pro Bono Disetujui', $isi, route('masyarakat.profil.edit', ['tab' => 'status-layanan']));
+        try {
+            $this->verifikasiEkonomiService->setujui(
+                $id,
+                $request->user(),
+                $validated['catatan_admin'] ?? null
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('admin.profil.edit', ['tab' => 'verifikasi-probono'])
+                ->with('error', $e->getMessage());
         }
 
         return redirect()->route('admin.profil.edit', ['tab' => 'verifikasi-probono'])
@@ -359,48 +346,49 @@ class ProfileController extends Controller
             'catatan_admin' => ['required', 'string', 'max:500'],
         ], [
             'catatan_admin.required' => 'Catatan alasan penolakan wajib diisi.',
+            'catatan_admin.max'      => 'Catatan admin maksimal 500 karakter.',
         ]);
 
-        $verif = DB::table('verifikasi_ekonomi')->where('id', $id)->first();
-        if (! $verif) {
-            return back()->with('error', 'Data pengajuan tidak ditemukan.');
-        }
-
-        DB::table('verifikasi_ekonomi')->where('id', $id)->update([
-            'status'         => 'reguler',
-            'catatan_admin'  => $validated['catatan_admin'],
-            'diperiksa_oleh' => $request->user()->id,
-            'updated_at'     => now(),
-        ]);
-
-        User::where('id', $verif->user_id)->update(['status_ekonomi' => 'reguler']);
-        $warga = User::find($verif->user_id);
-        if ($warga) {
-            $this->notifikasiService->kirim($warga, 'status_ekonomi', 'Status Pro Bono Belum Disetujui', 'Pengajuan belum memenuhi persyaratan. Akun Anda tetap berstatus Reguler. Catatan: ' . $validated['catatan_admin'], route('masyarakat.profil.edit', ['tab' => 'status-layanan']));
+        try {
+            $this->verifikasiEkonomiService->tolak(
+                $id,
+                $request->user(),
+                $validated['catatan_admin']
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('admin.profil.edit', ['tab' => 'verifikasi-probono'])
+                ->with('error', $e->getMessage());
         }
 
         return redirect()->route('admin.profil.edit', ['tab' => 'verifikasi-probono'])
-            ->with('success', 'Pengajuan verifikasi status ekonomi telah ditolak.');
+            ->with('success', 'Pengajuan verifikasi status ekonomi ditetapkan sebagai Reguler.');
     }
 
+    /**
+     * Kembalikan status Pro Bono ke antrean Pending untuk peninjauan ulang (FR-04).
+     */
     public function pendingProBono(Request $request, int $id): RedirectResponse
     {
-        $validated = $request->validate(['catatan_admin' => ['nullable', 'string', 'max:500']]);
-        $verif = DB::table('verifikasi_ekonomi')->where('id', $id)->first();
-        if (! $verif) return back()->with('error', 'Data pengajuan tidak ditemukan.');
+        if (! Schema::hasTable('verifikasi_ekonomi')) {
+            return back()->with('error', 'Tabel verifikasi ekonomi belum tersedia.');
+        }
 
-        DB::table('verifikasi_ekonomi')->where('id', $id)->update([
-            'status' => 'pending',
-            'catatan_admin' => $validated['catatan_admin'] ?? null,
-            'diperiksa_oleh' => $request->user()->id,
-            'updated_at' => now(),
+        $validated = $request->validate([
+            'catatan_admin' => ['required', 'string', 'max:500'],
+        ], [
+            'catatan_admin.required' => 'Catatan alasan pengembalian ke Pending wajib diisi.',
+            'catatan_admin.max'      => 'Catatan admin maksimal 500 karakter.',
         ]);
-        User::whereKey($verif->user_id)->update(['status_ekonomi' => 'pending']);
-        $warga = User::find($verif->user_id);
-        if ($warga) {
-            $isi = 'Pemeriksaan status ekonomi Anda masih menunggu tindak lanjut.';
-            if (! empty($validated['catatan_admin'])) $isi .= ' Catatan: ' . $validated['catatan_admin'];
-            $this->notifikasiService->kirim($warga, 'status_ekonomi', 'Status Pro Bono Menunggu', $isi, route('masyarakat.profil.edit', ['tab' => 'status-layanan']));
+
+        try {
+            $this->verifikasiEkonomiService->kembalikanKePending(
+                $id,
+                $request->user(),
+                $validated['catatan_admin']
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('admin.profil.edit', ['tab' => 'verifikasi-probono'])
+                ->with('error', $e->getMessage());
         }
 
         return redirect()->route('admin.profil.edit', ['tab' => 'verifikasi-probono'])

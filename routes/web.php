@@ -1,9 +1,9 @@
 <?php
 
 use App\Http\Controllers\Admin\EdukasiHukumController as AdminEdukasiHukumController;
-use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\VerifikasiAdvokatController as AdminVerifikasiAdvokatController;
+use App\Http\Controllers\Admin\VerifikasiProBonoController as AdminVerifikasiProBonoController;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Controllers\Advokat\DashboardController as AdvokatDashboardController;
 use App\Http\Controllers\Advokat\ProfileController as AdvokatProfileController;
@@ -160,7 +160,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     // 3. Rute Pengelolaan Profil & Pusat Kendali ADMINISTRATOR (Proposal Sdg 16)
     // ---------------------------------------------------------------------
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::get('/', [AdminDashboardController::class, 'index'])->name('home');
+        Route::get('/', [AdminVerifikasiProBonoController::class, 'redirectHome'])->name('home');
         Route::get('/profil', [AdminProfileController::class, 'edit'])->name('profil.edit');
         Route::put('/profil/info', [AdminProfileController::class, 'updateInfo'])->name('profil.update-info');
         Route::post('/profil/foto', [AdminProfileController::class, 'updateFoto'])->name('profil.foto');
@@ -175,10 +175,21 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         Route::get('/dokumen-advokat/{id}/preview', [AdminVerifikasiAdvokatController::class, 'previewDokumen'])->name('dokumen.preview');
         Route::get('/dokumen-advokat/{id}/unduh', [AdminVerifikasiAdvokatController::class, 'unduhDokumen'])->name('dokumen.unduh');
 
-        // Verifikasi Status Ekonomi Masyarakat untuk Akses Pro Bono (FR-04, PBI-09)
-        Route::post('/verifikasi-probono/{id}/setujui', [AdminProfileController::class, 'setujuiProBono'])->name('probono.setujui');
-        Route::post('/verifikasi-probono/{id}/tolak', [AdminProfileController::class, 'tolakProBono'])->name('probono.tolak');
-        Route::post('/verifikasi-probono/{id}/pending', [AdminProfileController::class, 'pendingProBono'])->name('probono.pending');
+        // Verifikasi Status Ekonomi Masyarakat untuk Akses Pro Bono (LAW-11 / FR-04 / PBI-09)
+        Route::prefix('verifikasi-pro-bono')->name('verifikasi-probono.')->group(function () {
+            Route::get('/', [AdminVerifikasiProBonoController::class, 'index'])->name('index');
+            Route::get('/{id}', [AdminVerifikasiProBonoController::class, 'show'])->whereNumber('id')->name('show');
+            Route::get('/{id}/dokumen', [AdminVerifikasiProBonoController::class, 'previewDokumen'])->whereNumber('id')->name('dokumen');
+            Route::get('/{id}/unduh', [AdminVerifikasiProBonoController::class, 'unduhDokumen'])->whereNumber('id')->name('unduh');
+            Route::post('/{id}/setujui', [AdminVerifikasiProBonoController::class, 'setujui'])->whereNumber('id')->name('setujui');
+            Route::post('/{id}/tolak', [AdminVerifikasiProBonoController::class, 'tolak'])->whereNumber('id')->name('tolak');
+            Route::post('/{id}/pending', [AdminVerifikasiProBonoController::class, 'pending'])->whereNumber('id')->name('pending');
+        });
+
+        // Route kompatibilitas lama Verifikasi Pro Bono (mendelegasikan ke VerifikasiEkonomiService)
+        Route::post('/verifikasi-probono/{id}/setujui', [AdminProfileController::class, 'setujuiProBono'])->whereNumber('id')->name('probono.setujui');
+        Route::post('/verifikasi-probono/{id}/tolak', [AdminProfileController::class, 'tolakProBono'])->whereNumber('id')->name('probono.tolak');
+        Route::post('/verifikasi-probono/{id}/pending', [AdminProfileController::class, 'pendingProBono'])->whereNumber('id')->name('probono.pending');
 
         // CRUD Konten Edukasi Hukum oleh Admin (LAW-17 / FR-14 / PBI-07)
         Route::prefix('edukasi')->name('edukasi.')->group(function () {
