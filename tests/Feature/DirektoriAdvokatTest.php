@@ -96,16 +96,21 @@ class DirektoriAdvokatTest extends TestCase
         $profil->wilayahPraktik()->attach([$wilayah->id]);
         $profil->bidangHukum()->attach([$b1->id, $b2->id, $b3->id]);
 
-        // Advokat lain dengan 0 ulasan disetujui & ketersediaan tutup
+        // Advokat lain yang tersedia namun belum memiliki ulasan disetujui
+        [$advBaru] = $this->buatAdvokat(
+            ['nama' => 'Andi Baru, S.H.'],
+            ['tarif_konsultasi' => 100000, 'kuota_probono' => 0, 'tersedia' => true]
+        );
+        // Advokat dengan tersedia = false tidak tampil di direktori (flowbisnis.md)
         [$advTutup] = $this->buatAdvokat(
             ['nama' => 'Andi Tutup, S.H.'],
-            ['tarif_konsultasi' => 100000, 'kuota_probono' => 0, 'ketersediaan' => false]
+            ['tarif_konsultasi' => 100000, 'kuota_probono' => 0, 'tersedia' => false]
         );
 
         $warga = User::factory()->create(['role' => 'masyarakat']);
         $this->buatUlasan($advUser, $warga, $b1, 5, 'disetujui');
         // Ulasan ditolak tidak boleh dihitung ke publik
-        $this->buatUlasan($advTutup, $warga, $b1, 1, 'ditolak', 'Spam tidak valid');
+        $this->buatUlasan($advBaru, $warga, $b1, 1, 'ditolak', 'Spam tidak valid');
 
         $response = $this->get(route('advokat.index'));
 
@@ -120,9 +125,9 @@ class DirektoriAdvokatTest extends TestCase
         $response->assertSee('5.0');
         $response->assertSee('(1 ulasan)');
 
-        $response->assertSee('Andi Tutup, S.H.');
+        $response->assertSee('Andi Baru, S.H.');
         $response->assertSee('Belum ada ulasan');
-        $response->assertSee('Sedang Tutup');
+        $response->assertDontSee('Andi Tutup, S.H.');
     }
 
     public function test_direktori_advokat_mendukung_pagination(): void
@@ -166,22 +171,31 @@ class DirektoriAdvokatTest extends TestCase
 
         [$advB, $profilB] = $this->buatAdvokat(
             ['nama' => 'Rudi Pidana, S.H.', 'wilayah_id' => $jakarta->id],
-            ['tarif_konsultasi' => 300000, 'kuota_probono' => 0, 'ketersediaan' => false, 'biografi' => 'Konsultan hukum pidana umum.']
+            ['tarif_konsultasi' => 300000, 'kuota_probono' => 0, 'tersedia' => true, 'biografi' => 'Konsultan hukum pidana umum.']
         );
         $profilB->wilayahPraktik()->attach([$jakarta->id]);
         $profilB->bidangHukum()->attach([$pidana->id]);
+
+        [$advTutup, $profilTutup] = $this->buatAdvokat(
+            ['nama' => 'Budi Tutup, S.H.', 'wilayah_id' => $jakarta->id],
+            ['tarif_konsultasi' => 250000, 'kuota_probono' => 2, 'tersedia' => false, 'biografi' => 'Advokat non-tersedia.']
+        );
+        $profilTutup->wilayahPraktik()->attach([$jakarta->id]);
+        $profilTutup->bidangHukum()->attach([$pidana->id]);
 
         // Filter kata kunci
         $this->get(route('advokat.index', ['q' => 'sawah']))
             ->assertOk()
             ->assertSee('Ratna Agraria, S.H.')
-            ->assertDontSee('Rudi Pidana, S.H.');
+            ->assertDontSee('Rudi Pidana, S.H.')
+            ->assertDontSee('Budi Tutup, S.H.');
 
         // Filter wilayah
         $this->get(route('advokat.index', ['wilayah' => 'Jakarta']))
             ->assertOk()
             ->assertSee('Rudi Pidana, S.H.')
-            ->assertDontSee('Ratna Agraria, S.H.');
+            ->assertDontSee('Ratna Agraria, S.H.')
+            ->assertDontSee('Budi Tutup, S.H.');
 
         // Filter bidang keahlian
         $this->get(route('advokat.index', ['bidang' => 'Hukum Pertanahan']))

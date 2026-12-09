@@ -78,7 +78,7 @@ class AuthTest extends TestCase
             'password_confirmation' => 'advokataman123',
         ]);
 
-        $response->assertRedirect('/');
+        $response->assertRedirect('/advokat');
         $this->assertAuthenticated();
 
         $user = User::where('email', 'sari.dewi@kantorhukum.id')->firstOrFail();

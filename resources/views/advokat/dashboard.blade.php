@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.advokat')
 
 @section('title', 'Dasbor Advokat — Konsulaw')
 
@@ -134,29 +134,29 @@
         {{-- 4 KARTU STATISTIK RINGKAS --}}
         {{-- ============================================================ --}}
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="rounded-[20px] border border-line bg-paper p-5 shadow-card">
-                <span class="text-[10px] uppercase font-bold text-ink-soft tracking-wider">Antrean Masuk</span>
-                <p class="font-display text-2xl sm:text-3xl font-bold text-ink mt-1">
+            <a href="{{ route('advokat.konsultasi.index', ['tab' => 'masuk']) }}" class="rounded-[20px] border border-line bg-paper p-5 shadow-card hover:border-navy transition">
+                <span class="text-[10px] uppercase font-bold text-ink-soft tracking-wider">Permintaan Masuk</span>
+                <p class="font-display text-3xl sm:text-4xl font-bold text-navy mt-1">
                     {{ $antreanMasuk->count() }}
                 </p>
-                <p class="text-[11px] text-ink-soft mt-0.5">Menunggu respon Anda</p>
-            </div>
+                <p class="text-[11px] text-ink-soft mt-0.5">Menunggu tanggapan Anda</p>
+            </a>
 
-            <div class="rounded-[20px] border border-line bg-paper p-5 shadow-card">
+            <a href="{{ route('advokat.konsultasi.index', ['tab' => 'berlangsung']) }}" class="rounded-[20px] border border-line bg-paper p-5 shadow-card hover:border-navy transition">
                 <span class="text-[10px] uppercase font-bold text-ink-soft tracking-wider">Warga Sedang Ditangani</span>
-                <p class="font-display text-2xl sm:text-3xl font-bold text-success mt-1">
+                <p class="font-display text-3xl sm:text-4xl font-bold text-navy mt-1">
                     {{ $wargaSedangDitangani }}
                 </p>
                 <p class="text-[11px] text-ink-soft mt-0.5">Warga dengan sesi berlangsung</p>
-            </div>
+            </a>
 
             <div class="rounded-[20px] border border-line bg-paper p-5 shadow-card">
                 <span class="text-[10px] uppercase font-bold text-ink-soft tracking-wider">Sisa Kuota Pro Bono</span>
-                <p class="font-display text-2xl sm:text-3xl font-bold text-purple-900 mt-1">
+                <p class="font-display text-3xl sm:text-4xl font-bold text-navy mt-1">
                     {{ $profil->sisaKuotaProBono() }}
                 </p>
                 <p class="text-[11px] text-ink-soft mt-0.5">Total {{ $profil->kuota_probono }} · Terpakai {{ $profil->kuota_terpakai }} bulan ini</p>
-                <a href="{{ route('advokat.profil.edit', ['tab' => 'kuota-probono']) }}" class="mt-2 inline-block text-xs font-bold text-accent hover:underline">Atur kuota</a>
+                <a href="{{ route('advokat.kuota.edit') }}" class="mt-2 inline-block text-xs font-bold text-accent hover:underline">Atur kuota</a>
             </div>
         </div>
 
@@ -197,7 +197,7 @@
                                         </span>
                                     @else
                                         <span class="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent-dark">
-                                            Reguler (Rp {{ number_format($profil->tarif_konsultasi ?? 0, 0, ',', '.') }})
+                                            Reguler (Rp {{ number_format($item->tarif ?? 0, 0, ',', '.') }})
                                         </span>
                                     @endif
 

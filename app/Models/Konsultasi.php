@@ -9,6 +9,22 @@ class Konsultasi extends Model
 {
     use HasFactory;
 
+    public const STATUS_MENUNGGU_PEMBAYARAN = 'menunggu_pembayaran';
+    public const STATUS_DIAJUKAN            = 'diajukan';
+    public const STATUS_BERLANGSUNG         = 'berlangsung';
+    public const STATUS_SELESAI             = 'selesai';
+    public const STATUS_DITOLAK             = 'ditolak';
+    public const STATUS_DIBATALKAN          = 'dibatalkan';
+
+    public const STATUSES = [
+        self::STATUS_MENUNGGU_PEMBAYARAN,
+        self::STATUS_DIAJUKAN,
+        self::STATUS_BERLANGSUNG,
+        self::STATUS_SELESAI,
+        self::STATUS_DITOLAK,
+        self::STATUS_DIBATALKAN,
+    ];
+
     protected $table = 'konsultasi';
 
     protected $fillable = [
@@ -23,14 +39,21 @@ class Konsultasi extends Model
         'lampiran',
         'status',
         'alasan_penolakan',
+        'diterima_at',
+        'selesai_at',
+        'dibatalkan_at',
         'batas_bayar',
     ];
 
     protected function casts(): array
     {
         return [
-            'lampiran'    => 'array',
-            'batas_bayar' => 'datetime',
+            'tarif'         => 'integer',
+            'lampiran'      => 'array',
+            'diterima_at'   => 'datetime',
+            'selesai_at'    => 'datetime',
+            'dibatalkan_at' => 'datetime',
+            'batas_bayar'   => 'datetime',
         ];
     }
 

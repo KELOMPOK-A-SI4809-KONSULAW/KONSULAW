@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.warga')
 
 @section('content')
     {{-- Alert Notifikasi Sukses / Pesan Status --}}

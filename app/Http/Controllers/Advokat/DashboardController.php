@@ -9,8 +9,9 @@ use App\Models\User;
 use App\Services\NotifikasiService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -27,6 +28,7 @@ class DashboardController extends Controller
             ['user_id' => $user->id],
             [
                 'status_verifikasi' => ProfilAdvokat::STATUS_BELUM_DIAJUKAN,
+                'tersedia'          => true,
                 'ketersediaan'      => true,
                 'kuota_probono'     => 5,
                 'kuota_terpakai'    => 0,
@@ -45,33 +47,41 @@ class DashboardController extends Controller
         $wargaSedangDitangani = 0;
 
         if (Schema::hasTable('konsultasi')) {
-            $totalKonsultasi   = Konsultasi::where('advokat_id', $user->id)->count();
-            $konsultasiAktif   = Konsultasi::where('advokat_id', $user->id)->whereIn('status', ['diajukan', 'berlangsung', 'menunggu_pembayaran'])->count();
-            $konsultasiProBono = Konsultasi::where('advokat_id', $user->id)->where('jenis_layanan', 'pro_bono')->count();
-            $konsultasiSelesai = Konsultasi::where('advokat_id', $user->id)->where('status', 'selesai')->count();
+            // Query advokat tidak pernah menghitung atau menampilkan status menunggu_pembayaran
+            $totalKonsultasi   = Konsultasi::where('advokat_id', $user->id)
+                ->where('status', '!=', Konsultasi::STATUS_MENUNGGU_PEMBAYARAN)
+                ->count();
+            $konsultasiAktif   = Konsultasi::where('advokat_id', $user->id)
+                ->whereIn('status', [Konsultasi::STATUS_DIAJUKAN, Konsultasi::STATUS_BERLANGSUNG])
+                ->count();
+            $konsultasiProBono = Konsultasi::where('advokat_id', $user->id)
+                ->where('jenis_layanan', 'pro_bono')
+                ->where('status', '!=', Konsultasi::STATUS_MENUNGGU_PEMBAYARAN)
+                ->count();
+            $konsultasiSelesai = Konsultasi::where('advokat_id', $user->id)->where('status', Konsultasi::STATUS_SELESAI)->count();
 
-            // Antrean Permintaan Konsultasi Masuk (Menunggu Keputusan Advokat)
+            // Antrean Permintaan Konsultasi Masuk (Hanya status 'diajukan')
             $antreanMasuk = Konsultasi::with(['masyarakat.wilayah', 'bidangHukum'])
                 ->where('advokat_id', $user->id)
-                ->where('status', 'diajukan')
+                ->where('status', Konsultasi::STATUS_DIAJUKAN)
                 ->latest('created_at')
                 ->get();
 
             // Sesi Konsultasi Berlangsung (Chat Aktif)
             $konsultasiBerlangsung = Konsultasi::with(['masyarakat', 'bidangHukum', 'pesan'])
                 ->where('advokat_id', $user->id)
-                ->where('status', 'berlangsung')
+                ->where('status', Konsultasi::STATUS_BERLANGSUNG)
                 ->latest('updated_at')
                 ->get();
             $wargaSedangDitangani = Konsultasi::where('advokat_id', $user->id)
-                ->where('status', 'berlangsung')
+                ->where('status', Konsultasi::STATUS_BERLANGSUNG)
                 ->distinct('masyarakat_id')
                 ->count('masyarakat_id');
 
             // Riwayat Selesai & Ditolak
             $riwayatKonsultasi = Konsultasi::with(['masyarakat', 'bidangHukum', 'ulasan'])
                 ->where('advokat_id', $user->id)
-                ->whereIn('status', ['selesai', 'ditolak', 'dibatalkan'])
+                ->whereIn('status', [Konsultasi::STATUS_SELESAI, Konsultasi::STATUS_DITOLAK])
                 ->latest('updated_at')
                 ->take(15)
                 ->get();
@@ -92,16 +102,69 @@ class DashboardController extends Controller
     }
 
     /**
+     * Halaman menu Konsultasi Advokat (S17 & baselineui.md):
+     * tab=masuk (hanya diajukan, tanpa menunggu_pembayaran) | berlangsung | selesai | ditolak.
+     */
+    public function konsultasi(Request $request): View
+    {
+        $user = $request->user();
+        $tab = $request->query('tab', 'masuk');
+        if (! in_array($tab, ['masuk', 'berlangsung', 'selesai', 'ditolak'], true)) {
+            $tab = 'masuk';
+        }
+
+        $statusMap = [
+            'masuk'       => Konsultasi::STATUS_DIAJUKAN,
+            'berlangsung' => Konsultasi::STATUS_BERLANGSUNG,
+            'selesai'     => Konsultasi::STATUS_SELESAI,
+            'ditolak'     => Konsultasi::STATUS_DITOLAK,
+        ];
+
+        $counts = [
+            'masuk'       => Konsultasi::where('advokat_id', $user->id)->where('status', Konsultasi::STATUS_DIAJUKAN)->count(),
+            'berlangsung' => Konsultasi::where('advokat_id', $user->id)->where('status', Konsultasi::STATUS_BERLANGSUNG)->count(),
+            'selesai'     => Konsultasi::where('advokat_id', $user->id)->where('status', Konsultasi::STATUS_SELESAI)->count(),
+            'ditolak'     => Konsultasi::where('advokat_id', $user->id)->where('status', Konsultasi::STATUS_DITOLAK)->count(),
+        ];
+
+        $daftarKonsultasi = Konsultasi::with(['masyarakat.wilayah', 'bidangHukum'])
+            ->where('advokat_id', $user->id)
+            ->where('status', $statusMap[$tab])
+            ->latest('updated_at')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('advokat.konsultasi.index', compact('user', 'tab', 'counts', 'daftarKonsultasi'));
+    }
+
+    /**
+     * Detail permintaan konsultasi di area advokat (menolak menunggu_pembayaran sebelum lunas).
+     */
+    public function showKonsultasi(Request $request, int $id): View
+    {
+        $konsultasi = Konsultasi::with(['masyarakat.wilayah', 'advokat.profilAdvokat', 'bidangHukum', 'pembayaran', 'ulasan'])
+            ->findOrFail($id);
+
+        Gate::authorize('view', $konsultasi);
+
+        if ($konsultasi->status === Konsultasi::STATUS_MENUNGGU_PEMBAYARAN) {
+            abort(404);
+        }
+
+        return view('konsultasi.show', [
+            'konsultasi' => $konsultasi,
+            'user'       => $request->user(),
+        ]);
+    }
+
+    /**
      * Menerima Permintaan Konsultasi dari Masyarakat (B2.3, B2.4).
      */
     public function terima(Request $request, int $id): RedirectResponse
     {
-        $user = $request->user();
         $konsultasi = Konsultasi::with('masyarakat')->findOrFail($id);
 
-        if ($konsultasi->advokat_id !== $user->id) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
+        Gate::authorize('terima', $konsultasi);
 
         if ($konsultasi->status !== 'diajukan') {
             return back()->with('error', 'Permintaan ini telah diproses sebelumnya.');
@@ -120,7 +183,7 @@ class DashboardController extends Controller
 
                 if ($locked->jenis_layanan === 'pro_bono') {
                     $warga = User::whereKey($locked->masyarakat_id)->lockForUpdate()->firstOrFail();
-                    if ($warga->status_ekonomi !== 'pro_bono') {
+                    if ($warga->statusEkonomiEfektif() !== 'pro_bono') {
                         throw new \DomainException('Status Pro Bono masyarakat sudah tidak berlaku.');
                     }
                     $profil = ProfilAdvokat::where('user_id', $locked->advokat_id)->lockForUpdate()->firstOrFail();
@@ -147,12 +210,9 @@ class DashboardController extends Controller
      */
     public function tolak(Request $request, int $id): RedirectResponse
     {
-        $user = $request->user();
         $konsultasi = Konsultasi::findOrFail($id);
 
-        if ($konsultasi->advokat_id !== $user->id) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
+        Gate::authorize('tolak', $konsultasi);
 
         if ($konsultasi->status !== 'diajukan') {
             return back()->with('error', 'Hanya permintaan yang menunggu tanggapan yang dapat ditolak.');
@@ -205,7 +265,10 @@ class DashboardController extends Controller
             ]);
         }
 
-        $updates = ['ketersediaan' => (bool) $validated['ketersediaan']];
+        $updates = [
+            'tersedia'     => (bool) $validated['ketersediaan'],
+            'ketersediaan' => (bool) $validated['ketersediaan'],
+        ];
         if (isset($validated['kuota_probono'])) $updates['kuota_probono'] = $validated['kuota_probono'];
         $user->profilAdvokat()->updateOrCreate(['user_id' => $user->id], $updates);
 

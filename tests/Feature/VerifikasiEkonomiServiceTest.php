@@ -366,7 +366,12 @@ class VerifikasiEkonomiServiceTest extends TestCase
 
         // Unggahan di disk 'private' (gambar) juga terdeteksi
         $wargaPrivate = User::factory()->create(['role' => 'masyarakat', 'status_ekonomi' => 'pending']);
-        $filePrivate = UploadedFile::fake()->image('kis.jpg');
+        $filePrivate = function_exists('imagecreatetruecolor')
+            ? UploadedFile::fake()->image('kis.jpg')
+            : UploadedFile::fake()->createWithContent(
+                'kis.png',
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
+            );
         $pathPrivate = $filePrivate->store("verifikasi-ekonomi/{$wargaPrivate->id}", 'private');
         $verifPrivate = VerifikasiEkonomi::create([
             'user_id' => $wargaPrivate->id,

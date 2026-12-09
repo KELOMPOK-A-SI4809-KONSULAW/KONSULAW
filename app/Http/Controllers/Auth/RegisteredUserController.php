@@ -35,18 +35,20 @@ class RegisteredUserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'nama'       => ['required', 'string', 'max:255'],
+            'nama'       => ['required', 'string', 'max:100'],
             'email'      => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'no_hp'      => ['required', 'string', 'max:20'],
+            'no_hp'      => ['required', 'string', 'max:20', 'regex:/^(?:\+62|62|0)8[0-9]{7,13}$/'],
             'role'       => ['required', 'in:masyarakat,advokat'],
             'wilayah_id' => ['nullable', 'exists:wilayah,id'],
             'password'   => ['required', 'confirmed', Password::min(8)],
         ], [
             'nama.required'       => 'Nama lengkap wajib diisi.',
+            'nama.max'            => 'Nama lengkap maksimal 100 karakter.',
             'email.required'      => 'Alamat email wajib diisi.',
             'email.email'         => 'Format alamat email tidak valid.',
             'email.unique'        => 'Alamat email ini sudah terdaftar. Silakan masuk atau gunakan email lain.',
             'no_hp.required'      => 'Nomor telepon/WhatsApp wajib diisi.',
+            'no_hp.regex'         => 'Format nomor HP Indonesia tidak valid (contoh: 081234567890).',
             'role.required'       => 'Pilih peran akun (Masyarakat atau Advokat).',
             'role.in'             => 'Pilihan peran tidak valid.',
             'wilayah_id.exists'   => 'Wilayah yang dipilih tidak valid.',
@@ -84,9 +86,10 @@ class RegisteredUserController extends Controller
         });
 
         Auth::login($user);
+        $request->session()->regenerate();
 
         if ($user->role === 'advokat') {
-            return redirect('/')->with(
+            return redirect()->route('advokat.home')->with(
                 'success',
                 'Pendaftaran berhasil! Akun Advokat Anda telah dibuat. Silakan lengkapi berkas kualifikasi (Ijazah SH, BAS, dan KTA) untuk ditinjau oleh Admin.'
             );

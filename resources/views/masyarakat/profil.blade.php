@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.warga')
 
 @section('title', 'Profil Saya & Layanan Hukum — Konsulaw')
 
@@ -581,33 +581,7 @@
                     <div class="rounded-[20px] border border-line bg-paper p-5 sm:p-6 shadow-card hover:-translate-y-0.5 transition flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div class="space-y-2 flex-1 min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                {{-- Status Pill --}}
-                                @if ($k->status === 'berlangsung')
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold text-success">
-                                        <span class="h-1.5 w-1.5 rounded-full bg-success animate-pulse"></span>
-                                        Berlangsung
-                                    </span>
-                                @elseif ($k->status === 'menunggu_pembayaran')
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-xs font-bold text-blue-800">
-                                        Menunggu Pembayaran
-                                    </span>
-                                @elseif ($k->status === 'diajukan')
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-bold text-amber-800">
-                                        Menunggu Tanggapan
-                                    </span>
-                                @elseif ($k->status === 'selesai')
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-neutral-100 border border-neutral-300 px-2.5 py-0.5 text-xs font-bold text-neutral-800">
-                                        Selesai
-                                    </span>
-                                @elseif ($k->status === 'ditolak')
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 text-xs font-bold text-danger">
-                                        Ditolak
-                                    </span>
-                                @else
-                                    <span class="rounded-full bg-paper border border-line px-2.5 py-0.5 text-xs font-semibold text-ink-soft">
-                                        {{ ucfirst($k->status) }}
-                                    </span>
-                                @endif
+                                <x-badge-status :status="$k->status" />
 
                                 {{-- Jenis Layanan --}}
                                 @if ($k->jenis_layanan === 'pro_bono')

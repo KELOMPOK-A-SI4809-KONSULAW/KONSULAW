@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title', $title ?? 'Panel Admin — Konsulaw')</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="min-h-dvh flex bg-ivory text-ink font-sans antialiased">
+    {{-- Sidebar Desktop Admin (Latar dark #1A1412) --}}
+    <aside class="hidden md:flex md:w-64 md:flex-col bg-dark text-white shrink-0">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+            <a href="{{ route('admin.home') }}" class="font-display text-xl font-bold text-white">
+                Konsu<span class="text-accent">law</span>
+            </a>
+            <span class="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white">Admin</span>
+        </div>
+
+        <nav class="flex-1 px-3 py-4 space-y-1 text-sm" aria-label="Menu Admin">
+            <a href="{{ route('admin.home') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.home') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                Dashboard
+            </a>
+            <a href="{{ route('admin.verifikasi.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.verifikasi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                Verifikasi Advokat
+            </a>
+            <a href="{{ route('admin.verifikasi-probono.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.verifikasi-probono.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                Verifikasi Warga Pro Bono
+            </a>
+            <a href="{{ route('admin.edukasi.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.edukasi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                Kamus Hukum
+            </a>
+            <a href="{{ route('admin.edukasi.index', ['tab' => 'peraturan']) }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold text-white/75 hover:bg-white/10 hover:text-white">
+                Peraturan
+            </a>
+            <a href="{{ route('admin.profil.edit', ['tab' => 'manajemen-pengguna']) }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.profil.*') && request('tab') === 'manajemen-pengguna' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                Pengguna dan Laporan
+            </a>
+            <a href="{{ route('admin.profil.edit') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold text-white/75 hover:bg-white/10 hover:text-white">
+                Transaksi
+            </a>
+        </nav>
+
+        <div class="border-t border-white/10 p-4">
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="w-full min-h-[44px] rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 transition cursor-pointer">
+                    Keluar
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+        {{-- Top Bar Mobile (Hamburger) & Desktop --}}
+        <header class="sticky top-0 z-30 border-b border-line bg-paper px-4 py-3 sm:px-6 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="document.getElementById('admin-mobile-menu').classList.toggle('hidden')" aria-label="Buka menu" class="md:hidden rounded-[10px] border border-line p-2 text-ink">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                    </svg>
+                </button>
+                <span class="rounded-full bg-dark px-2.5 py-0.5 text-[11px] font-bold text-white">Admin</span>
+                <span class="text-sm font-semibold text-ink truncate">{{ auth()->user()->nama ?? 'Administrator' }}</span>
+            </div>
+            <a href="{{ route('notifikasi.index') }}" aria-label="Notifikasi" class="relative flex h-10 w-10 items-center justify-center rounded-full border border-line bg-ivory text-ink">
+                <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                </svg>
+            </a>
+        </header>
+
+        {{-- Drawer Mobile Admin --}}
+        <div id="admin-mobile-menu" class="hidden md:hidden bg-dark text-white px-4 py-3 space-y-1 text-sm">
+            <a href="{{ route('admin.home') }}" class="block rounded-[10px] px-3 py-2">Dashboard</a>
+            <a href="{{ route('admin.verifikasi.index') }}" class="block rounded-[10px] px-3 py-2">Verifikasi Advokat</a>
+            <a href="{{ route('admin.verifikasi-probono.index') }}" class="block rounded-[10px] px-3 py-2">Verifikasi Warga Pro Bono</a>
+            <a href="{{ route('admin.edukasi.index') }}" class="block rounded-[10px] px-3 py-2">Kamus Hukum &amp; Peraturan</a>
+            <a href="{{ route('admin.profil.edit', ['tab' => 'manajemen-pengguna']) }}" class="block rounded-[10px] px-3 py-2">Pengguna dan Laporan</a>
+        </div>
+
+        <main id="konten-utama" class="flex-1 p-4 sm:p-6">
+            @yield('content')
+            {{ $slot ?? '' }}
+        </main>
+    </div>
+</body>
+</html>

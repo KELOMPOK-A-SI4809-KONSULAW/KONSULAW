@@ -22,6 +22,8 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'role' => 'masyarakat',
+            'status_akun' => 'aktif',
+            'status_ekonomi' => 'reguler',
             'remember_token' => Str::random(10),
         ];
     }

@@ -1,5 +1,5 @@
 {{-- Komponen Top Bar / Navbar Utama — Soft Editorial sesuai baselineui.md --}}
-<header class="sticky top-0 z-40 bg-ivory/90 backdrop-blur-md border-b border-line transition-all">
+<header class="sticky top-0 z-40 bg-ivory border-b border-line transition-all">
     <nav class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8" aria-label="Navigasi Utama">
         {{-- Logo Konsulaw --}}
         <a href="{{ url('/') }}" class="group flex items-center gap-2.5 focus:outline-none">
