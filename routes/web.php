@@ -108,8 +108,10 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     });
 
     Route::prefix('pembayaran')->name('pembayaran.')->group(function () {
+        Route::get('/konsultasi/{id}', [PembayaranController::class, 'show'])->whereNumber('id')->name('show');
         Route::post('/konsultasi/{id}', [PembayaranController::class, 'inisialisasi'])->name('inisialisasi');
-        Route::post('/konsultasi/{id}/simulasi', [PembayaranController::class, 'simulasiSukses'])->name('simulasi');
+        Route::get('/{id}/status', [PembayaranController::class, 'status'])->whereNumber('id')->name('status');
+        Route::post('/{id}/batal', [PembayaranController::class, 'batalkan'])->whereNumber('id')->name('batal');
     });
 
     // ---------------------------------------------------------------------

@@ -551,7 +551,8 @@
                             'menunggu_pembayaran' => 'Menunggu Pembayaran',
                             'berlangsung'         => 'Berlangsung',
                             'selesai'             => 'Selesai',
-                            'ditolak'             => 'Ditolak / Batal',
+                            'ditolak'             => 'Ditolak',
+                            'dibatalkan'          => 'Dibatalkan',
                         ];
                     @endphp
                     @foreach ($filters as $fKey => $fLabel)
@@ -624,7 +625,7 @@
                                 </a>
                             @elseif ($k->status === 'menunggu_pembayaran')
                                 <a
-                                    href="{{ route('konsultasi.show', $k->id) }}"
+                                    href="{{ route('pembayaran.show', $k->id) }}"
                                     class="rounded-full bg-accent hover:bg-accent-dark px-4 py-2 text-xs font-bold text-white shadow-btn transition"
                                 >
                                     Bayar Sekarang &rarr;

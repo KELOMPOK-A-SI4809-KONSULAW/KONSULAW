@@ -188,7 +188,7 @@
                                         <button
                                             type="button"
                                             id="btn-bayar-snap"
-                                            onclick="bayarMidtrans()"
+                                            onclick="window.location.href='{{ route('pembayaran.show', $konsultasi->id) }}'"
                                             class="min-h-[48px] rounded-full bg-accent hover:bg-accent-dark px-6 py-2.5 text-xs font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95 cursor-pointer"
                                         >
                                             Bayar Sekarang &rarr;
@@ -390,57 +390,4 @@
     </div>
 </div>
 
-{{-- Script Integrasi Midtrans Snap Popup (B3.4) --}}
-@if ($status === 'menunggu_pembayaran' && $isMasyarakat)
-    <script
-        src="https://app.sandbox.midtrans.com/snap/snap.js"
-        data-client-key="{{ config('midtrans.client_key') }}"
-    ></script>
-    <script>
-        function bayarMidtrans() {
-            const btn = document.getElementById('btn-bayar-snap');
-            btn.disabled = true;
-            btn.textContent = 'Memuat transaksi...';
-
-            fetch('{{ route('pembayaran.inisialisasi', $konsultasi->id) }}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                }
-            })
-            .then(res => res.json())
-            .then(data => {
-                btn.disabled = false;
-                btn.textContent = 'Bayar Sekarang (Midtrans Snap) \u2192';
-
-                if (data.snap_token) {
-                    snap.pay(data.snap_token, {
-                        onSuccess: function(result) {
-                            window.location.reload();
-                        },
-                        onPending: function(result) {
-                            window.location.reload();
-                        },
-                        onError: function(result) {
-                            alert('Pembayaran gagal atau dibatalkan. Silakan coba kembali.');
-                        },
-                        onClose: function() {
-                            // User menutup popup Snap tanpa menyelesaikan pembayaran
-                        }
-                    });
-                } else {
-                    alert('Gagal mengambil token pembayaran. Silakan coba metode simulasi sandbox.');
-                }
-            })
-            .catch(err => {
-                btn.disabled = false;
-                btn.textContent = 'Bayar Sekarang (Midtrans Snap) \u2192';
-                console.error(err);
-                alert('Terjadi kesalahan jaringan saat menghubungi gateway pembayaran.');
-            });
-        }
-    </script>
-@endif
 @endsection
