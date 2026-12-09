@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Notifikasi;
 use App\Services\NotifikasiService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -54,5 +55,15 @@ class NotifikasiController extends Controller
         $this->notifikasiService->tandaiSemuaDibaca($request->user());
 
         return back()->with('success', 'Semua notifikasi telah ditandai dibaca.');
+    }
+
+    /**
+     * Ambil jumlah notifikasi belum dibaca untuk polling lonceng (S15).
+     */
+    public function jumlah(Request $request): JsonResponse
+    {
+        return response()->json([
+            'jumlah' => $this->notifikasiService->jumlahBelumDibaca($request->user()),
+        ]);
     }
 }

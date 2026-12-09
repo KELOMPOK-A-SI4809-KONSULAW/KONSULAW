@@ -403,6 +403,7 @@ class ProfileController extends Controller
             ['user_id' => $user->id],
             [
                 'tarif_konsultasi' => $validated['tarif_konsultasi'],
+                'tersedia'         => $validated['ketersediaan'],
                 'ketersediaan'     => $validated['ketersediaan'],
             ]
         );

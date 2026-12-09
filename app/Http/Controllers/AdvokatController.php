@@ -38,11 +38,11 @@ class AdvokatController extends Controller
         // dan sedang membuka layanan (flowbisnis.md aturan direktori).
         $baseQuery = ProfilAdvokat::query()
             ->terverifikasi()
-            ->where('ketersediaan', true);
+            ->where('tersedia', true);
 
         $totalTerverifikasi = (clone $baseQuery)->count();
         $totalProBonoTersedia = (clone $baseQuery)
-            ->where('ketersediaan', true)
+            ->where('tersedia', true)
             ->whereColumn('kuota_probono', '>', 'kuota_terpakai')
             ->count();
 
@@ -115,7 +115,7 @@ class AdvokatController extends Controller
 
         // 6. Filter hanya advokat yang sedang membuka layanan (FR-06)
         if ($request->boolean('tersedia')) {
-            $query->where('ketersediaan', true);
+            $query->where('tersedia', true);
         }
 
         // 7. Pengurutan hasil
@@ -132,10 +132,10 @@ class AdvokatController extends Controller
                 break;
             case 'pro_bono_terbanyak':
                 $query->orderByRaw('(kuota_probono - kuota_terpakai) DESC')
-                      ->orderByDesc('ketersediaan');
+                      ->orderByDesc('tersedia');
                 break;
             default:
-                $query->orderByDesc('ketersediaan')
+                $query->orderByDesc('tersedia')
                       ->latest('id');
                 break;
         }
@@ -170,7 +170,7 @@ class AdvokatController extends Controller
     {
         $advokat = ProfilAdvokat::query()
             ->terverifikasi()
-            ->where('ketersediaan', true)
+            ->where('tersedia', true)
             ->with([
                 'user.wilayah',
                 'bidangHukum',
@@ -209,7 +209,7 @@ class AdvokatController extends Controller
         $bidangIds = $advokat->bidangHukum->pluck('id')->toArray();
         $advokatSerupa = ProfilAdvokat::query()
             ->terverifikasi()
-            ->where('ketersediaan', true)
+            ->where('tersedia', true)
             ->where('id', '!=', $advokat->id)
             ->when(! empty($bidangIds), function ($q) use ($bidangIds) {
                 $q->whereHas('bidangHukum', fn ($bq) => $bq->whereIn('bidang_hukum.id', $bidangIds));

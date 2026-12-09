@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\VerifikasiAdvokatController as AdminVerifikasiAdv
 use App\Http\Controllers\Admin\VerifikasiProBonoController as AdminVerifikasiProBonoController;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Controllers\Advokat\DashboardController as AdvokatDashboardController;
+use App\Http\Controllers\Advokat\KuotaController as AdvokatKuotaController;
 use App\Http\Controllers\Advokat\ProfileController as AdvokatProfileController;
 use App\Http\Controllers\AdvokatController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -87,6 +88,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
 
     // Notifikasi dalam aplikasi (LAW-9)
     Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
+    Route::get('/notifikasi/jumlah', [NotifikasiController::class, 'jumlah'])->name('notifikasi.jumlah');
     Route::post('/notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->name('notifikasi.baca');
     Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
 
@@ -95,18 +97,21 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     // ---------------------------------------------------------------------
     Route::prefix('konsultasi')->name('konsultasi.')->group(function () {
         Route::post('/ajukan', [KonsultasiController::class, 'store'])->name('store');
-        Route::get('/{id}', [KonsultasiController::class, 'show'])->name('show');
-        Route::post('/{id}/batalkan', [KonsultasiController::class, 'batalkan'])->name('batalkan');
-        Route::get('/{id}/chat', [KonsultasiController::class, 'chat'])->name('chat');
-        Route::post('/{id}/chat', [KonsultasiController::class, 'kirimPesan'])->name('chat.kirim');
-        Route::post('/{id}/selesai', [KonsultasiController::class, 'selesaikan'])->name('selesaikan');
-        Route::post('/{id}/ulasan', [KonsultasiController::class, 'simpanUlasan'])->name('ulasan');
-        Route::get('/{id}/lampiran/{index}', [KonsultasiController::class, 'unduhLampiran'])->name('lampiran.unduh');
+        Route::get('/{id}', [KonsultasiController::class, 'show'])->whereNumber('id')->name('show');
+        Route::post('/{id}/batal', [KonsultasiController::class, 'batalkan'])->whereNumber('id')->name('batal');
+        Route::post('/{id}/batalkan', [KonsultasiController::class, 'batalkan'])->whereNumber('id')->name('batalkan');
+        Route::get('/{id}/chat', [KonsultasiController::class, 'chat'])->whereNumber('id')->name('chat');
+        Route::post('/{id}/chat', [KonsultasiController::class, 'kirimPesan'])->whereNumber('id')->name('chat.kirim');
+        Route::post('/{id}/selesai', [KonsultasiController::class, 'selesaikan'])->whereNumber('id')->name('selesaikan');
+        Route::post('/{id}/ulasan', [KonsultasiController::class, 'simpanUlasan'])->whereNumber('id')->name('ulasan');
+        Route::get('/{id}/lampiran/{index}', [KonsultasiController::class, 'unduhLampiran'])->whereNumber('id')->name('lampiran.unduh');
     });
 
     Route::prefix('pembayaran')->name('pembayaran.')->group(function () {
+        Route::get('/konsultasi/{id}', [PembayaranController::class, 'show'])->whereNumber('id')->name('show');
         Route::post('/konsultasi/{id}', [PembayaranController::class, 'inisialisasi'])->name('inisialisasi');
-        Route::post('/konsultasi/{id}/simulasi', [PembayaranController::class, 'simulasiSukses'])->name('simulasi');
+        Route::get('/{id}/status', [PembayaranController::class, 'status'])->whereNumber('id')->name('status');
+        Route::post('/{id}/batal', [PembayaranController::class, 'batalkan'])->whereNumber('id')->name('batal');
     });
 
     // ---------------------------------------------------------------------
@@ -126,13 +131,19 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     // ---------------------------------------------------------------------
     Route::middleware('role:advokat')->prefix('advokat')->name('advokat.')->group(function () {
         Route::get('/', [AdvokatDashboardController::class, 'index'])->name('home');
-        // Dasbor
+        // Dasbor & Menu Konsultasi Advokat (S17 & baselineui.md)
         Route::get('/dashboard', [AdvokatDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/konsultasi', [AdvokatDashboardController::class, 'konsultasi'])->name('konsultasi.index');
+        Route::get('/konsultasi/{id}', [AdvokatDashboardController::class, 'showKonsultasi'])->whereNumber('id')->name('konsultasi.show');
         Route::put('/layanan', [AdvokatDashboardController::class, 'updateLayanan'])->name('layanan.update');
 
+        // Kuota Pro Bono (S06 & baselineui.md)
+        Route::get('/kuota', [AdvokatKuotaController::class, 'edit'])->name('kuota.edit');
+        Route::put('/kuota', [AdvokatKuotaController::class, 'update'])->name('kuota.update');
+
         // Aksi Penerimaan / Penolakan Konsultasi
-        Route::post('/konsultasi/{id}/terima', [AdvokatDashboardController::class, 'terima'])->name('konsultasi.terima');
-        Route::post('/konsultasi/{id}/tolak', [AdvokatDashboardController::class, 'tolak'])->name('konsultasi.tolak');
+        Route::post('/konsultasi/{id}/terima', [AdvokatDashboardController::class, 'terima'])->whereNumber('id')->name('konsultasi.terima');
+        Route::post('/konsultasi/{id}/tolak', [AdvokatDashboardController::class, 'tolak'])->whereNumber('id')->name('konsultasi.tolak');
 
         // Profil Saya — halaman utama (multi-tab)
         Route::get('/profil', [AdvokatProfileController::class, 'edit'])->name('profil.edit');

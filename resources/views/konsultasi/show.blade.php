@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(auth()->user()?->role === 'advokat' ? 'layouts.advokat' : (auth()->user()?->role === 'admin' ? 'layouts.admin' : 'layouts.warga'))
 
 @section('title', 'Rincian Konsultasi: ' . $konsultasi->judul . ' — Konsulaw')
 
@@ -12,7 +12,7 @@
     $status      = $konsultasi->status;
     $pembayaran  = $konsultasi->pembayaran;
     $ulasan      = $konsultasi->ulasan;
-    $tarif       = $konsultasi->advokat->profilAdvokat->tarif_konsultasi ?? 0;
+    $tarif       = (int) ($konsultasi->tarif ?? 0);
 @endphp
 
 @section('content')
@@ -85,44 +85,7 @@
 
                 {{-- Status Indicator Badge --}}
                 <div class="shrink-0">
-                    @if ($status === 'berlangsung')
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3.5 py-1 text-xs font-bold text-success shadow-xs">
-                            <span class="h-2 w-2 rounded-full bg-success animate-pulse"></span>
-                            Sedang Berlangsung
-                        </span>
-                    @elseif ($status === 'diajukan')
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3.5 py-1 text-xs font-bold text-amber-800 shadow-xs">
-                            <svg class="h-3.5 w-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                            </svg>
-                            Menunggu Tanggapan Advokat
-                        </span>
-                    @elseif ($status === 'menunggu_pembayaran')
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3.5 py-1 text-xs font-bold text-blue-800 shadow-xs">
-                            <svg class="h-3.5 w-3.5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z" />
-                            </svg>
-                            Menunggu Pembayaran
-                        </span>
-                    @elseif ($status === 'selesai')
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 border border-neutral-300 px-3.5 py-1 text-xs font-bold text-neutral-800 shadow-xs">
-                            <svg class="h-3.5 w-3.5 text-neutral-600" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/>
-                            </svg>
-                            Konsultasi Selesai
-                        </span>
-                    @elseif ($status === 'ditolak')
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-3.5 py-1 text-xs font-bold text-danger shadow-xs">
-                            <svg class="h-3.5 w-3.5 text-danger" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd"/>
-                            </svg>
-                            Permintaan Ditolak
-                        </span>
-                    @else
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-paper border border-line px-3.5 py-1 text-xs font-semibold text-ink-soft">
-                            {{ ucfirst($status) }}
-                        </span>
-                    @endif
+                    <x-badge-status :status="$status" size="sm" />
                 </div>
             </div>
 
@@ -195,53 +158,52 @@
                         </div>
                     </div>
                 @elseif ($status === 'menunggu_pembayaran')
-                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-                        <div class="space-y-1">
-                            <h3 class="font-display text-base sm:text-lg font-bold text-ink">
-                                Tagihan Konsultasi Reguler
-                            </h3>
-                            <p class="text-xs text-ink-soft leading-relaxed">
-                                Lakukan pembayaran untuk meneruskan permintaan ke advokat. Chat dibuka setelah advokat menerima permintaan Anda.
-                            </p>
-                            @if ($konsultasi->batas_bayar)
-                                <p class="text-xs font-semibold text-accent-dark">
-                                    Batas waktu: {{ \Carbon\Carbon::parse($konsultasi->batas_bayar)->translatedFormat('d F Y, H:i') }} WIB
+                    <div class="space-y-4">
+                        <x-notice-pembayaran />
+
+                        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                            <div class="space-y-1">
+                                <h3 class="font-display text-base sm:text-lg font-bold text-ink">
+                                    Tagihan Konsultasi Reguler
+                                </h3>
+                                <p class="text-xs text-ink-soft leading-relaxed">
+                                    Lakukan pembayaran untuk meneruskan permintaan ke advokat. Chat dibuka setelah advokat menerima permintaan Anda.
                                 </p>
-                            @endif
-                        </div>
+                                @if ($konsultasi->batas_bayar)
+                                    <p class="text-xs font-semibold text-accent-dark">
+                                        Batas waktu: {{ \Carbon\Carbon::parse($konsultasi->batas_bayar)->translatedFormat('d F Y, H:i') }} WIB
+                                    </p>
+                                @endif
+                            </div>
 
-                        <div class="text-right sm:border-l sm:border-line sm:pl-6 shrink-0">
-                            <span class="text-[11px] text-ink-soft block">Jumlah Pembayaran:</span>
-                            <span class="font-display text-xl sm:text-2xl font-bold text-ink block">
-                                Rp {{ number_format($pembayaran?->gross_amount ?? $konsultasi->tarif, 0, ',', '.') }}
-                            </span>
+                            <div class="text-right sm:border-l sm:border-line sm:pl-6 shrink-0">
+                                <span class="text-[11px] text-ink-soft block">Jumlah Pembayaran:</span>
+                                <span class="font-display text-xl sm:text-2xl font-bold text-ink block">
+                                    Rp {{ number_format($pembayaran?->gross_amount ?? $konsultasi->tarif, 0, ',', '.') }}
+                                </span>
 
-                            @if ($isMasyarakat)
-                                <div class="mt-3 flex flex-col gap-2 items-end">
-                                    {{-- Tombol Snap Popup Resmi Midtrans --}}
-                                    <button
-                                        type="button"
-                                        id="btn-bayar-snap"
-                                        onclick="bayarMidtrans()"
-                                        class="rounded-full bg-accent hover:bg-accent-dark px-6 py-2.5 text-xs font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95"
-                                    >
-                                        Bayar Sekarang (Midtrans Snap) &rarr;
-                                    </button>
-
-                                    {{-- Tombol Simulasi Pembayaran Sandbox (B3.4 Cadangan Demo Cepat) --}}
-                                    <form action="{{ route('pembayaran.simulasi', $konsultasi->id) }}" method="POST" class="inline">
-                                        @csrf
+                                @if ($isMasyarakat)
+                                    <div id="area-tombol-pembayaran" class="mt-3 flex flex-col gap-2 items-end">
+                                        {{-- Tombol Snap Popup Midtrans --}}
                                         <button
-                                            type="submit"
-                                            onclick="return confirm('Gunakan simulator sandbox pembayaran sukses untuk demo localhost tanpa ngrok?')"
-                                            class="rounded-full bg-paper border border-line hover:border-accent hover:text-accent px-4 py-1.5 text-[11px] font-semibold text-ink-soft transition shadow-2xs"
-                                            title="Simulasi pelunasan pembayaran sukses mode sandbox (B3.4)"
+                                            type="button"
+                                            id="btn-bayar-snap"
+                                            onclick="window.location.href='{{ route('pembayaran.show', $konsultasi->id) }}'"
+                                            class="min-h-[48px] rounded-full bg-accent hover:bg-accent-dark px-6 py-2.5 text-xs font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95 cursor-pointer"
                                         >
-                                            &check; Simulasi Pembayaran Sukses (Sandbox)
+                                            Bayar Sekarang &rarr;
                                         </button>
-                                    </form>
-                                </div>
-                            @endif
+
+                                        {{-- Tombol Batal hanya saat menunggu_pembayaran --}}
+                                        <form action="{{ route('konsultasi.batal', $konsultasi->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pengajuan konsultasi ini sebelum membayar?')">
+                                            @csrf
+                                            <button type="submit" class="rounded-full bg-paper border border-danger px-4 py-2 text-xs font-bold text-danger hover:bg-red-50 transition cursor-pointer">
+                                                Batalkan Pengajuan
+                                            </button>
+                                        </form>
+                                    </div>
+                                @endif
+                            </div>
                         </div>
                     </div>
                 @elseif ($status === 'diajukan')
@@ -255,20 +217,10 @@
                             <div>
                                 <h4 class="text-xs sm:text-sm font-bold text-ink">Permohonan Sedang Ditinjau Advokat</h4>
                                 <p class="text-xs text-ink-soft mt-0.5">
-                                    Ikon chat akan aktif seketika setelah advokat menyatakan bersedia menangani perkara ini.
+                                    Ruang chat akan aktif setelah advokat menerima permintaan Anda. Setelah diajukan, pengajuan tidak dapat dibatalkan dan tidak ada pengembalian dana.
                                 </p>
                             </div>
                         </div>
-
-                        {{-- Opsi Batalkan oleh Klien --}}
-                        @if ($isMasyarakat)
-                            <form action="{{ route('konsultasi.batalkan', $konsultasi->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan permohonan konsultasi ini?')">
-                                @csrf
-                                <button type="submit" class="rounded-full bg-paper border border-line px-4 py-2 text-xs font-bold text-danger hover:bg-red-50 transition">
-                                    Batalkan Pengajuan
-                                </button>
-                            </form>
-                        @endif
                     </div>
                 @elseif ($status === 'selesai')
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -438,57 +390,4 @@
     </div>
 </div>
 
-{{-- Script Integrasi Midtrans Snap Popup (B3.4) --}}
-@if ($status === 'menunggu_pembayaran' && $isMasyarakat)
-    <script
-        src="https://app.sandbox.midtrans.com/snap/snap.js"
-        data-client-key="{{ config('midtrans.client_key') }}"
-    ></script>
-    <script>
-        function bayarMidtrans() {
-            const btn = document.getElementById('btn-bayar-snap');
-            btn.disabled = true;
-            btn.textContent = 'Memuat transaksi...';
-
-            fetch('{{ route('pembayaran.inisialisasi', $konsultasi->id) }}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                }
-            })
-            .then(res => res.json())
-            .then(data => {
-                btn.disabled = false;
-                btn.textContent = 'Bayar Sekarang (Midtrans Snap) \u2192';
-
-                if (data.snap_token) {
-                    snap.pay(data.snap_token, {
-                        onSuccess: function(result) {
-                            window.location.reload();
-                        },
-                        onPending: function(result) {
-                            window.location.reload();
-                        },
-                        onError: function(result) {
-                            alert('Pembayaran gagal atau dibatalkan. Silakan coba kembali.');
-                        },
-                        onClose: function() {
-                            // User menutup popup Snap tanpa menyelesaikan pembayaran
-                        }
-                    });
-                } else {
-                    alert('Gagal mengambil token pembayaran. Silakan coba metode simulasi sandbox.');
-                }
-            })
-            .catch(err => {
-                btn.disabled = false;
-                btn.textContent = 'Bayar Sekarang (Midtrans Snap) \u2192';
-                console.error(err);
-                alert('Terjadi kesalahan jaringan saat menghubungi gateway pembayaran.');
-            });
-        }
-    </script>
-@endif
 @endsection

@@ -76,4 +76,28 @@ class User extends Authenticatable
     {
         return $this->hasMany(Notifikasi::class, 'user_id');
     }
+
+    public function verifikasiEkonomi()
+    {
+        return $this->hasMany(VerifikasiEkonomi::class, 'user_id');
+    }
+
+    /**
+     * Status ekonomi efektif sesuai erd.md & skenario_alur.md:
+     * Mengutamakan record verifikasi_ekonomi terbaru berstatus final (pro_bono / reguler),
+     * atau fallback ke users.status_ekonomi bila belum ada record final.
+     */
+    public function statusEkonomiEfektif(): string
+    {
+        $finalRecord = $this->verifikasiEkonomi()
+            ->whereIn('status', ['pro_bono', 'reguler'])
+            ->latest('id')
+            ->first();
+
+        if ($finalRecord) {
+            return $finalRecord->status;
+        }
+
+        return $this->status_ekonomi ?: 'reguler';
+    }
 }

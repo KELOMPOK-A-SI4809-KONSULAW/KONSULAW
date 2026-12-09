@@ -67,7 +67,7 @@ class LayoutUtamaBerandaTest extends TestCase
 
         // Memastikan Footer memuat referensi SDGs 16 dan catatan batasan layanan
         $response->assertSee('SDGs Tujuan 16');
-        $response->assertSee('Catatan Batasan Layanan (PBI-08)');
+        $response->assertSee('Catatan Batasan Layanan:');
     }
 
     public function test_beranda_menayangkan_kelima_informasi_batasan_ruang_lingkup_layanan_sesuai_pbi08(): void

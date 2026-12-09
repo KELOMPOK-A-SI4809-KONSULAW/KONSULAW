@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.warga')
 
 @section('title', 'Ajukan Konsultasi Hukum — Konsulaw')
 
@@ -462,14 +462,15 @@
                                 <label for="kronologi" class="block text-xs sm:text-sm font-bold text-ink">
                                     Kronologi Singkat Kejadian <span class="text-accent">*</span>
                                 </label>
-                                <span class="text-[11px] text-ink-soft" id="char-count">Min. 20 karakter</span>
+                                <span class="text-[11px] text-ink-soft" id="char-count">Min. 30 karakter</span>
                             </div>
                             <textarea
                                 name="kronologi"
                                 id="kronologi"
                                 rows="5"
                                 required
-                                minlength="20"
+                                minlength="30"
+                                maxlength="2000"
                                 onkeyup="updateCharCount(this)"
                                 placeholder="Jelaskan urutan waktu peristiwa, pihak yang bersangkutan, serta duduk persoalan yang sedang Anda hadapi..."
                                 class="mt-1.5 w-full rounded-[14px] border border-line bg-ivory p-4 text-xs sm:text-sm text-ink placeholder:text-ink-soft/60 focus:border-accent focus:bg-paper focus:outline-none"
@@ -592,17 +593,12 @@
                         </div>
                     </div>
 
-                    {{-- Pemberitahuan Mekanisme Pembayaran (B2.4) --}}
-                    <div id="review-reguler-note" class="mt-6 rounded-[14px] bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3 text-xs text-emerald-900">
-                        <svg class="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                        </svg>
-                        <div>
-                            <p class="font-bold">Keamanan Transaksi Anda Terjamin</p>
-                            <p class="mt-0.5 leading-relaxed">
-                                Anda <strong>baru melakukan pembayaran setelah advokat memeriksa dan menyetujui</strong> permohonan konsultasi ini. Anda tidak akan ditagih sebelum advokat bersedia menangani perkara Anda.
-                            </p>
-                        </div>
+                    {{-- Pemberitahuan Mekanisme Pembayaran Reguler (flowbisnis.md & baselineui.md) --}}
+                    <div id="review-reguler-note" class="mt-6 space-y-3">
+                        <x-notice-pembayaran />
+                        <p class="text-xs text-ink-soft leading-relaxed px-1">
+                            Permintaan reguler akan diteruskan ke advokat setelah pembayaran Anda terkonfirmasi lunas melalui Midtrans.
+                        </p>
                     </div>
 
                     <div id="review-probono-note" class="mt-6 rounded-[14px] bg-purple-50 border border-purple-200 p-4 flex items-start gap-3 text-xs text-purple-900 hidden">
@@ -632,7 +628,7 @@
                             id="btn-submit-konsultasi"
                             class="rounded-full bg-accent hover:bg-accent-dark px-7 py-3 text-xs sm:text-sm font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95"
                         >
-                            Kirim Permohonan Konsultasi &rarr;
+                            Lanjut ke Pembayaran &rarr;
                         </button>
                     </div>
                 </div>
@@ -680,8 +676,13 @@
                 document.getElementById('judul').focus();
                 return;
             }
-            if (kronologi.length < 20) {
-                alert('Kronologi perkara minimal harus terdiri dari 20 karakter agar advokat dapat menelaah kasus Anda.');
+            if (kronologi.length < 30) {
+                alert('Kronologi perkara minimal harus terdiri dari 30 karakter agar advokat dapat menelaah kasus Anda.');
+                document.getElementById('kronologi').focus();
+                return;
+            }
+            if (kronologi.length > 2000) {
+                alert('Kronologi perkara maksimal 2000 karakter.');
                 document.getElementById('kronologi').focus();
                 return;
             }
@@ -698,11 +699,13 @@
                 document.getElementById('review-jenis-layanan').className = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200';
                 document.getElementById('review-reguler-note').classList.add('hidden');
                 document.getElementById('review-probono-note').classList.remove('hidden');
+                document.getElementById('btn-submit-konsultasi').innerHTML = 'Kirim Permohonan Pro Bono &rarr;';
             } else {
                 document.getElementById('review-jenis-layanan').textContent = 'Reguler (Rp ' + Number(terpilihTarifAdv).toLocaleString('id-ID') + ')';
                 document.getElementById('review-jenis-layanan').className = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold bg-accent-soft text-accent-dark border border-accent/20';
                 document.getElementById('review-reguler-note').classList.remove('hidden');
                 document.getElementById('review-probono-note').classList.add('hidden');
+                document.getElementById('btn-submit-konsultasi').innerHTML = 'Lanjut ke Pembayaran &rarr;';
             }
         }
 
@@ -792,11 +795,11 @@
     function updateCharCount(textarea) {
         const count = textarea.value.length;
         const countEl = document.getElementById('char-count');
-        if (count >= 20) {
+        if (count >= 30 && count <= 2000) {
             countEl.textContent = count + ' karakter (Memenuhi syarat)';
             countEl.className = 'text-[11px] font-bold text-success';
         } else {
-            countEl.textContent = count + ' / 20 karakter';
+            countEl.textContent = count + ' / 30 karakter min.';
             countEl.className = 'text-[11px] text-ink-soft';
         }
     }

@@ -35,13 +35,30 @@ class ProfilAdvokat extends Model
         'tarif_konsultasi',
         'kuota_probono',
         'kuota_terpakai',
+        'tersedia',
         'ketersediaan',
         'status_verifikasi',
         'catatan_verifikasi',
         'diajukan_pada',
         'diverifikasi_oleh',
         'diverifikasi_pada',
+        'rating_rata',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $profil): void {
+            if ($profil->isDirty('tersedia') && ! $profil->isDirty('ketersediaan')) {
+                $profil->ketersediaan = (bool) $profil->tersedia;
+            } elseif ($profil->isDirty('ketersediaan') && ! $profil->isDirty('tersedia')) {
+                $profil->tersedia = (bool) $profil->ketersediaan;
+            } elseif ($profil->tersedia === null && $profil->ketersediaan !== null) {
+                $profil->tersedia = (bool) $profil->ketersediaan;
+            } elseif ($profil->ketersediaan === null && $profil->tersedia !== null) {
+                $profil->ketersediaan = (bool) $profil->tersedia;
+            }
+        });
+    }
 
     /**
      * Hitung persentase kelengkapan profil (0-100).
@@ -102,7 +119,9 @@ class ProfilAdvokat extends Model
             'tarif_konsultasi'    => 'decimal:2',
             'kuota_probono'       => 'integer',
             'kuota_terpakai'      => 'integer',
+            'tersedia'            => 'boolean',
             'ketersediaan'        => 'boolean',
+            'rating_rata'         => 'decimal:2',
             'diajukan_pada'       => 'datetime',
             'diverifikasi_pada'   => 'datetime',
         ];
@@ -113,6 +132,11 @@ class ProfilAdvokat extends Model
         return $query
             ->where('status_verifikasi', self::STATUS_TERVERIFIKASI)
             ->whereHas('user', fn ($userQuery) => $userQuery->where('status_akun', 'aktif'));
+    }
+
+    public function scopeTersedia($query)
+    {
+        return $query->where('tersedia', true);
     }
 
     public function isTerverifikasi(): bool

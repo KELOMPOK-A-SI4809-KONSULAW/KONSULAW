@@ -25,7 +25,7 @@ class HomeController extends Controller
 
         $query = ProfilAdvokat::query()
             ->terverifikasi()
-            ->where('ketersediaan', true)
+            ->where('tersedia', true)
             ->with(['user.wilayah', 'bidangHukum', 'wilayahPraktik', 'ulasan']);
 
         // Filter bidang hukum / kasus
