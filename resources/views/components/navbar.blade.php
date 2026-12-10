@@ -15,11 +15,11 @@
             </div>
         </a>
 
-        {{-- Menu Navigasi Desktop: berbeda untuk advokat vs tamu/masyarakat --}}
-        <div class="hidden items-center gap-1.5 md:flex lg:gap-3">
+        {{-- Menu Navigasi Desktop (lg+ sesuai baselineui.md agar tablet 768px tidak overflow) --}}
+        <div class="hidden items-center gap-1 lg:flex xl:gap-2">
             <a
                 href="{{ route('home') }}"
-                class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('home') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                class="whitespace-nowrap rounded-full px-3 xl:px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('home') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
             >
                 Beranda
             </a>
@@ -81,25 +81,25 @@
                     {{-- Navigasi untuk Masyarakat (B4) --}}
                     <a
                         href="{{ route('advokat.index') }}"
-                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('advokat.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                        class="whitespace-nowrap rounded-full px-3 xl:px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('advokat.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >
                         Cari Advokat
                     </a>
                     <a
                         href="{{ route('kamus.index') }}"
-                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('kamus.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                        class="whitespace-nowrap rounded-full px-3 xl:px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('kamus.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >
                         Kamus Hukum
                     </a>
                     <a
                         href="{{ route('masyarakat.profil.edit', ['tab' => 'konsultasi-saya']) }}"
-                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->is('masyarakat/profil*') && request('tab') === 'konsultasi-saya' ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                        class="whitespace-nowrap rounded-full px-3 xl:px-4 py-2 text-sm font-semibold transition {{ request()->is('masyarakat/profil*') && request('tab') === 'konsultasi-saya' ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >
                         Konsultasi Saya
                     </a>
                     <a
                         href="{{ route('masyarakat.profil.edit', ['tab' => 'status-layanan']) }}"
-                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->is('masyarakat/profil*') && request('tab') === 'status-layanan' ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                        class="whitespace-nowrap rounded-full px-3 xl:px-4 py-2 text-sm font-semibold transition {{ request()->is('masyarakat/profil*') && request('tab') === 'status-layanan' ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >
                         Status Layanan
                     </a>
@@ -217,18 +217,18 @@
                     $bagianNama = preg_split('/\s+/', trim($namaUser)) ?: ['A', 'N'];
                     $inisialUser = mb_strtoupper(mb_substr($bagianNama[0] ?? 'A', 0, 1) . mb_substr($bagianNama[1] ?? 'N', 0, 1));
                 @endphp
-                <div class="flex items-center gap-2 rounded-full border border-neutral-300 bg-neutral-100 py-1 pr-2.5 pl-1.5 shadow-2xs">
-                    <a href="{{ route('profil.index') }}" class="flex items-center gap-2 hover:opacity-85 transition" title="Buka Profil Saya">
+                <div class="flex items-center gap-2 rounded-full border border-neutral-300 bg-neutral-100 py-1 pr-2 pl-1.5 shadow-2xs shrink-0">
+                    <a href="{{ route('profil.index') }}" class="flex items-center gap-2 hover:opacity-85 transition min-w-0" title="Buka Profil Saya">
                         @if(auth()->user()->foto_profil)
-                            <img src="{{ asset('storage/' . auth()->user()->foto_profil) }}" alt="{{ $namaUser }}" class="h-8 w-8 rounded-full object-cover">
+                            <img src="{{ asset('storage/' . auth()->user()->foto_profil) }}" alt="{{ $namaUser }}" class="h-8 w-8 shrink-0 rounded-full object-cover">
                         @else
-                            <div class="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">
+                            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">
                                 {{ $inisialUser }}
                             </div>
                         @endif
-                        <div class="hidden text-left sm:block">
-                            <p class="text-xs font-bold text-neutral-950 leading-none">{{ $namaUser }}</p>
-                            <p class="mt-0.5 text-[10px] font-extrabold uppercase tracking-wider {{ auth()->user()->role === 'admin' ? 'text-accent font-black' : (auth()->user()->role === 'advokat' ? 'text-amber-800' : 'text-ink-soft') }}">
+                        <div class="hidden text-left sm:block max-w-[140px] lg:max-w-[120px] xl:max-w-[170px]">
+                            <p class="truncate text-xs font-bold text-neutral-950 leading-tight">{{ $namaUser }}</p>
+                            <p class="mt-0.5 truncate text-[10px] font-extrabold uppercase tracking-wider {{ auth()->user()->role === 'admin' ? 'text-accent font-black' : (auth()->user()->role === 'advokat' ? 'text-amber-800' : 'text-ink-soft') }}">
                                 {{ auth()->user()->role ?? 'masyarakat' }}
                             </p>
                         </div>

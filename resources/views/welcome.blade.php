@@ -31,9 +31,9 @@
                 <div class="shrink-0">
                     <a
                         href="{{ route('konsultasi.create') }}"
-                        class="inline-flex items-center gap-2 rounded-full bg-accent hover:bg-accent-dark px-6 py-3 text-sm font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95"
+                        class="inline-flex w-full sm:w-auto min-h-[48px] items-center justify-center gap-2 rounded-full bg-accent hover:bg-accent-dark px-6 py-3 text-sm font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95"
                     >
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                         </svg>
                         Ajukan Konsultasi
@@ -78,13 +78,15 @@
                 </div>
 
                 {{-- Baris Filter Tambahan: Wilayah, Pro Bono, Urutkan --}}
-                <div class="flex flex-wrap items-center gap-3 pt-1">
+                <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
                     {{-- Filter Wilayah --}}
-                    <div class="relative">
+                    <div class="relative max-w-full">
+                        <label for="beranda-filter-wilayah" class="sr-only">Filter Wilayah</label>
                         <select
+                            id="beranda-filter-wilayah"
                             name="wilayah"
                             onchange="this.form.submit()"
-                            class="rounded-full border border-line bg-paper px-4 py-2 pr-8 text-xs font-semibold text-ink appearance-none focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft cursor-pointer"
+                            class="min-h-[44px] max-w-full rounded-full border border-line bg-paper px-4 py-2 pr-9 text-xs font-semibold text-ink appearance-none focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft cursor-pointer"
                         >
                             <option value="">Semua Wilayah</option>
                             @if (isset($wilayahList) && $wilayahList->isNotEmpty())
@@ -100,38 +102,40 @@
                             @endif
                         </select>
                         <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-ink-soft">
-                            <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                             </svg>
                         </span>
                     </div>
 
                     {{-- Toggle Pro Bono --}}
-                    <label class="flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink cursor-pointer hover:border-accent">
+                    <label class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink cursor-pointer hover:border-accent">
                         <input
                             type="checkbox"
                             name="pro_bono"
                             value="1"
                             {{ request()->boolean('pro_bono') ? 'checked' : '' }}
                             onchange="this.form.submit()"
-                            class="h-3.5 w-3.5 rounded border-line text-accent focus:ring-accent-soft"
+                            class="h-4 w-4 rounded border-line text-accent focus:ring-accent-soft"
                         >
                         <span>Pro bono tersedia</span>
                     </label>
 
                     {{-- Urutkan --}}
-                    <div class="relative">
+                    <div class="relative max-w-full">
+                        <label for="beranda-filter-urutkan" class="sr-only">Urutkan Advokat</label>
                         <select
+                            id="beranda-filter-urutkan"
                             name="urutkan"
                             onchange="this.form.submit()"
-                            class="rounded-full border border-line bg-paper px-4 py-2 pr-8 text-xs font-semibold text-ink appearance-none focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft cursor-pointer"
+                            class="min-h-[44px] max-w-full rounded-full border border-line bg-paper px-4 py-2 pr-9 text-xs font-semibold text-ink appearance-none focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft cursor-pointer"
                         >
                             <option value="terbaru" {{ request('urutkan') == 'terbaru' ? 'selected' : '' }}>Terbaru</option>
                             <option value="tarif_terendah" {{ request('urutkan') == 'tarif_terendah' ? 'selected' : '' }}>Tarif Terendah</option>
                             <option value="tarif_tertinggi" {{ request('urutkan') == 'tarif_tertinggi' ? 'selected' : '' }}>Tarif Tertinggi</option>
                         </select>
                         <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-ink-soft">
-                            <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                             </svg>
                         </span>
@@ -140,7 +144,7 @@
                     @if (request()->hasAny(['bidang', 'wilayah', 'pro_bono', 'urutkan']))
                         <a
                             href="{{ route('home') }}"
-                            class="rounded-full border border-line bg-ivory px-3.5 py-2 text-xs font-semibold text-ink-soft hover:text-accent transition"
+                            class="inline-flex min-h-[44px] items-center rounded-full border border-line bg-ivory px-4 py-2 text-xs font-semibold text-ink-soft hover:text-accent transition"
                         >
                             Reset filter
                         </a>
