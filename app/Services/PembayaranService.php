@@ -123,7 +123,7 @@ class PembayaranService
                         'payload_notifikasi' => json_encode($payload + ['verified_status' => $state, 'manual_review' => true]),
                     ]);
                     foreach (User::where('role', 'admin')->where('status_akun', 'aktif')->get() as $admin) {
-                        app(NotifikasiService::class)->kirim($admin, 'pembayaran_anomali', 'Perlu Pemeriksaan Pembayaran', "Ada lebih dari satu pembayaran sukses untuk konsultasi #{$consultation->id}. Perlu penanganan manual.", route('admin.profil.edit', ['tab' => 'transaksi']));
+                        app(NotifikasiService::class)->kirim($admin, 'pembayaran_anomali', 'Perlu Pemeriksaan Pembayaran', "Ada lebih dari satu pembayaran sukses untuk konsultasi #{$consultation->id}. Perlu penanganan manual.", route('admin.home'));
                     }
                     return 'duplicate_paid';
                 }
@@ -145,7 +145,7 @@ class PembayaranService
                 app(NotifikasiService::class)->kirim($consultation->masyarakat, 'pembayaran_berhasil', 'Pembayaran Berhasil', 'Pembayaran konsultasi Anda telah dikonfirmasi dan permintaan telah diteruskan ke advokat.', route('konsultasi.show', $consultation->id));
             } elseif ($mapped === 'lunas' && $consultation->status === 'dibatalkan') {
                 foreach (User::where('role', 'admin')->where('status_akun', 'aktif')->get() as $admin) {
-                    app(NotifikasiService::class)->kirim($admin, 'pembayaran_anomali', 'Perlu Pemeriksaan Pembayaran', "Pembayaran konsultasi #{$consultation->id} berhasil setelah konsultasi dibatalkan. Perlu penanganan manual.", route('admin.profil.edit', ['tab' => 'transaksi']));
+                    app(NotifikasiService::class)->kirim($admin, 'pembayaran_anomali', 'Perlu Pemeriksaan Pembayaran', "Pembayaran konsultasi #{$consultation->id} berhasil setelah konsultasi dibatalkan. Perlu penanganan manual.", route('admin.home'));
                 }
             }
             return 'processed';
