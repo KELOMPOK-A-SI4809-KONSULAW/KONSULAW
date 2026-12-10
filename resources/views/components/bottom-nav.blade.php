@@ -2,7 +2,7 @@
 <nav
     id="navigasi-bawah-mobile"
     aria-label="Navigasi Bawah Mobile"
-    class="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4 md:hidden pointer-events-none"
+    class="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4 lg:hidden pointer-events-none"
 >
     <div class="pointer-events-auto flex items-center justify-between gap-1 rounded-full bg-dark px-2.5 py-1.5 text-white/70 shadow-2xl border border-white/10 max-w-sm w-full">
         {{-- 1. Beranda --}}

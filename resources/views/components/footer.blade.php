@@ -1,5 +1,5 @@
 {{-- Komponen Footer Utama Konsulaw — Soft Editorial (Dark #1A1412) sesuai baselineui.md --}}
-<footer class="border-t border-line bg-dark text-white/80 pb-28 md:pb-12 pt-14">
+<footer class="border-t border-line bg-dark text-white/80 pb-28 lg:pb-12 pt-14">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
             {{-- Kolom 1: Tentang Konsulaw & SDGs 16 --}}
