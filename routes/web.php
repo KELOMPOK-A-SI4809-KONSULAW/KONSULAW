@@ -68,11 +68,13 @@ Route::middleware('guest')->group(function () {
 });
 
 // Modul Pengajuan Pro Bono (FR-04, LAW-10)
-Route::get('/pro-bono', [ProBonoApplicationController::class, 'create'])->name('pro-bono.create');
-Route::post('/pro-bono', [ProBonoApplicationController::class, 'store'])->name('pro-bono.store');
+Route::middleware(EnsureUserIsActive::class)->group(function () {
+    Route::get('/pro-bono', [ProBonoApplicationController::class, 'create'])->name('pro-bono.create');
+    Route::post('/pro-bono', [ProBonoApplicationController::class, 'store'])->name('pro-bono.store');
 
-// Formulir Pengajuan Konsultasi (Dapat diakses tamu lalu redirect intended jika belum login)
-Route::get('/konsultasi/ajukan', [KonsultasiController::class, 'create'])->name('konsultasi.create');
+    // Formulir Pengajuan Konsultasi (Dapat diakses tamu lalu redirect intended jika belum login)
+    Route::get('/konsultasi/ajukan', [KonsultasiController::class, 'create'])->name('konsultasi.create');
+});
 
 // Webhook Notifikasi Midtrans Server-to-Server (CSRF Exempt)
 Route::post('/midtrans/notification', [PembayaranController::class, 'webhook'])->name('midtrans.notification');
@@ -103,6 +105,9 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         Route::post('/{id}/batalkan', [KonsultasiController::class, 'batalkan'])->whereNumber('id')->name('batalkan');
         Route::get('/{id}/chat', [KonsultasiController::class, 'chat'])->whereNumber('id')->name('chat');
         Route::post('/{id}/chat', [KonsultasiController::class, 'kirimPesan'])->whereNumber('id')->name('chat.kirim');
+        Route::get('/{id}/chat/lampiran/{pesanId}', [KonsultasiController::class, 'unduhLampiranPesan'])
+            ->whereNumber(['id', 'pesanId'])
+            ->name('chat.lampiran');
         Route::post('/{id}/selesai', [KonsultasiController::class, 'selesaikan'])->whereNumber('id')->name('selesaikan');
         Route::post('/{id}/ulasan', [KonsultasiController::class, 'simpanUlasan'])->whereNumber('id')->name('ulasan');
         Route::get('/{id}/lampiran/{index}', [KonsultasiController::class, 'unduhLampiran'])->whereNumber('id')->name('lampiran.unduh');

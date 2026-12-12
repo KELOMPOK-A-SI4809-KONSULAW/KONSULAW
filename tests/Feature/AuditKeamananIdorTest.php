@@ -7,10 +7,12 @@ use App\Models\DokumenAdvokat;
 use App\Models\Konsultasi;
 use App\Models\Notifikasi;
 use App\Models\Pembayaran;
+use App\Models\PesanKonsultasi;
 use App\Models\ProfilAdvokat;
 use App\Models\User;
 use App\Models\VerifikasiEkonomi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -311,5 +313,88 @@ class AuditKeamananIdorTest extends TestCase
         // Profil advokat yang masih pending tidak boleh diakses publik (S16)
         $this->get(route('advokat.show', $profilPending->id))
             ->assertNotFound();
+    }
+
+    public function test_celah_hasil_audit_probono_nonaktif_lampiran_chat_dan_validasi_tarif_tertutup(): void
+    {
+        Storage::fake('private');
+        Storage::fake('local');
+
+        $wargaNonaktif = $this->buatWarga(['status_akun' => 'nonaktif']);
+        $wargaPemilik = $this->buatWarga(['nama' => 'Warga Pemilik Chat']);
+        $wargaLain = $this->buatWarga(['nama' => 'Warga Pengintip Chat']);
+        [$advokat] = $this->buatAdvokat(['nama' => 'Advokat Chat, S.H.']);
+        $bidang = BidangHukum::create(['nama' => 'Hukum Perdata']);
+
+        // 1. Akun nonaktif ditolak di GET/POST /pro-bono dan GET /konsultasi/ajukan
+        $file = UploadedFile::fake()->create('sktm.pdf', 50, 'application/pdf');
+        $this->actingAs($wargaNonaktif)->get(route('pro-bono.create'))->assertRedirect(route('login'));
+        $this->assertGuest();
+
+        $this->actingAs($wargaNonaktif)->post(route('pro-bono.store'), ['dokumen' => $file])->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->assertDatabaseCount('verifikasi_ekonomi', 0);
+
+        $this->actingAs($wargaNonaktif)->get(route('konsultasi.create'))->assertRedirect(route('login'));
+        $this->assertGuest();
+
+        // 2. Lampiran pesan chat dilayani melalui rute privat berotorisasi & tombol Selesaikan hanya tampil untuk advokat
+        $konsultasi = Konsultasi::create([
+            'masyarakat_id' => $wargaPemilik->id,
+            'advokat_id'    => $advokat->id,
+            'bidang_id'     => $bidang->id,
+            'jenis_layanan' => 'reguler',
+            'tarif'         => 175000,
+            'judul'         => 'Diskusi Kontrak',
+            'kronologi'     => 'Kronologi lengkap kasus diskusi kontrak untuk pengujian.',
+            'status'        => Konsultasi::STATUS_BERLANGSUNG,
+        ]);
+
+        $chatPath = "dokumen/chat/{$konsultasi->id}/lampiran-chat.pdf";
+        Storage::disk('private')->put($chatPath, '%PDF-1.4 isi lampiran chat privat');
+
+        $pesan = PesanKonsultasi::create([
+            'konsultasi_id' => $konsultasi->id,
+            'pengirim_id'   => $wargaPemilik->id,
+            'isi'           => 'Berikut dokumen lampiran.',
+            'lampiran'      => $chatPath,
+        ]);
+
+        // Masyarakat melihat link rute lampiran privat & TIDAK melihat tombol Selesaikan Konsultasi
+        $this->actingAs($wargaPemilik)
+            ->get(route('konsultasi.chat', $konsultasi->id))
+            ->assertOk()
+            ->assertSee(route('konsultasi.chat.lampiran', [$konsultasi->id, $pesan->id]), false)
+            ->assertDontSee('Selesaikan Konsultasi');
+
+        // Advokat melihat tombol Selesaikan Konsultasi & dapat mengunduh lampiran chat
+        $this->actingAs($advokat)
+            ->get(route('konsultasi.chat', $konsultasi->id))
+            ->assertOk()
+            ->assertSee('Selesaikan Konsultasi');
+
+        $this->actingAs($wargaPemilik)
+            ->get(route('konsultasi.chat.lampiran', [$konsultasi->id, $pesan->id]))
+            ->assertOk();
+
+        // Pihak lain ditolak 403 saat mengakses lampiran chat
+        $this->actingAs($wargaLain)
+            ->get(route('konsultasi.chat.lampiran', [$konsultasi->id, $pesan->id]))
+            ->assertForbidden();
+
+        // 3. Validasi tarif_konsultasi menolak angka negatif maupun melebihi batas
+        $this->actingAs($advokat)
+            ->put(route('advokat.profil.tarif-ketersediaan'), [
+                'tarif_konsultasi' => -5000,
+                'ketersediaan'     => 1,
+            ])
+            ->assertSessionHasErrors('tarif_konsultasi');
+
+        $this->actingAs($advokat)
+            ->put(route('advokat.profil.tarif-ketersediaan'), [
+                'tarif_konsultasi' => 200000000,
+                'ketersediaan'     => 1,
+            ])
+            ->assertSessionHasErrors('tarif_konsultasi');
     }
 }

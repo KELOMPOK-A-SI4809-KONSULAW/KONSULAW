@@ -473,4 +473,40 @@ class KonsultasiController extends Controller
 
         return response()->download($disk->path($item['path']), $item['nama_asli'] ?? 'Lampiran_Kasus');
     }
+
+    /**
+     * Mengunduh atau membuka lampiran pesan chat secara aman dari storage privat (FR-16).
+     */
+    public function unduhLampiranPesan(int $id, int $pesanId): BinaryFileResponse|RedirectResponse
+    {
+        $konsultasi = Konsultasi::findOrFail($id);
+
+        Gate::authorize('chat', $konsultasi);
+
+        $pesan = PesanKonsultasi::where('konsultasi_id', $konsultasi->id)
+            ->findOrFail($pesanId);
+
+        if (! $pesan->lampiran) {
+            abort(404, 'Lampiran pesan tidak ditemukan.');
+        }
+
+        $disk = Storage::disk('private')->exists($pesan->lampiran)
+            ? Storage::disk('private')
+            : (Storage::disk('local')->exists($pesan->lampiran) ? Storage::disk('local') : null);
+
+        if (! $disk) {
+            return back()->with('error', 'Berkas fisik lampiran pesan tidak ditemukan di server.');
+        }
+
+        $fullPath = $disk->path($pesan->lampiran);
+        $mimeType = $disk->mimeType($pesan->lampiran) ?: 'application/octet-stream';
+        $filename = basename($fullPath);
+
+        return response()->file($fullPath, [
+            'Content-Type'           => $mimeType,
+            'Content-Disposition'    => 'inline; filename="' . $filename . '"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control'          => 'private, no-store',
+        ]);
+    }
 }

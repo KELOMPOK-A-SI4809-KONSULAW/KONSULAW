@@ -53,7 +53,7 @@
 
                 {{-- Action Header: Selesaikan Konsultasi / Status --}}
                 <div class="flex items-center gap-2 shrink-0">
-                    @if (! $isReadOnly)
+                    @if (! $isReadOnly && $isAdvokat)
                         <form action="{{ route('konsultasi.selesaikan', $konsultasi->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menyelesaikan sesi konsultasi hukum ini? Setelah selesai, ruang percakapan akan ditutup dalam mode arsip read-only.')">
                             @csrf
                             <button
@@ -64,7 +64,7 @@
                                 Selesaikan Konsultasi &check;
                             </button>
                         </form>
-                    @else
+                    @elseif ($isReadOnly)
                         <span class="inline-flex items-center gap-1 rounded-full bg-neutral-100 border border-neutral-300 px-3 py-1 text-xs font-semibold text-neutral-700">
                             Arsip (Read-Only)
                         </span>
@@ -115,7 +115,7 @@
                                             </span>
                                         </div>
                                         <a
-                                            href="{{ asset('storage/' . $pesan->lampiran) }}"
+                                            href="{{ route('konsultasi.chat.lampiran', [$konsultasi->id, $pesan->id]) }}"
                                             target="_blank"
                                             class="rounded-full px-2.5 py-1 text-[10px] font-bold uppercase transition {{ $isMe ? 'bg-white/20 text-white hover:bg-white/30' : 'bg-ivory border border-line text-ink hover:text-accent' }}"
                                         >
