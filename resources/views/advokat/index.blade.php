@@ -90,7 +90,9 @@
             <div class="mb-5 flex items-center justify-between gap-3 lg:hidden">
                 <button
                     type="button"
-                    onclick="document.getElementById('panel-filter-direktori').classList.toggle('hidden')"
+                    aria-expanded="false"
+                    aria-controls="panel-filter-direktori"
+                    onclick="const panel = document.getElementById('panel-filter-direktori'); const expanded = this.getAttribute('aria-expanded') === 'true'; panel.classList.toggle('hidden', expanded); this.setAttribute('aria-expanded', String(!expanded));"
                     class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-xs font-bold text-ink shadow-card hover:border-accent cursor-pointer"
                 >
                     <svg class="h-4 w-4 text-accent" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">

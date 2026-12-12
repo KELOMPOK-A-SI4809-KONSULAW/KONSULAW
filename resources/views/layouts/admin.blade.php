@@ -31,17 +31,17 @@
             <a href="{{ route('admin.verifikasi-probono.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.verifikasi-probono.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                 Verifikasi Warga Pro Bono
             </a>
-            <a href="{{ route('admin.edukasi.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.edukasi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+            <a href="{{ route('admin.edukasi.index', ['tab' => 'kamus']) }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.edukasi.*') && request('tab', 'kamus') === 'kamus' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                 Kamus Hukum
             </a>
-            <a href="{{ route('admin.edukasi.index', ['tab' => 'peraturan']) }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold text-white/75 hover:bg-white/10 hover:text-white">
+            <a href="{{ route('admin.edukasi.index', ['tab' => 'peraturan']) }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.edukasi.*') && request('tab') === 'peraturan' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                 Peraturan
             </a>
             <a href="{{ route('admin.profil.edit', ['tab' => 'manajemen-pengguna']) }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.profil.*') && request('tab') === 'manajemen-pengguna' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                Pengguna dan Laporan
+                Daftar Pengguna
             </a>
-            <a href="{{ route('admin.profil.edit') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold text-white/75 hover:bg-white/10 hover:text-white">
-                Transaksi
+            <a href="{{ route('admin.laporan.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.laporan.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                Laporan &amp; Moderasi
             </a>
         </nav>
 
@@ -59,7 +59,7 @@
         {{-- Top Bar Mobile (Hamburger) & Desktop --}}
         <header class="sticky top-0 z-30 border-b border-line bg-paper px-4 py-3 sm:px-6 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2">
-                <button type="button" onclick="document.getElementById('admin-mobile-menu').classList.toggle('hidden')" aria-label="Buka menu" class="md:hidden rounded-[10px] border border-line p-2 text-ink">
+                <button type="button" onclick="const menu = document.getElementById('admin-mobile-menu'); const expanded = this.getAttribute('aria-expanded') === 'true'; menu.classList.toggle('hidden', expanded); this.setAttribute('aria-expanded', String(!expanded)); this.setAttribute('aria-label', expanded ? 'Buka menu' : 'Tutup menu');" aria-label="Buka menu" aria-expanded="false" aria-controls="admin-mobile-menu" class="md:hidden rounded-[10px] border border-line p-2 text-ink">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
                     </svg>
@@ -76,11 +76,13 @@
 
         {{-- Drawer Mobile Admin --}}
         <div id="admin-mobile-menu" class="hidden md:hidden bg-dark text-white px-4 py-3 space-y-1 text-sm">
-            <a href="{{ route('admin.home') }}" class="block rounded-[10px] px-3 py-2">Dashboard</a>
-            <a href="{{ route('admin.verifikasi.index') }}" class="block rounded-[10px] px-3 py-2">Verifikasi Advokat</a>
-            <a href="{{ route('admin.verifikasi-probono.index') }}" class="block rounded-[10px] px-3 py-2">Verifikasi Warga Pro Bono</a>
-            <a href="{{ route('admin.edukasi.index') }}" class="block rounded-[10px] px-3 py-2">Kamus Hukum &amp; Peraturan</a>
-            <a href="{{ route('admin.profil.edit', ['tab' => 'manajemen-pengguna']) }}" class="block rounded-[10px] px-3 py-2">Pengguna dan Laporan</a>
+            <a href="{{ route('admin.home') }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.home') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Dashboard</a>
+            <a href="{{ route('admin.verifikasi.index') }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.verifikasi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Verifikasi Advokat</a>
+            <a href="{{ route('admin.verifikasi-probono.index') }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.verifikasi-probono.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Verifikasi Warga Pro Bono</a>
+            <a href="{{ route('admin.edukasi.index', ['tab' => 'kamus']) }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.edukasi.*') && request('tab', 'kamus') === 'kamus' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Kamus Hukum</a>
+            <a href="{{ route('admin.edukasi.index', ['tab' => 'peraturan']) }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.edukasi.*') && request('tab') === 'peraturan' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Peraturan</a>
+            <a href="{{ route('admin.profil.edit', ['tab' => 'manajemen-pengguna']) }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.profil.*') && request('tab') === 'manajemen-pengguna' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Daftar Pengguna</a>
+            <a href="{{ route('admin.laporan.index') }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.laporan.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Laporan &amp; Moderasi</a>
         </div>
 
         <main id="konten-utama" class="flex-1 p-4 sm:p-6">

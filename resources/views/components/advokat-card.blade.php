@@ -111,18 +111,18 @@
     </div>
 
     {{-- Footer Card: Tarif, Lihat Profil & Tombol Aksi --}}
-    <div class="mt-5 pt-3.5 border-t border-line flex items-center justify-between gap-2">
-        <div>
+    <div class="mt-5 pt-3.5 border-t border-line flex flex-wrap items-center justify-between gap-2.5">
+        <div class="shrink-0">
             <span class="block text-[10px] text-ink-soft leading-tight">Tarif</span>
-            <span class="text-xs sm:text-sm font-bold text-ink">
+            <span class="whitespace-nowrap text-xs sm:text-sm font-bold text-ink">
                 Rp {{ number_format($advokat->tarif_konsultasi, 0, ',', '.') }} / sesi
             </span>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
             <a
                 href="{{ route('advokat.show', $advokat->id) }}"
-                class="inline-flex items-center min-h-[36px] px-2 text-xs font-semibold text-ink-soft hover:text-accent transition underline underline-offset-2"
+                class="inline-flex whitespace-nowrap items-center min-h-[36px] px-2 text-xs font-semibold text-ink-soft hover:text-accent transition underline underline-offset-2"
             >
                 Lihat Profil
             </a>
@@ -130,12 +130,12 @@
             @if ($advokat->ketersediaan)
                 <a
                     href="{{ route('konsultasi.create', ['advokat' => $advokat->user_id]) }}"
-                    class="rounded-full bg-accent hover:bg-accent-dark px-4 py-2 text-xs font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95"
+                    class="whitespace-nowrap rounded-full bg-accent hover:bg-accent-dark px-4 py-2 text-xs font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95"
                 >
                     Ajukan Konsultasi
                 </a>
             @else
-                <span class="rounded-full bg-ivory border border-line px-3.5 py-2 text-xs font-medium text-ink-soft cursor-not-allowed">
+                <span class="whitespace-nowrap rounded-full bg-ivory border border-line px-3.5 py-2 text-xs font-medium text-ink-soft cursor-not-allowed">
                     Sedang Tutup
                 </span>
             @endif
