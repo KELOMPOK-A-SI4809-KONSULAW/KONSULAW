@@ -313,14 +313,9 @@ class ModerasiController extends Controller
             ->unique()
             ->values();
 
-        $advokatByProfilId = $advokatIds->isEmpty()
+        $advokatMap = $advokatIds->isEmpty()
             ? collect()
             : ProfilAdvokat::with('user')->whereIn('id', $advokatIds)->get()->keyBy('id');
-
-        $sisaAdvokatUserIds = $advokatIds->diff($advokatByProfilId->keys())->values();
-        $advokatByUserId = $sisaAdvokatUserIds->isEmpty()
-            ? collect()
-            : ProfilAdvokat::with('user')->whereIn('user_id', $sisaAdvokatUserIds)->get()->keyBy('user_id');
 
         $konsultasiMap = $layananIds->isEmpty()
             ? collect()
@@ -332,8 +327,7 @@ class ModerasiController extends Controller
 
         foreach ($laporanCollection as $laporan) {
             $target = match ($laporan->target_tipe) {
-                Laporan::TARGET_ADVOKAT => $advokatByProfilId->get($laporan->target_id)
-                    ?? $advokatByUserId->get($laporan->target_id),
+                Laporan::TARGET_ADVOKAT => $advokatMap->get($laporan->target_id),
                 Laporan::TARGET_LAYANAN => $konsultasiMap->get($laporan->target_id),
                 Laporan::TARGET_ULASAN  => $ulasanMap->get($laporan->target_id),
                 default                 => null,
