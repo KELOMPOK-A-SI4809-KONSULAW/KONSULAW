@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\EdukasiHukumController as AdminEdukasiHukumController;
+use App\Http\Controllers\Admin\ModerasiController as AdminModerasiController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\VerifikasiAdvokatController as AdminVerifikasiAdvokatController;
 use App\Http\Controllers\Admin\VerifikasiProBonoController as AdminVerifikasiProBonoController;
@@ -212,5 +213,16 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             Route::put('/peraturan/{id}', [AdminEdukasiHukumController::class, 'updatePeraturan'])->whereNumber('id')->name('peraturan.update');
             Route::delete('/peraturan/{id}', [AdminEdukasiHukumController::class, 'destroyPeraturan'])->whereNumber('id')->name('peraturan.destroy');
         });
+
+        // Moderasi Laporan Pengguna & Ulasan oleh Admin (FR-15 / PBI-08 / S12)
+        Route::prefix('laporan')->name('laporan.')->group(function () {
+            Route::get('/', [AdminModerasiController::class, 'index'])->name('index');
+            Route::match(['patch', 'post'], '/{id}', [AdminModerasiController::class, 'tindakLanjut'])
+                ->whereNumber('id')
+                ->name('tindak-lanjut');
+        });
+        Route::match(['patch', 'post'], '/ulasan/{id}/moderasi', [AdminModerasiController::class, 'moderasiUlasan'])
+            ->whereNumber('id')
+            ->name('ulasan.moderasi');
     });
 });
