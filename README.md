@@ -15,7 +15,7 @@ Seluruh akun dummy di bawah ini berasal dari seeder `database/seeders/UserSeeder
 | Nama | Email | Password | No. HP | Role | Status Akun | Status Ekonomi | Wilayah |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | Budi Santoso | `budi.santoso@gmail.com` | `password123` | `085712345678` | `masyarakat` | `aktif` | `reguler` | Desa/Kelurahan pertama (`Desa Lengkong`) |
-| Siti Aminah | `siti.aminah@gmail.com` | `password123` | `085812345679` | `masyarakat` | `aktif` | `pro_bono` | Desa/Kelurahan pertama (`Desa Lengkong`) |
+| Siti Aminah |w `085812345679` | `masyarakat` | `aktif` | `pro_bono` | Desa/Kelurahan pertama (`Desa Lengkong`) |
 
 ### 3. Akun Advokat
 

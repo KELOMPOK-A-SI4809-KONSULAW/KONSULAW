@@ -44,6 +44,33 @@
         </span>
         @break
 
+    @case('baru')
+        <span {{ $attributes->merge(['class' => "inline-flex items-center gap-1 rounded-full bg-amber-50 border border-warning/30 {$padding} font-semibold text-warning"]) }}>
+            <svg class="h-3.5 w-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+            </svg>
+            <span>Baru</span>
+        </span>
+        @break
+
+    @case('diproses')
+        <span {{ $attributes->merge(['class' => "inline-flex items-center gap-1 rounded-full bg-blue-50 border border-info/30 {$padding} font-semibold text-info"]) }}>
+            <svg class="h-3.5 w-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+            <span>Diproses</span>
+        </span>
+        @break
+
+    @case('disetujui')
+        <span {{ $attributes->merge(['class' => "inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-success/30 {$padding} font-semibold text-success"]) }}>
+            <svg class="h-3.5 w-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+            </svg>
+            <span>Disetujui</span>
+        </span>
+        @break
+
     @case('lunas')
         <span {{ $attributes->merge(['class' => "inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-success/30 {$padding} font-semibold text-success"]) }}>
             <svg class="h-3.5 w-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
