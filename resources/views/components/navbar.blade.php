@@ -46,6 +46,12 @@
                         Kelola Edukasi
                     </a>
                     <a
+                        href="{{ route('admin.laporan.index') }}"
+                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.laporan.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                    >
+                        Laporan &amp; Moderasi
+                    </a>
+                    <a
                         href="{{ route('kamus.index') }}"
                         class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('kamus.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >

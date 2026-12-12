@@ -48,4 +48,9 @@ Audit ini mengikuti progres saat ini. Fitur fase yang belum dikerjakan tetap men
 
 ## Pemeriksaan
 
-Perubahan kode dan migration belum diterapkan ke database lokal. Migration ini menormalisasi beberapa nilai status lama dan menambahkan constraint; jalankan `php artisan migrate` setelah meninjau bahwa salinan database aktif sudah aman. Test suite dan QA browser tidak dijalankan. Item `PERLU QA` belum dapat dinyatakan PAS tanpa pemeriksaan tersebut.
+- **Pembaruan 12 Desember 2026 (Moderasi & Audit Keamanan):**
+  - Implementasi moderasi laporan pengguna & ulasan admin (`App\Models\Laporan`, `App\Models\Ulasan`, `App\Http\Controllers\Admin\ModerasiController`, `resources/views/admin/laporan/index.blade.php`, serta tautan navigasi di `layouts/admin.blade.php`, `components/navbar.blade.php`, dan `admin/profil.blade.php`).
+  - Penambalan celah otorisasi/validasi temuan audit (`EnsureUserIsActive` pada `/pro-bono` dan `/konsultasi/ajukan`, rute privat `konsultasi.chat.lampiran`, pembatasan tombol `"Selesaikan Konsultasi"` khusus advokat, serta batas integer `tarif_konsultasi`).
+  - Eksekusi `php artisan test` pada SQLite `:memory:` menghasilkan **98 passed (`805 assertions`), 1 failed** — seluruh 13 skenario baru (`ModerasiLaporanAdminTest`: 6 passed; `AuditKeamananIdorTest`: 7 passed) dan seluruh suite fitur utama lulus. Satu kegagalan pra-ada berada pada `AlignWorkflowsMigrationTest > index pembayaran unik konsultasi dan idempoten` akibat constraint `pembayaran.status` pada SQLite setelah migrasi `2026_12_09_100000_align_payment_attempts_with_erd.php`.
+  - Rincian matriks uji *black-box* (`TR-09`) tercatat di `docs/hasil-pengujian-blackbox.md`.
+  - Item bertanda `PERLU QA` (uji visual 360/768/1280px lintas browser, waktu muat `NFR-02`, backup/restore `NFR-03`, dan Midtrans sandbox live tunnel) masih menunggu pengujian manual pada browser dan infrastruktur target.

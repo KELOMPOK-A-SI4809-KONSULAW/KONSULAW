@@ -128,6 +128,7 @@ class Laporan extends Model
 
     /**
      * Mengambil model target laporan sesuai tipe targetnya.
+     * Catatan kontrak data: untuk TARGET_ADVOKAT, target_id merujuk ke profil_advokat.id.
      */
     public function resolveTarget(): ?Model
     {
@@ -136,8 +137,7 @@ class Laporan extends Model
         }
 
         return match ($this->target_tipe) {
-            self::TARGET_ADVOKAT => ProfilAdvokat::with('user')->find($this->target_id)
-                ?? ProfilAdvokat::with('user')->where('user_id', $this->target_id)->first(),
+            self::TARGET_ADVOKAT => ProfilAdvokat::with('user')->find($this->target_id),
             self::TARGET_LAYANAN => Konsultasi::with(['masyarakat', 'advokat'])->find($this->target_id),
             self::TARGET_ULASAN  => Ulasan::with(['masyarakat', 'advokat', 'konsultasi'])->find($this->target_id),
             default              => null,

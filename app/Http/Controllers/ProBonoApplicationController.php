@@ -41,6 +41,12 @@ class ProBonoApplicationController extends Controller
             ]);
         }
 
+        if ($user->status_akun !== 'aktif') {
+            return back()->withErrors([
+                'auth' => 'Akun Anda tidak aktif. Silakan hubungi layanan bantuan Konsulaw.',
+            ]);
+        }
+
         $validated = $request->validate([
             'dokumen' => [
                 'required',

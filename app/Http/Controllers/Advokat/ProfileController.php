@@ -391,12 +391,14 @@ class ProfileController extends Controller
         $request->merge(['ketersediaan' => $request->boolean('ketersediaan')]);
 
         $validated = $request->validate([
-            'tarif_konsultasi' => ['required', 'numeric', 'min:0'],
-            'ketersediaan'     => ['required', 'boolean'],
+            'tarif_konsultasi'   => ['required', 'integer', 'min:0', 'max:100000000'],
+            'ketersediaan'       => ['required', 'boolean'],
             'catatan_pembayaran' => ['nullable', 'string', 'max:500'],
         ], [
             'tarif_konsultasi.required' => 'Tarif konsultasi wajib diisi.',
-            'tarif_konsultasi.numeric'  => 'Tarif harus berupa angka.',
+            'tarif_konsultasi.integer'  => 'Tarif harus berupa angka bulat.',
+            'tarif_konsultasi.min'      => 'Tarif konsultasi tidak boleh kurang dari 0.',
+            'tarif_konsultasi.max'      => 'Tarif konsultasi maksimal Rp 100.000.000.',
         ]);
 
         $user->profilAdvokat()->updateOrCreate(
