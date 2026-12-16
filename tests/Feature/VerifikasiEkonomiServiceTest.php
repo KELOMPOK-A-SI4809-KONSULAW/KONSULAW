@@ -348,7 +348,10 @@ class VerifikasiEkonomiServiceTest extends TestCase
 
         // Unggahan pola LAW-10 tersimpan di disk 'local'
         $wargaLocal = User::factory()->create(['role' => 'masyarakat', 'status_ekonomi' => 'pending']);
-        $fileLocal = UploadedFile::fake()->create('sktm.pdf', 120, 'application/pdf');
+        $fileLocal = UploadedFile::fake()->createWithContent(
+            'sktm.pdf',
+            "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"
+        );
         $pathLocal = $fileLocal->store("verifikasi-ekonomi/{$wargaLocal->id}", 'local');
         $verifLocal = VerifikasiEkonomi::create([
             'user_id' => $wargaLocal->id,
@@ -383,6 +386,75 @@ class VerifikasiEkonomiServiceTest extends TestCase
         $metaPrivate = $this->service->deteksiTipeBerkas($verifPrivate);
         $this->assertTrue($metaPrivate['dapat_dibuka']);
         $this->assertTrue($metaPrivate['is_image']);
+
+        // Unggahan PNG di disk juga terdeteksi valid
+        $wargaPng = User::factory()->create(['role' => 'masyarakat', 'status_ekonomi' => 'pending']);
+        $filePng = function_exists('imagecreatetruecolor')
+            ? UploadedFile::fake()->image('kks.png')
+            : UploadedFile::fake()->createWithContent(
+                'kks.png',
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
+            );
+        $pathPng = $filePng->store("verifikasi-ekonomi/{$wargaPng->id}", 'local');
+        $verifPng = VerifikasiEkonomi::create([
+            'user_id' => $wargaPng->id,
+            'dokumen' => $pathPng,
+            'status'  => 'pending',
+        ]);
+
+        $this->assertTrue($this->service->dokumenDapatDibuka($verifPng));
+        $metaPng = $this->service->deteksiTipeBerkas($verifPng);
+        $this->assertTrue($metaPng['dapat_dibuka']);
+        $this->assertTrue($metaPng['is_image']);
+        $this->assertSame('image/png', $metaPng['mime']);
+    }
+
+    public function test_berkas_kosong_dan_berkas_palsu_ditolak_oleh_inspector_dan_service(): void
+    {
+        Storage::fake('private');
+        Storage::fake('local');
+
+        $admin = $this->buatAdmin();
+
+        $kasus = [
+            ['ext' => 'pdf', 'isi' => ''],
+            ['ext' => 'pdf', 'isi' => 'ini bukan pdf hanya teks biasa'],
+            ['ext' => 'jpg', 'isi' => '<html>bukan gambar jpeg</html>'],
+            ['ext' => 'jpeg', 'isi' => "%PDF-1.4\npdf disamarkan sebagai jpeg"],
+            ['ext' => 'png', 'isi' => "\xFF\xD8\xFF\xE0\x00\x10JFIF"],
+        ];
+
+        foreach ($kasus as $idx => $item) {
+            $warga = User::factory()->create(['role' => 'masyarakat', 'status_ekonomi' => 'pending']);
+            $path = "verifikasi-ekonomi/{$warga->id}/invalid-{$idx}.{$item['ext']}";
+            Storage::disk('local')->put($path, $item['isi']);
+
+            $verif = VerifikasiEkonomi::create([
+                'user_id' => $warga->id,
+                'dokumen' => $path,
+                'status'  => 'pending',
+            ]);
+
+            $meta = $this->service->deteksiTipeBerkas($verif);
+            $this->assertFalse($meta['format_didukung']);
+
+            if ($item['isi'] === '') {
+                $this->assertFalse($meta['dapat_dibuka']);
+                $this->assertFalse($this->service->dokumenDapatDibuka($verif));
+            } else {
+                $this->assertTrue($meta['dapat_dibuka']);
+            }
+
+            try {
+                $this->service->setujui($verif->id, $admin);
+                $this->fail('Dokumen kosong atau palsu seharusnya tidak dapat disetujui.');
+            } catch (DomainException $e) {
+                $this->assertNotEmpty($e->getMessage());
+            }
+
+            $this->assertSame('pending', $verif->fresh()->status);
+            $this->assertSame('pending', $warga->fresh()->status_ekonomi);
+        }
     }
 
     public function test_non_admin_ditolak_saat_memanggil_service(): void

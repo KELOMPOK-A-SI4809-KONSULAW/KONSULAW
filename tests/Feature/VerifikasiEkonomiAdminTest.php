@@ -447,7 +447,7 @@ class VerifikasiEkonomiAdminTest extends TestCase
         // Jalur 1: ProBonoApplicationController diblokir saat pending
         $this->actingAs($wargaPending)
             ->post(route('pro-bono.store'), [
-                'dokumen' => UploadedFile::fake()->create('sktm.pdf', 100, 'application/pdf'),
+                'dokumen' => UploadedFile::fake()->createWithContent('sktm.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"),
             ])
             ->assertRedirect()
             ->assertSessionHas('error');
@@ -456,7 +456,7 @@ class VerifikasiEkonomiAdminTest extends TestCase
         // Jalur 2: Masyarakat\ProfileController diblokir saat pending
         $this->actingAs($wargaPending)
             ->post(route('masyarakat.profil.verifikasi-ekonomi'), [
-                'dokumen' => UploadedFile::fake()->create('sktm2.pdf', 100, 'application/pdf'),
+                'dokumen' => UploadedFile::fake()->createWithContent('sktm2.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"),
             ])
             ->assertRedirect()
             ->assertSessionHas('error');
@@ -468,7 +468,7 @@ class VerifikasiEkonomiAdminTest extends TestCase
 
         $this->actingAs($wargaProBono)
             ->post(route('masyarakat.profil.verifikasi-ekonomi'), [
-                'dokumen' => UploadedFile::fake()->create('sktm3.pdf', 100, 'application/pdf'),
+                'dokumen' => UploadedFile::fake()->createWithContent('sktm3.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"),
             ])
             ->assertRedirect()
             ->assertSessionHas('error');
@@ -480,7 +480,7 @@ class VerifikasiEkonomiAdminTest extends TestCase
 
         $this->actingAs($wargaReguler)
             ->post(route('masyarakat.profil.verifikasi-ekonomi'), [
-                'dokumen' => UploadedFile::fake()->create('sktm-ulang.pdf', 100, 'application/pdf'),
+                'dokumen' => UploadedFile::fake()->createWithContent('sktm-ulang.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"),
             ])
             ->assertRedirect()
             ->assertSessionHas('success');
@@ -508,7 +508,7 @@ class VerifikasiEkonomiAdminTest extends TestCase
 
         $response = $this->actingAs($warga)
             ->post(route('pro-bono.store'), [
-                'dokumen' => UploadedFile::fake()->create('gagal.pdf', 100, 'application/pdf'),
+                'dokumen' => UploadedFile::fake()->createWithContent('gagal.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"),
             ]);
 
         DB::statement('DROP TRIGGER IF EXISTS fail_verifikasi_insert');
@@ -520,5 +520,163 @@ class VerifikasiEkonomiAdminTest extends TestCase
         $files = Storage::disk('local')->allFiles("verifikasi-ekonomi/{$warga->id}");
         $this->assertCount(1, $files);
         $this->assertSame($recordLama->dokumen, $files[0]);
+    }
+
+    public function test_kedua_jalur_masyarakat_menerima_pdf_jpg_jpeg_png_dan_menolak_kosong_atau_palsu_sebelum_disimpan(): void
+    {
+        Storage::fake('local');
+
+        $berkasValid = [
+            UploadedFile::fake()->createWithContent('sktm.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"),
+            UploadedFile::fake()->image('kis.jpg'),
+            UploadedFile::fake()->image('kks.jpeg'),
+            UploadedFile::fake()->image('sktm.png'),
+        ];
+
+        foreach ($berkasValid as $berkas) {
+            $wargaJalur1 = $this->buatWarga(['status_ekonomi' => 'reguler']);
+            $this->actingAs($wargaJalur1)
+                ->from(route('pro-bono.create'))
+                ->post(route('pro-bono.store'), ['dokumen' => $berkas])
+                ->assertRedirect(route('pro-bono.create'))
+                ->assertSessionHas('success');
+
+            $wargaJalur2 = $this->buatWarga(['status_ekonomi' => 'reguler']);
+            $this->actingAs($wargaJalur2)
+                ->from(route('masyarakat.profil.edit'))
+                ->post(route('masyarakat.profil.verifikasi-ekonomi'), ['dokumen' => $berkas])
+                ->assertRedirect(route('masyarakat.profil.edit', ['tab' => 'status-layanan']))
+                ->assertSessionHas('success');
+        }
+
+        Storage::fake('local');
+
+        $wargaUji = $this->buatWarga(['status_ekonomi' => 'reguler']);
+        $berkasTidakValid = [
+            UploadedFile::fake()->createWithContent('kosong.pdf', ''),
+            UploadedFile::fake()->createWithContent('kosong.png', ''),
+            UploadedFile::fake()->createWithContent('palsu.pdf', 'teks biasa bukan pdf'),
+            UploadedFile::fake()->createWithContent('palsu.jpg', "%PDF-1.4\npdf berkedok jpg"),
+            UploadedFile::fake()->createWithContent('palsu.jpeg', '<html>bukan jpeg</html>'),
+            UploadedFile::fake()->createWithContent('palsu.png', '<html>bukan png</html>'),
+        ];
+
+        foreach ($berkasTidakValid as $berkas) {
+            $this->actingAs($wargaUji)
+                ->from(route('pro-bono.create'))
+                ->post(route('pro-bono.store'), ['dokumen' => $berkas])
+                ->assertRedirect(route('pro-bono.create'))
+                ->assertSessionHasErrors('dokumen');
+
+            $this->actingAs($wargaUji)
+                ->from(route('masyarakat.profil.edit'))
+                ->post(route('masyarakat.profil.verifikasi-ekonomi'), ['dokumen' => $berkas])
+                ->assertRedirect(route('masyarakat.profil.edit'))
+                ->assertSessionHasErrors('dokumen');
+        }
+
+        $this->assertSame(0, VerifikasiEkonomi::where('user_id', $wargaUji->id)->count());
+        $this->assertEmpty(Storage::disk('local')->allFiles());
+        $this->assertSame('reguler', $wargaUji->fresh()->status_ekonomi);
+    }
+
+    public function test_submission_service_menolak_berkas_kosong_atau_palsu_sebelum_menyimpan_ke_storage(): void
+    {
+        Storage::fake('local');
+
+        $service = app(\App\Services\ProBonoSubmissionService::class);
+        $warga = $this->buatWarga(['status_ekonomi' => 'reguler']);
+
+        $berkasPalsu = UploadedFile::fake()->createWithContent('palsu.jpg', "%PDF-1.4\nbukan jpeg");
+        $berkasKosong = UploadedFile::fake()->createWithContent('kosong.pdf', '');
+
+        foreach ([$berkasPalsu, $berkasKosong] as $berkas) {
+            try {
+                $service->ajukan($warga, $berkas);
+                $this->fail('ProBonoSubmissionService seharusnya menolak dokumen tidak valid sebelum menyimpan.');
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $this->assertArrayHasKey('dokumen', $e->errors());
+            }
+        }
+
+        $this->assertEmpty(Storage::disk('local')->allFiles());
+        $this->assertSame(0, VerifikasiEkonomi::where('user_id', $warga->id)->count());
+    }
+
+    public function test_admin_menolak_preview_dan_persetujuan_dokumen_kosong_atau_palsu(): void
+    {
+        Storage::fake('local');
+        Storage::fake('private');
+
+        $admin = $this->buatAdmin();
+
+        // Kasus 1: berkas 0-byte pada disk
+        $wargaKosong = $this->buatWarga(['status_ekonomi' => 'pending']);
+        $pathKosong = "verifikasi-ekonomi/{$wargaKosong->id}/kosong.pdf";
+        Storage::disk('local')->put($pathKosong, '');
+        $pengajuanKosong = VerifikasiEkonomi::create([
+            'user_id' => $wargaKosong->id,
+            'dokumen' => $pathKosong,
+            'status'  => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.verifikasi-probono.dokumen', $pengajuanKosong->id))
+            ->assertStatus(415);
+
+        $this->actingAs($admin)
+            ->post(route('admin.verifikasi-probono.setujui', $pengajuanKosong->id))
+            ->assertRedirect(route('admin.verifikasi-probono.show', $pengajuanKosong->id))
+            ->assertSessionHas('error');
+
+        $this->assertSame('pending', $pengajuanKosong->fresh()->status);
+
+        // Kasus 2: berkas palsu berekstensi .jpg berisi PDF
+        $wargaPalsu = $this->buatWarga(['status_ekonomi' => 'pending']);
+        $pathPalsu = "verifikasi-ekonomi/{$wargaPalsu->id}/palsu.jpg";
+        Storage::disk('local')->put($pathPalsu, "%PDF-1.4\npdf palsu");
+        $pengajuanPalsu = VerifikasiEkonomi::create([
+            'user_id' => $wargaPalsu->id,
+            'dokumen' => $pathPalsu,
+            'status'  => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.verifikasi-probono.dokumen', $pengajuanPalsu->id))
+            ->assertStatus(415);
+
+        $this->actingAs($admin)
+            ->post(route('admin.verifikasi-probono.setujui', $pengajuanPalsu->id))
+            ->assertRedirect(route('admin.verifikasi-probono.show', $pengajuanPalsu->id))
+            ->assertSessionHas('error');
+
+        $this->assertSame('pending', $pengajuanPalsu->fresh()->status);
+    }
+
+    public function test_akun_nonaktif_tidak_dapat_mengajukan_pro_bono_di_kedua_jalur(): void
+    {
+        Storage::fake('local');
+
+        $pdfValid = UploadedFile::fake()->createWithContent(
+            'sktm.pdf',
+            "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"
+        );
+
+        $wargaJalur1 = $this->buatWarga(['status_akun' => 'nonaktif', 'status_ekonomi' => 'reguler']);
+        $this->actingAs($wargaJalur1)
+            ->post(route('pro-bono.store'), ['dokumen' => $pdfValid])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $wargaJalur2 = $this->buatWarga(['status_akun' => 'nonaktif', 'status_ekonomi' => 'reguler']);
+        $this->actingAs($wargaJalur2)
+            ->post(route('masyarakat.profil.verifikasi-ekonomi'), ['dokumen' => $pdfValid])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->assertDatabaseCount('verifikasi_ekonomi', 0);
+        $this->assertEmpty(Storage::disk('local')->allFiles());
     }
 }
