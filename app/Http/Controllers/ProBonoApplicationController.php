@@ -36,11 +36,9 @@ class ProBonoApplicationController extends Controller
             return back()->withErrors(['auth' => 'Akun Anda tidak aktif. Silakan hubungi layanan bantuan Konsulaw.']);
         }
 
-        $request->validate([
-            'dokumen' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-        ]);
+        $dokumen = $this->proBonoSubmissionService->validasiDokumenRequest($request);
 
-        $hasil = $this->proBonoSubmissionService->ajukan($user, $request->file('dokumen'));
+        $hasil = $this->proBonoSubmissionService->ajukan($user, $dokumen);
         if ($hasil === ProBonoSubmissionService::STATUS_GAGAL) {
             return back()->with('error', 'Terjadi kesalahan saat menyimpan pengajuan. Silakan coba lagi.');
         }

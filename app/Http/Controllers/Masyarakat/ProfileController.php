@@ -68,15 +68,13 @@ class ProfileController extends Controller
      */
     public function ajukanVerifikasiEkonomi(Request $request): RedirectResponse
     {
-        $request->validate([
-            'dokumen' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-        ], [
+        $dokumen = $this->proBonoSubmissionService->validasiDokumenRequest($request, [
             'dokumen.required' => 'Dokumen bukti ekonomi (SKTM / KIS / KKS) wajib diunggah.',
             'dokumen.mimes' => 'Format berkas harus PDF, JPG, JPEG, atau PNG.',
             'dokumen.max' => 'Ukuran berkas maksimal 5 MB.',
         ]);
 
-        $hasil = $this->proBonoSubmissionService->ajukan($request->user(), $request->file('dokumen'));
+        $hasil = $this->proBonoSubmissionService->ajukan($request->user(), $dokumen);
         $redirect = redirect()->route('masyarakat.profil.edit', ['tab' => 'status-layanan']);
 
         if ($hasil === ProBonoSubmissionService::STATUS_GAGAL) {

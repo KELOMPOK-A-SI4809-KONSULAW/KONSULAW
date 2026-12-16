@@ -111,11 +111,11 @@ class VerifikasiEkonomiService
     }
 
     /**
-     * Memeriksa apakah berkas dokumen tersedia di disk penyimpanan privat.
+     * Memeriksa apakah berkas dokumen tersedia dan tidak kosong (0 byte) di disk penyimpanan privat.
      */
     public function dokumenDapatDibuka(VerifikasiEkonomi $verifikasi): bool
     {
-        return $this->resolveDisk($verifikasi) !== null;
+        return $this->deteksiTipeBerkas($verifikasi)['dapat_dibuka'];
     }
 
     /**
