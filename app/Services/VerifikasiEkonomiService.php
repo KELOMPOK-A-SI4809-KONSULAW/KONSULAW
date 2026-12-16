@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\VerifikasiEkonomi;
 use DomainException;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -34,13 +35,6 @@ class VerifikasiEkonomiService
         'jpg',
         'jpeg',
         'png',
-    ];
-
-    private const GENERIC_EMPTY_MIMES = [
-        '',
-        'application/octet-stream',
-        'inode/x-empty',
-        'application/x-empty',
     ];
 
     private const TRANSISI_DIIZINKAN = [
@@ -99,11 +93,69 @@ class VerifikasiEkonomiService
     }
 
     /**
-     * Memeriksa apakah berkas dokumen tersedia di disk penyimpanan privat.
+     * Memeriksa apakah berkas dokumen tersedia dan tidak kosong (0 byte) di disk privat.
      */
     public function dokumenDapatDibuka(VerifikasiEkonomi $verifikasi): bool
     {
-        return $this->resolveDisk($verifikasi) !== null;
+        return $this->deteksiTipeBerkas($verifikasi)['dapat_dibuka'];
+    }
+
+    /**
+     * Memvalidasi berkas unggahan warga (tidak kosong 0 byte dan cocok signature PDF/JPG/PNG).
+     */
+    public static function dokumenUnggahanValid(UploadedFile $file): bool
+    {
+        $realPath = $file->getRealPath();
+        if (! $realPath || ! is_file($realPath) || ! is_readable($realPath)) {
+            return false;
+        }
+
+        $size = @filesize($realPath);
+        if (! is_int($size) || $size <= 0) {
+            return false;
+        }
+
+        $handle = @fopen($realPath, 'rb');
+        if ($handle === false) {
+            return false;
+        }
+
+        $header = (string) fread($handle, 32);
+        fclose($handle);
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $detectedMime = (string) ($finfo->file($realPath) ?: '');
+        $ext = $file->getClientOriginalExtension() ?: ($file->guessExtension() ?? '');
+
+        return self::klasifikasiKontenBerkas($header, $detectedMime, $ext, $size) !== null;
+    }
+
+    /**
+     * Memastikan signature magic bytes, MIME aktual, ukuran > 0, dan ekstensi selaras.
+     */
+    public static function klasifikasiKontenBerkas(string $header, string $mime, string $ext, int $size): ?string
+    {
+        if ($size <= 0 || $header === '') {
+            return null;
+        }
+
+        $normalizedMime = strtolower(trim($mime));
+        $normalizedExt  = strtolower(trim($ext));
+
+        $trimmedPdfHeader = ltrim($header, "\xEF\xBB\xBF \t\r\n");
+        if ($normalizedExt === 'pdf' && $normalizedMime === 'application/pdf' && str_starts_with($trimmedPdfHeader, '%PDF-')) {
+            return 'application/pdf';
+        }
+
+        if (in_array($normalizedExt, ['jpg', 'jpeg'], true) && $normalizedMime === 'image/jpeg' && str_starts_with($header, "\xFF\xD8\xFF")) {
+            return 'image/jpeg';
+        }
+
+        if ($normalizedExt === 'png' && $normalizedMime === 'image/png' && str_starts_with($header, "\x89PNG\r\n\x1A\n")) {
+            return 'image/png';
+        }
+
+        return null;
     }
 
     /**
@@ -134,43 +186,56 @@ class VerifikasiEkonomiService
     public function deteksiTipeBerkas(VerifikasiEkonomi $verifikasi): array
     {
         $disk = $this->resolveDisk($verifikasi);
-        $dapatDibuka = $disk !== null;
-        $rawMime = '';
+        if ($disk === null) {
+            return [
+                'dapat_dibuka'    => false,
+                'format_didukung' => false,
+                'is_pdf'          => false,
+                'is_image'        => false,
+                'mime'            => '',
+            ];
+        }
 
-        if ($dapatDibuka) {
-            try {
+        $size = 0;
+        $rawMime = '';
+        $header = '';
+
+        try {
+            $size = (int) $disk->size($verifikasi->dokumen);
+            if ($size > 0) {
                 $rawMime = strtolower((string) ($disk->mimeType($verifikasi->dokumen) ?: ''));
-            } catch (\Throwable) {
-                $rawMime = '';
+                $stream = $disk->readStream($verifikasi->dokumen);
+                if (is_resource($stream)) {
+                    $header = (string) fread($stream, 32);
+                    fclose($stream);
+                }
             }
+        } catch (\Throwable) {
+            $size = 0;
+        }
+
+        if ($size <= 0) {
+            return [
+                'dapat_dibuka'    => false,
+                'format_didukung' => false,
+                'is_pdf'          => false,
+                'is_image'        => false,
+                'mime'            => '',
+            ];
         }
 
         $ext = strtolower(pathinfo((string) $verifikasi->dokumen, PATHINFO_EXTENSION));
-        $isGenericEmpty = in_array($rawMime, self::GENERIC_EMPTY_MIMES, true);
+        $verifiedMime = self::klasifikasiKontenBerkas($header, $rawMime, $ext, $size);
 
-        $isPdf = $dapatDibuka && (
-            $rawMime === 'application/pdf'
-            || ($ext === 'pdf' && $isGenericEmpty)
-        );
-
-        $isImage = $dapatDibuka && (
-            in_array($rawMime, ['image/jpeg', 'image/png'], true)
-            || (in_array($ext, ['jpg', 'jpeg', 'png'], true) && $isGenericEmpty)
-        );
-
-        $resolvedMime = match (true) {
-            $isPdf => 'application/pdf',
-            $isImage && ($rawMime === 'image/png' || ($isGenericEmpty && $ext === 'png')) => 'image/png',
-            $isImage => 'image/jpeg',
-            default => $rawMime,
-        };
+        $isPdf = $verifiedMime === 'application/pdf';
+        $isImage = in_array($verifiedMime, ['image/jpeg', 'image/png'], true);
 
         return [
-            'dapat_dibuka'    => $dapatDibuka,
-            'format_didukung' => $dapatDibuka && ($isPdf || $isImage),
+            'dapat_dibuka'    => true,
+            'format_didukung' => $isPdf || $isImage,
             'is_pdf'          => $isPdf,
             'is_image'        => $isImage,
-            'mime'            => $resolvedMime,
+            'mime'            => $verifiedMime ?? $rawMime,
         ];
     }
 

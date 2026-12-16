@@ -7,8 +7,11 @@ use App\Models\Konsultasi;
 use App\Models\User;
 use App\Models\VerifikasiEkonomi;
 use App\Models\Wilayah;
+use App\Services\VerifikasiEkonomiService;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -187,7 +190,17 @@ class ProfileController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'dokumen' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'dokumen' => [
+                'required',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'max:5120',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($value instanceof UploadedFile && ! VerifikasiEkonomiService::dokumenUnggahanValid($value)) {
+                        $fail('Dokumen bukti ekonomi kosong atau isi berkas tidak sesuai format PDF, JPG, JPEG, atau PNG.');
+                    }
+                },
+            ],
         ], [
             'dokumen.required' => 'Dokumen bukti ekonomi (SKTM / KIS / KKS) wajib diunggah.',
             'dokumen.mimes'    => 'Format berkas harus PDF, JPG, JPEG, atau PNG.',

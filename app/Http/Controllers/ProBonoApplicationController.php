@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\VerifikasiEkonomi;
+use App\Services\VerifikasiEkonomiService;
+use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +56,11 @@ class ProBonoApplicationController extends Controller
                 'file',
                 'mimes:pdf,jpg,jpeg,png',
                 'max:5120',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($value instanceof UploadedFile && ! VerifikasiEkonomiService::dokumenUnggahanValid($value)) {
+                        $fail('Dokumen bukti ekonomi kosong atau isi berkas tidak sesuai format PDF, JPG, JPEG, atau PNG.');
+                    }
+                },
             ],
         ]);
 
