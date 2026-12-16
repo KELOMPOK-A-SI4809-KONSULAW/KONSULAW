@@ -7,7 +7,6 @@ use App\Models\VerifikasiEkonomi;
 use DomainException;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class VerifikasiEkonomiService
 {
@@ -36,13 +35,6 @@ class VerifikasiEkonomiService
         'png',
     ];
 
-    private const GENERIC_EMPTY_MIMES = [
-        '',
-        'application/octet-stream',
-        'inode/x-empty',
-        'application/x-empty',
-    ];
-
     private const TRANSISI_DIIZINKAN = [
         self::STATUS_PENDING => [
             self::STATUS_PRO_BONO,
@@ -54,9 +46,14 @@ class VerifikasiEkonomiService
         self::STATUS_REGULER => [],
     ];
 
+    private readonly DokumenEkonomiInspector $dokumenInspector;
+
     public function __construct(
-        private readonly NotifikasiService $notifikasiService
-    ) {}
+        private readonly NotifikasiService $notifikasiService,
+        ?DokumenEkonomiInspector $dokumenInspector = null
+    ) {
+        $this->dokumenInspector = $dokumenInspector ?? new DokumenEkonomiInspector();
+    }
 
     /**
      * Menyetujui pengajuan verifikasi ekonomi menjadi Pro Bono (append-only).
@@ -65,7 +62,12 @@ class VerifikasiEkonomiService
      */
     public function setujui(int $verifikasiId, User $admin, ?string $catatanAdmin = null): VerifikasiEkonomi
     {
-        return $this->prosesTransisi($verifikasiId, $admin, self::STATUS_PRO_BONO, $catatanAdmin);
+        return $this->prosesTransisi([
+            'verifikasi_id' => $verifikasiId,
+            'admin' => $admin,
+            'status_tujuan' => self::STATUS_PRO_BONO,
+            'catatan_admin' => $catatanAdmin,
+        ]);
     }
 
     /**
@@ -75,7 +77,12 @@ class VerifikasiEkonomiService
      */
     public function tolak(int $verifikasiId, User $admin, string $catatanAdmin): VerifikasiEkonomi
     {
-        return $this->prosesTransisi($verifikasiId, $admin, self::STATUS_REGULER, $catatanAdmin);
+        return $this->prosesTransisi([
+            'verifikasi_id' => $verifikasiId,
+            'admin' => $admin,
+            'status_tujuan' => self::STATUS_REGULER,
+            'catatan_admin' => $catatanAdmin,
+        ]);
     }
 
     /**
@@ -85,7 +92,12 @@ class VerifikasiEkonomiService
      */
     public function kembalikanKePending(int $verifikasiId, User $admin, string $catatanAdmin): VerifikasiEkonomi
     {
-        return $this->prosesTransisi($verifikasiId, $admin, self::STATUS_PENDING, $catatanAdmin);
+        return $this->prosesTransisi([
+            'verifikasi_id' => $verifikasiId,
+            'admin' => $admin,
+            'status_tujuan' => self::STATUS_PENDING,
+            'catatan_admin' => $catatanAdmin,
+        ]);
     }
 
     /**
@@ -111,19 +123,7 @@ class VerifikasiEkonomiService
      */
     public function resolveDisk(VerifikasiEkonomi $verifikasi): ?Filesystem
     {
-        if (empty($verifikasi->dokumen)) {
-            return null;
-        }
-
-        if (Storage::disk('private')->exists($verifikasi->dokumen)) {
-            return Storage::disk('private');
-        }
-
-        if (Storage::disk('local')->exists($verifikasi->dokumen)) {
-            return Storage::disk('local');
-        }
-
-        return null;
+        return $this->dokumenInspector->resolveDisk($verifikasi);
     }
 
     /**
@@ -133,109 +133,40 @@ class VerifikasiEkonomiService
      */
     public function deteksiTipeBerkas(VerifikasiEkonomi $verifikasi): array
     {
-        $disk = $this->resolveDisk($verifikasi);
-        $dapatDibuka = $disk !== null;
-        $rawMime = '';
-
-        if ($dapatDibuka) {
-            try {
-                $rawMime = strtolower((string) ($disk->mimeType($verifikasi->dokumen) ?: ''));
-            } catch (\Throwable) {
-                $rawMime = '';
-            }
-        }
-
-        $ext = strtolower(pathinfo((string) $verifikasi->dokumen, PATHINFO_EXTENSION));
-        $isGenericEmpty = in_array($rawMime, self::GENERIC_EMPTY_MIMES, true);
-
-        $isPdf = $dapatDibuka && (
-            $rawMime === 'application/pdf'
-            || ($ext === 'pdf' && $isGenericEmpty)
-        );
-
-        $isImage = $dapatDibuka && (
-            in_array($rawMime, ['image/jpeg', 'image/png'], true)
-            || (in_array($ext, ['jpg', 'jpeg', 'png'], true) && $isGenericEmpty)
-        );
-
-        $resolvedMime = match (true) {
-            $isPdf => 'application/pdf',
-            $isImage && ($rawMime === 'image/png' || ($isGenericEmpty && $ext === 'png')) => 'image/png',
-            $isImage => 'image/jpeg',
-            default => $rawMime,
-        };
-
-        return [
-            'dapat_dibuka'    => $dapatDibuka,
-            'format_didukung' => $dapatDibuka && ($isPdf || $isImage),
-            'is_pdf'          => $isPdf,
-            'is_image'        => $isImage,
-            'mime'            => $resolvedMime,
-        ];
+        return $this->dokumenInspector->deteksiTipeBerkas($verifikasi);
     }
 
     /**
      * Menjalankan transisi status secara atomik dengan pola append-only dan penguncian baris user.
      *
+     * @param array{verifikasi_id: int, admin: User, status_tujuan: string, catatan_admin: ?string} $konteks
      * @throws DomainException
      */
-    private function prosesTransisi(
-        int $verifikasiId,
-        User $admin,
-        string $statusTujuan,
-        ?string $catatanAdmin
-    ): VerifikasiEkonomi {
+    private function prosesTransisi(array $konteks): VerifikasiEkonomi
+    {
+        $admin = $konteks['admin'];
+        $statusTujuan = $konteks['status_tujuan'];
+        $verifikasiId = $konteks['verifikasi_id'];
+
         if ($admin->role !== 'admin') {
             throw new DomainException('Hanya administrator yang dapat memproses verifikasi ekonomi.');
         }
 
-        $catatan = $catatanAdmin !== null ? trim($catatanAdmin) : null;
-        if ($catatan === '') {
-            $catatan = null;
-        }
-
+        $catatan = $this->normalisasiCatatan($konteks['catatan_admin']);
         $this->validasiCatatan($statusTujuan, $catatan);
 
         return DB::transaction(function () use ($verifikasiId, $admin, $statusTujuan, $catatan): VerifikasiEkonomi {
             $target = VerifikasiEkonomi::findOrFail($verifikasiId);
+            $warga = User::whereKey($target->user_id)->lockForUpdate()->firstOrFail();
 
-            // Kunci baris user terlebih dahulu agar seluruh transisi atas warga bersangkutan ter-serialisasi.
-            $warga = User::whereKey($target->user_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $terbaru = VerifikasiEkonomi::where('user_id', $warga->id)
-                ->latest('id')
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if ((int) $terbaru->id !== (int) $target->id) {
-                throw new DomainException('Pengajuan ini bukan record terbaru milik warga dan tidak dapat diproses.');
-            }
-
+            $terbaru = $this->ambilRecordTerbaruTerkunci($warga->id, $target->id);
             $this->validasiTransisi($terbaru, $statusTujuan);
+            $this->pastikanBerkasValidJikaProBono($terbaru, $statusTujuan);
 
-            if ($statusTujuan === self::STATUS_PRO_BONO) {
-                $berkasMeta = $this->deteksiTipeBerkas($terbaru);
-                if (! $berkasMeta['dapat_dibuka']) {
-                    throw new DomainException('Dokumen bukti ekonomi tidak ditemukan atau tidak dapat dibuka. Tidak dapat menetapkan status Pro Bono.');
-                }
-                if (! $berkasMeta['format_didukung']) {
-                    throw new DomainException('Format dokumen bukti ekonomi tidak didukung. Hanya PDF, JPG, JPEG, atau PNG yang diperbolehkan.');
-                }
-            }
-
-            // Append-only: buat baris keputusan baru tanpa menimpa record sebelumnya.
-            $recordBaru = VerifikasiEkonomi::create([
-                'user_id'        => $warga->id,
-                'diperiksa_oleh' => $admin->id,
-                'dokumen'        => $terbaru->dokumen,
-                'status'         => $statusTujuan,
-                'catatan_admin'  => $catatan,
-            ]);
-
-            $warga->update([
-                'status_ekonomi' => $statusTujuan,
+            $recordBaru = $this->buatRecordKeputusan($warga, $terbaru, [
+                'admin_id' => $admin->id,
+                'status' => $statusTujuan,
+                'catatan' => $catatan,
             ]);
 
             $this->kirimNotifikasiPerubahanStatus($warga, $statusTujuan, $catatan);
@@ -244,11 +175,58 @@ class VerifikasiEkonomiService
         });
     }
 
+    private function normalisasiCatatan(?string $catatanAdmin): ?string
+    {
+        $catatan = $catatanAdmin !== null ? trim($catatanAdmin) : null;
+
+        return $catatan === '' ? null : $catatan;
+    }
+
+    private function ambilRecordTerbaruTerkunci(int $wargaId, int $targetId): VerifikasiEkonomi
+    {
+        $query = VerifikasiEkonomi::where('user_id', $wargaId)->latest('id');
+        $terbaru = $query->lockForUpdate()->firstOrFail();
+
+        if ((int) $terbaru->id !== $targetId) {
+            throw new DomainException('Pengajuan ini bukan record terbaru milik warga dan tidak dapat diproses.');
+        }
+
+        return $terbaru;
+    }
+
+    private function pastikanBerkasValidJikaProBono(VerifikasiEkonomi $terbaru, string $statusTujuan): void
+    {
+        if ($statusTujuan !== self::STATUS_PRO_BONO) {
+            return;
+        }
+
+        $berkasMeta = $this->deteksiTipeBerkas($terbaru);
+        if (! $berkasMeta['dapat_dibuka']) {
+            throw new DomainException('Dokumen bukti ekonomi tidak ditemukan atau tidak dapat dibuka. Tidak dapat menetapkan status Pro Bono.');
+        }
+        if (! $berkasMeta['format_didukung']) {
+            throw new DomainException('Format dokumen bukti ekonomi tidak didukung. Hanya PDF, JPG, JPEG, atau PNG yang diperbolehkan.');
+        }
+    }
+
     /**
-     * Memvalidasi aturan wajib dan panjang maksimum catatan admin sesuai status tujuan.
-     *
-     * @throws DomainException
+     * @param array{admin_id: int, status: string, catatan: ?string} $keputusan
      */
+    private function buatRecordKeputusan(User $warga, VerifikasiEkonomi $terbaru, array $keputusan): VerifikasiEkonomi
+    {
+        $recordBaru = VerifikasiEkonomi::create([
+            'user_id' => $warga->id,
+            'diperiksa_oleh' => $keputusan['admin_id'],
+            'dokumen' => $terbaru->dokumen,
+            'status' => $keputusan['status'],
+            'catatan_admin' => $keputusan['catatan'],
+        ]);
+
+        $warga->update(['status_ekonomi' => $keputusan['status']]);
+
+        return $recordBaru;
+    }
+
     private function validasiCatatan(string $statusTujuan, ?string $catatan): void
     {
         if ($statusTujuan === self::STATUS_REGULER && $catatan === null) {
@@ -264,11 +242,6 @@ class VerifikasiEkonomiService
         }
     }
 
-    /**
-     * Memvalidasi kelayakan transisi status serta menolak aksi no-op atau jalur terlarang.
-     *
-     * @throws DomainException
-     */
     private function validasiTransisi(VerifikasiEkonomi $terbaru, string $statusTujuan): void
     {
         if (! in_array($statusTujuan, self::STATUSES, true)) {
@@ -276,14 +249,7 @@ class VerifikasiEkonomiService
         }
 
         if ($terbaru->status === $statusTujuan) {
-            $pesanNoOp = match ($statusTujuan) {
-                self::STATUS_PENDING  => 'Pengajuan ini sudah berstatus menunggu pemeriksaan.',
-                self::STATUS_PRO_BONO => 'Pengajuan ini sudah berstatus Pro Bono.',
-                self::STATUS_REGULER  => 'Pengajuan ini sudah berstatus Reguler.',
-                default               => 'Status pengajuan tidak mengalami perubahan.',
-            };
-
-            throw new DomainException($pesanNoOp);
+            throw new DomainException($this->pesanNoOp($statusTujuan));
         }
 
         $diizinkan = self::TRANSISI_DIIZINKAN[$terbaru->status] ?? [];
@@ -291,62 +257,56 @@ class VerifikasiEkonomiService
             return;
         }
 
-        if ($terbaru->status === self::STATUS_REGULER) {
-            throw new DomainException('Record Reguler bersifat baca-saja. Warga harus mengajukan ulang dengan dokumen baru.');
-        }
-
-        if ($terbaru->status === self::STATUS_PRO_BONO && $statusTujuan === self::STATUS_REGULER) {
-            throw new DomainException('Status Pro Bono tidak dapat langsung diubah ke Reguler. Kembalikan ke Pending untuk peninjauan ulang.');
-        }
-
-        throw new DomainException('Transisi status verifikasi ekonomi tidak diizinkan.');
+        throw new DomainException($this->pesanTransisiTerlarang($terbaru->status, $statusTujuan));
     }
 
-    /**
-     * Mengirim notifikasi generik sekali saat transisi status benar-benar terjadi.
-     */
+    private function pesanNoOp(string $statusTujuan): string
+    {
+        return match ($statusTujuan) {
+            self::STATUS_PENDING => 'Pengajuan ini sudah berstatus menunggu pemeriksaan.',
+            self::STATUS_PRO_BONO => 'Pengajuan ini sudah berstatus Pro Bono.',
+            self::STATUS_REGULER => 'Pengajuan ini sudah berstatus Reguler.',
+            default => 'Status pengajuan tidak mengalami perubahan.',
+        };
+    }
+
+    private function pesanTransisiTerlarang(string $statusAsal, string $statusTujuan): string
+    {
+        if ($statusAsal === self::STATUS_REGULER) {
+            return 'Record Reguler bersifat baca-saja. Warga harus mengajukan ulang dengan dokumen baru.';
+        }
+
+        if ($statusAsal === self::STATUS_PRO_BONO && $statusTujuan === self::STATUS_REGULER) {
+            return 'Status Pro Bono tidak dapat langsung diubah ke Reguler. Kembalikan ke Pending untuk peninjauan ulang.';
+        }
+
+        return 'Transisi status verifikasi ekonomi tidak diizinkan.';
+    }
+
     private function kirimNotifikasiPerubahanStatus(User $warga, string $statusTujuan, ?string $catatan): void
     {
         $tautan = route('masyarakat.profil.edit', ['tab' => 'status-layanan']);
-
-        if ($statusTujuan === self::STATUS_PRO_BONO) {
-            $isi = 'Status ekonomi Anda ditetapkan Pro Bono. Anda kini dapat mengajukan layanan Pro Bono.';
-            if ($catatan !== null) {
-                $isi .= ' Catatan: ' . $catatan;
-            }
-
-            $this->notifikasiService->kirim(
-                $warga,
-                self::TIPE_NOTIFIKASI_STATUS_EKONOMI,
+        $konfig = match ($statusTujuan) {
+            self::STATUS_PRO_BONO => [
                 'Status Pro Bono Disetujui',
-                $isi,
-                $tautan
-            );
-
-            return;
-        }
-
-        if ($statusTujuan === self::STATUS_REGULER) {
-            $this->notifikasiService->kirim(
-                $warga,
-                self::TIPE_NOTIFIKASI_STATUS_EKONOMI,
+                'Status ekonomi Anda ditetapkan Pro Bono. Anda kini dapat mengajukan layanan Pro Bono.',
+            ],
+            self::STATUS_REGULER => [
                 'Status Pro Bono Belum Disetujui',
-                'Pengajuan belum memenuhi persyaratan. Akun Anda tetap berstatus Reguler. Catatan: ' . $catatan,
-                $tautan
-            );
+                'Pengajuan belum memenuhi persyaratan. Akun Anda tetap berstatus Reguler.',
+            ],
+            default => [
+                'Status Pro Bono Menunggu',
+                'Pemeriksaan status ekonomi Anda masih menunggu tindak lanjut.',
+            ],
+        };
 
-            return;
-        }
-
-        $isi = 'Pemeriksaan status ekonomi Anda masih menunggu tindak lanjut.';
-        if ($catatan !== null) {
-            $isi .= ' Catatan: ' . $catatan;
-        }
+        $isi = $konfig[1] . ($catatan !== null ? ' Catatan: ' . $catatan : '');
 
         $this->notifikasiService->kirim(
             $warga,
             self::TIPE_NOTIFIKASI_STATUS_EKONOMI,
-            'Status Pro Bono Menunggu',
+            $konfig[0],
             $isi,
             $tautan
         );

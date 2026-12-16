@@ -2,9 +2,13 @@
 
 namespace App\Models;
 
+use App\Observers\ProfilAdvokatObserver;
+use App\Services\ProfilAdvokatService;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+#[ObservedBy(ProfilAdvokatObserver::class)]
 class ProfilAdvokat extends Model
 {
     use HasFactory;
@@ -45,63 +49,13 @@ class ProfilAdvokat extends Model
         'rating_rata',
     ];
 
-    protected static function booted(): void
-    {
-        static::saving(function (self $profil): void {
-            if ($profil->isDirty('tersedia') && ! $profil->isDirty('ketersediaan')) {
-                $profil->ketersediaan = (bool) $profil->tersedia;
-            } elseif ($profil->isDirty('ketersediaan') && ! $profil->isDirty('tersedia')) {
-                $profil->tersedia = (bool) $profil->ketersediaan;
-            } elseif ($profil->tersedia === null && $profil->ketersediaan !== null) {
-                $profil->tersedia = (bool) $profil->ketersediaan;
-            } elseif ($profil->ketersediaan === null && $profil->tersedia !== null) {
-                $profil->ketersediaan = (bool) $profil->tersedia;
-            }
-        });
-    }
-
     /**
      * Hitung persentase kelengkapan profil (0-100).
      * Bobot: 4 komponen @ 25%
      */
     public function persentaseKelengkapan(): int
     {
-        $skor = 0;
-
-        // 1. Informasi pribadi: nama, no_hp, wilayah_id
-        $user = $this->user;
-        $namaOk   = !empty($user?->nama ?? $user?->name);
-        $hpOk     = !empty($user?->no_hp);
-        $wilayahOk = !empty($user?->wilayah_id);
-        if ($namaOk && $hpOk && $wilayahOk) {
-            $skor += 25;
-        }
-
-        // 2. Data profesional: no_kta, no_bas, pengalaman (atau tahun_mulai_praktik)
-        $ktaOk  = !empty($this->no_kta);
-        $basOk  = !empty($this->no_bas);
-        $pengOk = !empty($this->pengalaman) || !empty($this->tahun_mulai_praktik);
-        if ($ktaOk && $basOk && $pengOk) {
-            $skor += 25;
-        }
-
-        // 3. Bidang & wilayah: minimal 1 bidang dan 1 wilayah
-        $hasBidang  = $this->bidangHukum()->exists();
-        $hasWilayah = $this->wilayahPraktik()->exists();
-        if ($hasBidang && $hasWilayah) {
-            $skor += 25;
-        }
-
-        // 4. Dokumen: ketiga dokumen (KTA, BAS, Ijazah) sudah diunggah
-        $jenisDokumen = $this->dokumen()->pluck('jenis')->toArray();
-        $docsOk = in_array('KTA', $jenisDokumen)
-               && in_array('BAS', $jenisDokumen)
-               && in_array('Ijazah', $jenisDokumen);
-        if ($docsOk) {
-            $skor += 25;
-        }
-
-        return $skor;
+        return app(ProfilAdvokatService::class)->hitungPersentaseKelengkapan($this);
     }
 
     /**
