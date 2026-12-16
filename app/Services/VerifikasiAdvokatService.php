@@ -14,6 +14,8 @@ class VerifikasiAdvokatService
 {
     public const JENIS_DOKUMEN_WAJIB = ['Ijazah', 'BAS', 'KTA'];
 
+    private const DISK_KANDIDAT = ['private', 'local'];
+
     public function __construct(
         private readonly NotifikasiService $notifikasiService
     ) {}
@@ -26,36 +28,16 @@ class VerifikasiAdvokatService
     public function setujui(int $profilId, User $admin): ProfilAdvokat
     {
         return DB::transaction(function () use ($profilId, $admin) {
-            $profil = ProfilAdvokat::with(['user', 'dokumen'])
-                ->lockForUpdate()
-                ->findOrFail($profilId);
+            $profil = $this->kunciPengajuanPending($profilId);
+            $this->pastikanSemuaDokumenValid($profil);
 
-            if ($profil->status_verifikasi !== ProfilAdvokat::STATUS_PENDING) {
-                throw new DomainException('Pengajuan ini sudah diproses.');
-            }
-
-            $dokumenMap = $profil->dokumen->keyBy('jenis');
-            foreach (self::JENIS_DOKUMEN_WAJIB as $jenis) {
-                $dok = $dokumenMap->get($jenis);
-                if (! $dok || ! $this->dokumenDapatDibuka($dok)) {
-                    throw new DomainException("Berkas {$jenis} tidak lengkap atau tidak dapat dibuka. Gunakan Tolak dengan catatan perbaikan.");
-                }
-            }
-
-            $profil->update([
+            $this->catatKeputusan($profil, $admin, [
                 'status_verifikasi'  => ProfilAdvokat::STATUS_TERVERIFIKASI,
                 'catatan_verifikasi' => null,
-                'diverifikasi_oleh'  => $admin->id,
-                'diverifikasi_pada'  => now(),
                 'ketersediaan'       => true,
             ]);
 
-            DokumenAdvokat::where('profil_advokat_id', $profil->id)
-                ->update([
-                    'status'        => 'valid',
-                    'catatan_admin' => 'Dokumen sah dan diverifikasi oleh Administrator pada ' . now()->translatedFormat('d F Y H:i'),
-                ]);
-
+            $this->tandaiSemuaDokumen($profil, 'valid', 'Dokumen sah dan diverifikasi oleh Administrator pada ' . now()->translatedFormat('d F Y H:i'));
             $this->notifikasiService->kirimVerifikasiAdvokatDisetujui($profil->user);
 
             return $profil->fresh(['user', 'dokumen', 'diverifikasiOleh']);
@@ -65,51 +47,22 @@ class VerifikasiAdvokatService
     /**
      * Tolak pengajuan verifikasi advokat beserta alasan dan penandaan dokumen bermasalah (D3).
      *
-     * @param  array<int, string>  $dokumenBermasalah
+     * @param  array{alasan: string, dokumen_bermasalah?: array<int, string>}  $detailPenolakan
      * @throws DomainException
      */
-    public function tolak(int $profilId, User $admin, string $alasan, array $dokumenBermasalah = []): ProfilAdvokat
+    public function tolak(int $profilId, User $admin, array $detailPenolakan): ProfilAdvokat
     {
+        $alasan = $detailPenolakan['alasan'];
+        $dokumenBermasalah = $detailPenolakan['dokumen_bermasalah'] ?? [];
+
         return DB::transaction(function () use ($profilId, $admin, $alasan, $dokumenBermasalah) {
-            $profil = ProfilAdvokat::with(['user', 'dokumen'])
-                ->lockForUpdate()
-                ->findOrFail($profilId);
+            $profil = $this->kunciPengajuanPending($profilId);
 
-            if ($profil->status_verifikasi !== ProfilAdvokat::STATUS_PENDING) {
-                throw new DomainException('Pengajuan ini sudah diproses.');
-            }
-
-            $profil->update([
+            $this->catatKeputusan($profil, $admin, [
                 'status_verifikasi'  => ProfilAdvokat::STATUS_DITOLAK,
                 'catatan_verifikasi' => $alasan,
-                'diverifikasi_oleh'  => $admin->id,
-                'diverifikasi_pada'  => now(),
             ]);
-
-            $bermasalah = array_values(array_intersect(self::JENIS_DOKUMEN_WAJIB, $dokumenBermasalah));
-
-            if (empty($bermasalah)) {
-                DokumenAdvokat::where('profil_advokat_id', $profil->id)
-                    ->update([
-                        'status'        => 'tidak_valid',
-                        'catatan_admin' => $alasan,
-                    ]);
-            } else {
-                DokumenAdvokat::where('profil_advokat_id', $profil->id)
-                    ->whereIn('jenis', $bermasalah)
-                    ->update([
-                        'status'        => 'tidak_valid',
-                        'catatan_admin' => $alasan,
-                    ]);
-
-                DokumenAdvokat::where('profil_advokat_id', $profil->id)
-                    ->whereNotIn('jenis', $bermasalah)
-                    ->update([
-                        'status'        => 'valid',
-                        'catatan_admin' => null,
-                    ]);
-            }
-
+            $this->perbaruiDokumenPenolakan($profil, $alasan, $dokumenBermasalah);
             $this->notifikasiService->kirimVerifikasiAdvokatDitolak($profil->user, $alasan);
 
             return $profil->fresh(['user', 'dokumen', 'diverifikasiOleh']);
@@ -133,14 +86,101 @@ class VerifikasiAdvokatService
             return null;
         }
 
-        if (Storage::disk('private')->exists($dokumen->file)) {
-            return Storage::disk('private');
-        }
-
-        if (Storage::disk('local')->exists($dokumen->file)) {
-            return Storage::disk('local');
+        foreach (self::DISK_KANDIDAT as $namaDisk) {
+            $disk = Storage::disk($namaDisk);
+            if ($disk->exists($dokumen->file)) {
+                return $disk;
+            }
         }
 
         return null;
+    }
+
+    /**
+     * Kunci baris profil dengan lockForUpdate dan pastikan statusnya masih pending.
+     *
+     * @throws DomainException
+     */
+    private function kunciPengajuanPending(int $profilId): ProfilAdvokat
+    {
+        $profil = ProfilAdvokat::with(['user', 'dokumen'])
+            ->lockForUpdate()
+            ->findOrFail($profilId);
+
+        if ($profil->status_verifikasi !== ProfilAdvokat::STATUS_PENDING) {
+            throw new DomainException('Pengajuan ini sudah diproses.');
+        }
+
+        return $profil;
+    }
+
+    /**
+     * Pastikan ketiga berkas legalitas tersedia dan dapat dibuka dari disk.
+     *
+     * @throws DomainException
+     */
+    private function pastikanSemuaDokumenValid(ProfilAdvokat $profil): void
+    {
+        $dokumenMap = $profil->dokumen->keyBy('jenis');
+
+        foreach (self::JENIS_DOKUMEN_WAJIB as $jenis) {
+            $dok = $dokumenMap->get($jenis);
+            if (! $dok || ! $this->dokumenDapatDibuka($dok)) {
+                throw new DomainException("Berkas {$jenis} tidak lengkap atau tidak dapat dibuka. Gunakan Tolak dengan catatan perbaikan.");
+            }
+        }
+    }
+
+    /**
+     * Simpan status keputusan admin beserta metadata audit verifikasi.
+     *
+     * @param  array<string, mixed>  $atribut
+     */
+    private function catatKeputusan(ProfilAdvokat $profil, User $admin, array $atribut): void
+    {
+        $profil->update(array_merge($atribut, [
+            'diverifikasi_oleh' => $admin->id,
+            'diverifikasi_pada' => now(),
+        ]));
+    }
+
+    /**
+     * Perbarui status seluruh dokumen milik profil advokat.
+     */
+    private function tandaiSemuaDokumen(ProfilAdvokat $profil, string $status, ?string $catatanAdmin): void
+    {
+        DokumenAdvokat::where('profil_advokat_id', $profil->id)->update([
+            'status'        => $status,
+            'catatan_admin' => $catatanAdmin,
+        ]);
+    }
+
+    /**
+     * Tandai dokumen bermasalah saat penolakan; jika tidak ada yang dicentang, semua ditandai tidak valid.
+     *
+     * @param  array<int, string>  $dokumenBermasalah
+     */
+    private function perbaruiDokumenPenolakan(ProfilAdvokat $profil, string $alasan, array $dokumenBermasalah): void
+    {
+        $bermasalah = array_values(array_intersect(self::JENIS_DOKUMEN_WAJIB, $dokumenBermasalah));
+
+        if (empty($bermasalah)) {
+            $this->tandaiSemuaDokumen($profil, 'tidak_valid', $alasan);
+            return;
+        }
+
+        DokumenAdvokat::where('profil_advokat_id', $profil->id)
+            ->whereIn('jenis', $bermasalah)
+            ->update([
+                'status'        => 'tidak_valid',
+                'catatan_admin' => $alasan,
+            ]);
+
+        DokumenAdvokat::where('profil_advokat_id', $profil->id)
+            ->whereNotIn('jenis', $bermasalah)
+            ->update([
+                'status'        => 'valid',
+                'catatan_admin' => null,
+            ]);
     }
 }
