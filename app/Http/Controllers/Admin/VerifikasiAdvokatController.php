@@ -140,12 +140,10 @@ class VerifikasiAdvokatController extends Controller
         ]);
 
         try {
-            $profil = $this->verifikasiService->tolak(
-                $id,
-                $request->user(),
-                $validated['alasan_penolakan'],
-                $validated['dokumen_bermasalah'] ?? []
-            );
+            $profil = $this->verifikasiService->tolak($id, $request->user(), [
+                'alasan'             => $validated['alasan_penolakan'],
+                'dokumen_bermasalah' => $validated['dokumen_bermasalah'] ?? [],
+            ]);
         } catch (DomainException $e) {
             return redirect()->route('admin.verifikasi.show', $id)
                 ->with('error', $e->getMessage());
