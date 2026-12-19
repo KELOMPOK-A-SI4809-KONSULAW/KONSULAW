@@ -17,12 +17,29 @@ class PembayaranService
 {
     public function buatSnapToken(Konsultasi $konsultasi, User $warga): Pembayaran
     {
-        if ($konsultasi->jenis_layanan !== 'reguler' || $konsultasi->status !== 'menunggu_pembayaran' || (int) $konsultasi->tarif <= 0) {
-            throw new DomainException('Konsultasi ini tidak memenuhi syarat pembayaran.');
-        }
+        $this->pastikanKonsultasiBisaDibayar($konsultasi);
         $this->configure();
 
-        $pembayaran = DB::transaction(function () use ($konsultasi): Pembayaran {
+        $pembayaran = $this->ambilAtauBuatPembayaranPending($konsultasi);
+        $this->buatSnapTokenJikaBelumAda($pembayaran, $konsultasi, $warga);
+
+        return $pembayaran->fresh();
+    }
+
+    private function pastikanKonsultasiBisaDibayar(Konsultasi $konsultasi): void
+    {
+        if ($konsultasi->jenis_layanan === 'reguler'
+            && $konsultasi->status === 'menunggu_pembayaran'
+            && (int) $konsultasi->tarif > 0) {
+            return;
+        }
+
+        throw new DomainException('Konsultasi ini tidak memenuhi syarat pembayaran.');
+    }
+
+    private function ambilAtauBuatPembayaranPending(Konsultasi $konsultasi): Pembayaran
+    {
+        return DB::transaction(function () use ($konsultasi): Pembayaran {
             $locked = Konsultasi::whereKey($konsultasi->id)->lockForUpdate()->firstOrFail();
             if ($locked->status !== 'menunggu_pembayaran' || $locked->jenis_layanan !== 'reguler') {
                 throw new DomainException('Konsultasi ini tidak lagi menunggu pembayaran.');
@@ -41,115 +58,281 @@ class PembayaranService
             }
             return $payment;
         });
+    }
 
-        if (! $pembayaran->snap_token) {
-            $amount = (int) $pembayaran->gross_amount;
-            $token = Snap::getSnapToken([
-                'transaction_details' => ['order_id' => $pembayaran->order_id, 'gross_amount' => $amount],
-                'customer_details' => [
-                    'first_name' => $warga->nama ?? $warga->name,
-                    'email' => $warga->email,
-                    'phone' => $warga->no_hp,
-                ],
-                'item_details' => [[
-                    'id' => 'KONSUL-'.$konsultasi->id,
-                    'price' => $amount,
-                    'quantity' => 1,
-                    'name' => 'Konsultasi: '.mb_substr($konsultasi->judul, 0, 45),
-                ]],
-                'expiry' => ['unit' => 'hours', 'duration' => 24],
-            ]);
-            $pembayaran->update(['snap_token' => $token]);
+    private function buatSnapTokenJikaBelumAda(
+        Pembayaran $pembayaran,
+        Konsultasi $konsultasi,
+        User $warga
+    ): void {
+        if ($pembayaran->snap_token) {
+            return;
         }
 
-        return $pembayaran->fresh();
+        $pembayaran->update([
+            'snap_token' => Snap::getSnapToken($this->payloadSnap($pembayaran, $konsultasi, $warga)),
+        ]);
+    }
+
+    private function payloadSnap(Pembayaran $pembayaran, Konsultasi $konsultasi, User $warga): array
+    {
+        $amount = (int) $pembayaran->gross_amount;
+
+        return [
+            'transaction_details' => [
+                'order_id' => $pembayaran->order_id,
+                'gross_amount' => $amount,
+            ],
+            'customer_details' => [
+                'first_name' => $warga->nama ?? $warga->name,
+                'email' => $warga->email,
+                'phone' => $warga->no_hp,
+            ],
+            'item_details' => [[
+                'id' => 'KONSUL-'.$konsultasi->id,
+                'price' => $amount,
+                'quantity' => 1,
+                'name' => 'Konsultasi: '.mb_substr($konsultasi->judul, 0, 45),
+            ]],
+            'expiry' => ['unit' => 'hours', 'duration' => 24],
+        ];
     }
 
     public function prosesNotifikasi(array $payload): string
     {
-        $orderId = (string) ($payload['order_id'] ?? '');
-        $statusCode = (string) ($payload['status_code'] ?? '');
-        $grossAmount = (string) ($payload['gross_amount'] ?? '');
-        $signature = (string) ($payload['signature_key'] ?? '');
-        $serverKey = (string) config('midtrans.server_key');
-        if ($orderId === '' || $statusCode === '' || $grossAmount === '' || $signature === '' || $serverKey === '') {
-            return 'invalid';
-        }
-        $expected = hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
-        if (! hash_equals($expected, $signature)) {
+        $signatureData = $this->ambilDataSignature($payload);
+        if ($signatureData === null || ! $this->signatureValid($signatureData)) {
             return 'invalid';
         }
 
-        $payment = Pembayaran::where('order_id', $orderId)->first();
-        if (! $payment) return 'not_found';
-        if ((float) $grossAmount !== (float) $payment->gross_amount) return 'amount_mismatch';
-
-        $this->configure();
-        try {
-            $verified = $this->verifyWithMidtrans($orderId);
-        } catch (\Throwable $e) {
-            Log::warning('Midtrans Status API belum dapat memverifikasi transaksi.', ['order_id' => $orderId, 'exception' => $e->getMessage()]);
-            return 'unavailable';
+        $payment = Pembayaran::where('order_id', $signatureData['order_id'])->first();
+        if (! $payment) {
+            return 'not_found';
         }
-        if ((string) ($verified->order_id ?? '') !== $orderId || (float) ($verified->gross_amount ?? 0) !== (float) $payment->gross_amount) {
+        if ((float) $signatureData['gross_amount'] !== (float) $payment->gross_amount) {
             return 'amount_mismatch';
         }
 
+        $verified = $this->verifikasiTransaksi($signatureData['order_id']);
+        if ($verified === null) {
+            return 'unavailable';
+        }
+        if (! $this->statusTerverifikasiCocok($verified, $signatureData['order_id'], $payment)) {
+            return 'amount_mismatch';
+        }
+
+        return $this->simpanHasilNotifikasi($payment, $payload, $verified);
+    }
+
+    /** @return array{order_id: string, status_code: string, gross_amount: string, signature: string, server_key: string}|null */
+    private function ambilDataSignature(array $payload): ?array
+    {
+        $data = [
+            'order_id' => (string) ($payload['order_id'] ?? ''),
+            'status_code' => (string) ($payload['status_code'] ?? ''),
+            'gross_amount' => (string) ($payload['gross_amount'] ?? ''),
+            'signature' => (string) ($payload['signature_key'] ?? ''),
+            'server_key' => (string) config('midtrans.server_key'),
+        ];
+
+        foreach ($data as $value) {
+            if ($value === '') {
+                return null;
+            }
+        }
+
+        return $data;
+    }
+
+    private function signatureValid(array $signatureData): bool
+    {
+        $expected = hash(
+            'sha512',
+            $signatureData['order_id'].$signatureData['status_code'].$signatureData['gross_amount'].$signatureData['server_key']
+        );
+
+        return hash_equals($expected, $signatureData['signature']);
+    }
+
+    private function verifikasiTransaksi(string $orderId): ?object
+    {
+        $this->configure();
+
+        try {
+            return $this->verifyWithMidtrans($orderId);
+        } catch (\Throwable $e) {
+            Log::warning('Midtrans Status API belum dapat memverifikasi transaksi.', [
+                'order_id' => $orderId,
+                'exception' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    private function statusTerverifikasiCocok(object $verified, string $orderId, Pembayaran $payment): bool
+    {
+        return (string) ($verified->order_id ?? '') === $orderId
+            && (float) ($verified->gross_amount ?? 0) === (float) $payment->gross_amount;
+    }
+
+    private function simpanHasilNotifikasi(Pembayaran $payment, array $payload, object $verified): string
+    {
         return DB::transaction(function () use ($payment, $payload, $verified): string {
             $lockedPayment = Pembayaran::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $consultation = Konsultasi::whereKey($lockedPayment->konsultasi_id)->lockForUpdate()->firstOrFail();
-            if ($lockedPayment->status === 'lunas') return 'processed';
-            if (($lockedPayment->raw_notification['manual_review'] ?? false) === true) return 'duplicate_paid';
+
+            if ($lockedPayment->status === 'lunas') {
+                return 'processed';
+            }
+            if (($lockedPayment->raw_notification['manual_review'] ?? false) === true) {
+                return 'duplicate_paid';
+            }
 
             $state = (string) ($verified->transaction_status ?? '');
-            $fraud = (string) ($verified->fraud_status ?? '');
-            $mapped = match (true) {
-                $state === 'settlement' || ($state === 'capture' && $fraud === 'accept') => 'lunas',
-                $state === 'capture' && $fraud === 'challenge' => 'pending',
-                in_array($state, ['deny', 'failure'], true) => 'gagal',
-                $state === 'cancel' => 'dibatalkan',
-                $state === 'expire' => 'kedaluwarsa',
-                default => 'pending',
-            };
+            $status = $this->mapStatusPembayaran($state, (string) ($verified->fraud_status ?? ''));
 
-            if ($mapped === 'lunas') {
-                $otherPaid = Pembayaran::where('konsultasi_id', $consultation->id)->where('id', '!=', $lockedPayment->id)->where('status', 'lunas')->exists();
-                if ($otherPaid) {
-                    $lockedPayment->update([
-                        'payment_type' => $verified->payment_type ?? null,
-                        'fraud_status' => $verified->fraud_status ?? null,
-                        'transaction_id' => $verified->transaction_id ?? null,
-                        'raw_notification' => $payload + ['verified_status' => $state, 'manual_review' => true],
-                        'payload_notifikasi' => json_encode($payload + ['verified_status' => $state, 'manual_review' => true]),
-                    ]);
-                    foreach (User::where('role', 'admin')->where('status_akun', 'aktif')->get() as $admin) {
-                        app(NotifikasiService::class)->kirim($admin, 'pembayaran_anomali', 'Perlu Pemeriksaan Pembayaran', "Ada lebih dari satu pembayaran sukses untuk konsultasi #{$consultation->id}. Perlu penanganan manual.", route('admin.home'));
-                    }
-                    return 'duplicate_paid';
-                }
+            if ($status === 'lunas' && $this->sudahAdaPembayaranLunas($consultation, $lockedPayment)) {
+                $this->tandaiUntukPemeriksaanManual($lockedPayment, $payload, $verified, $state);
+                $this->beriTahuAdminPembayaranGanda($consultation);
+
+                return 'duplicate_paid';
             }
-            $lockedPayment->update([
-                'status' => $mapped,
-                'payment_type' => $verified->payment_type ?? null,
-                'fraud_status' => $verified->fraud_status ?? null,
-                'transaction_id' => $verified->transaction_id ?? null,
-                'paid_at' => $mapped === 'lunas' ? now() : $lockedPayment->paid_at,
-                'dibayar_pada' => $mapped === 'lunas' ? now() : $lockedPayment->dibayar_pada,
-                'expired_at' => $mapped === 'kedaluwarsa' ? now() : $lockedPayment->expired_at,
-                'raw_notification' => $payload + ['verified_status' => $state],
-                'payload_notifikasi' => json_encode($payload + ['verified_status' => $state]),
-            ]);
-            if ($mapped === 'lunas' && $consultation->status === 'menunggu_pembayaran') {
-                $consultation->update(['status' => 'diajukan']);
-                app(NotifikasiService::class)->kirim($consultation->advokat, 'konsultasi_masuk', 'Permintaan Konsultasi Baru', 'Pembayaran konsultasi reguler telah lunas dan permintaan menunggu tanggapan Anda.', route('advokat.dashboard'));
-                app(NotifikasiService::class)->kirim($consultation->masyarakat, 'pembayaran_berhasil', 'Pembayaran Berhasil', 'Pembayaran konsultasi Anda telah dikonfirmasi dan permintaan telah diteruskan ke advokat.', route('konsultasi.show', $consultation->id));
-            } elseif ($mapped === 'lunas' && $consultation->status === 'dibatalkan') {
-                foreach (User::where('role', 'admin')->where('status_akun', 'aktif')->get() as $admin) {
-                    app(NotifikasiService::class)->kirim($admin, 'pembayaran_anomali', 'Perlu Pemeriksaan Pembayaran', "Pembayaran konsultasi #{$consultation->id} berhasil setelah konsultasi dibatalkan. Perlu penanganan manual.", route('admin.home'));
-                }
-            }
+
+            $this->perbaruiStatusPembayaran($lockedPayment, $payload, $verified, $state, $status);
+            $this->prosesDampakStatusPembayaran($consultation, $status);
+
             return 'processed';
         });
+    }
+
+    private function mapStatusPembayaran(string $state, string $fraud): string
+    {
+        return match (true) {
+            $state === 'settlement' || ($state === 'capture' && $fraud === 'accept') => 'lunas',
+            $state === 'capture' && $fraud === 'challenge' => 'pending',
+            in_array($state, ['deny', 'failure'], true) => 'gagal',
+            $state === 'cancel' => 'dibatalkan',
+            $state === 'expire' => 'kedaluwarsa',
+            default => 'pending',
+        };
+    }
+
+    private function sudahAdaPembayaranLunas(Konsultasi $consultation, Pembayaran $payment): bool
+    {
+        return Pembayaran::where('konsultasi_id', $consultation->id)
+            ->where('id', '!=', $payment->id)
+            ->where('status', 'lunas')
+            ->exists();
+    }
+
+    private function tandaiUntukPemeriksaanManual(
+        Pembayaran $payment,
+        array $payload,
+        object $verified,
+        string $state
+    ): void {
+        $notification = $payload + [
+            'verified_status' => $state,
+            'manual_review' => true,
+        ];
+
+        $payment->update([
+            'payment_type' => $verified->payment_type ?? null,
+            'fraud_status' => $verified->fraud_status ?? null,
+            'transaction_id' => $verified->transaction_id ?? null,
+            'raw_notification' => $notification,
+            'payload_notifikasi' => json_encode($notification),
+        ]);
+    }
+
+    private function perbaruiStatusPembayaran(
+        Pembayaran $payment,
+        array $payload,
+        object $verified,
+        string $state,
+        string $status
+    ): void {
+        $notification = $payload + ['verified_status' => $state];
+        $now = now();
+
+        $payment->update([
+            'status' => $status,
+            'payment_type' => $verified->payment_type ?? null,
+            'fraud_status' => $verified->fraud_status ?? null,
+            'transaction_id' => $verified->transaction_id ?? null,
+            'paid_at' => $status === 'lunas' ? $now : $payment->paid_at,
+            'dibayar_pada' => $status === 'lunas' ? $now : $payment->dibayar_pada,
+            'expired_at' => $status === 'kedaluwarsa' ? $now : $payment->expired_at,
+            'raw_notification' => $notification,
+            'payload_notifikasi' => json_encode($notification),
+        ]);
+    }
+
+    private function prosesDampakStatusPembayaran(Konsultasi $consultation, string $status): void
+    {
+        if ($status !== 'lunas') {
+            return;
+        }
+
+        if ($consultation->status === 'menunggu_pembayaran') {
+            $consultation->update(['status' => 'diajukan']);
+            $this->beriTahuPihakKonsultasiLunas($consultation);
+
+            return;
+        }
+
+        if ($consultation->status === 'dibatalkan') {
+            $this->beriTahuAdminPembayaranSetelahPembatalan($consultation);
+        }
+    }
+
+    private function beriTahuPihakKonsultasiLunas(Konsultasi $consultation): void
+    {
+        $notifikasi = app(NotifikasiService::class);
+        $notifikasi->kirim(
+            $consultation->advokat,
+            'konsultasi_masuk',
+            'Permintaan Konsultasi Baru',
+            'Pembayaran konsultasi reguler telah lunas dan permintaan menunggu tanggapan Anda.',
+            route('advokat.dashboard')
+        );
+        $notifikasi->kirim(
+            $consultation->masyarakat,
+            'pembayaran_berhasil',
+            'Pembayaran Berhasil',
+            'Pembayaran konsultasi Anda telah dikonfirmasi dan permintaan telah diteruskan ke advokat.',
+            route('konsultasi.show', $consultation->id)
+        );
+    }
+
+    private function beriTahuAdminPembayaranGanda(Konsultasi $consultation): void
+    {
+        $this->beriTahuAdminAnomali(
+            "Ada lebih dari satu pembayaran sukses untuk konsultasi #{$consultation->id}. Perlu penanganan manual."
+        );
+    }
+
+    private function beriTahuAdminPembayaranSetelahPembatalan(Konsultasi $consultation): void
+    {
+        $this->beriTahuAdminAnomali(
+            "Pembayaran konsultasi #{$consultation->id} berhasil setelah konsultasi dibatalkan. Perlu penanganan manual."
+        );
+    }
+
+    private function beriTahuAdminAnomali(string $message): void
+    {
+        $notifikasi = app(NotifikasiService::class);
+
+        foreach (User::where('role', 'admin')->where('status_akun', 'aktif')->get() as $admin) {
+            $notifikasi->kirim(
+                $admin,
+                'pembayaran_anomali',
+                'Perlu Pemeriksaan Pembayaran',
+                $message,
+                route('admin.home')
+            );
+        }
     }
 
     public function verifyWithMidtrans(string $orderId): object
