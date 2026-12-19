@@ -25,8 +25,17 @@ class AdvokatDirectoryService
 
     private const STATUS_ULASAN_DISETUJUI = 'disetujui';
 
+    private const KATA_KUNCI_POPULER = [
+        'Sengketa tanah',
+        'Waris',
+        'PHK',
+        'Perdata',
+        'Pidana',
+        'UMKM',
+    ];
+
     /**
-     * Menyiapkan seluruh data untuk halaman Beranda (LAW-13).
+     * Menyiapkan seluruh data untuk halaman Beranda (LAW-13 & LAW-30).
      *
      * @return array<string, mixed>
      */
@@ -34,14 +43,20 @@ class AdvokatDirectoryService
     {
         if (! Schema::hasTable('profil_advokat')) {
             return [
-                'advokatList'     => collect(),
-                'bidangHukumList' => collect(),
-                'wilayahList'     => collect(),
+                'advokatList'      => collect(),
+                'bidangHukumList'  => collect(),
+                'wilayahList'      => collect(),
+                'kataKunciPopuler' => self::KATA_KUNCI_POPULER,
             ];
         }
 
         $query = $this->queryDasarPublik();
         $query->with(['user.wilayah', 'bidangHukum', 'wilayahPraktik', 'ulasan']);
+
+        $kataKunci = trim((string) $request->input('q', ''));
+        if ($kataKunci !== '') {
+            $this->terapkanFilterKataKunci($query, $kataKunci);
+        }
 
         $this->terapkanFilterUmum($query, $request);
         $this->terapkanPengurutan($query, $request->input('urutkan'), false);
@@ -49,9 +64,10 @@ class AdvokatDirectoryService
         $opsi = $this->ambilOpsiFilter(false);
 
         return [
-            'advokatList'     => $query->get(),
-            'bidangHukumList' => $opsi['bidangHukumList'],
-            'wilayahList'     => $opsi['wilayahList'],
+            'advokatList'      => $query->get(),
+            'bidangHukumList'  => $opsi['bidangHukumList'],
+            'wilayahList'      => $opsi['wilayahList'],
+            'kataKunciPopuler' => self::KATA_KUNCI_POPULER,
         ];
     }
 

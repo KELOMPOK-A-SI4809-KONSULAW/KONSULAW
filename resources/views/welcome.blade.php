@@ -41,8 +41,56 @@
                 </div>
             </div>
 
-            {{-- Form Filter Kasus & Kebutuhan --}}
+            {{-- Form Filter Kasus & Kebutuhan (LAW-13 & LAW-30) --}}
             <form action="{{ route('home') }}" method="GET" class="mt-6 space-y-4">
+                @if (request()->filled('bidang') && request('bidang') !== 'semua')
+                    <input type="hidden" name="bidang" value="{{ request('bidang') }}">
+                @endif
+
+                {{-- Kolom Pencarian Kata Kunci (q) --}}
+                <div class="flex flex-col gap-2.5 sm:flex-row">
+                    <div class="relative flex-1">
+                        <label for="beranda-input-q" class="sr-only">Cari advokat atau kata kunci masalah hukum</label>
+                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-ink-soft">
+                            <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                            </svg>
+                        </span>
+                        <input
+                            id="beranda-input-q"
+                            type="search"
+                            name="q"
+                            value="{{ request('q') }}"
+                            placeholder="Contoh: sengketa batas sawah, waris, PHK, atau nama advokat..."
+                            class="w-full min-h-[48px] rounded-[14px] border border-line bg-paper pl-11 pr-4 text-sm text-ink placeholder:text-ink-soft/75 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent-soft"
+                        >
+                    </div>
+                    <button
+                        type="submit"
+                        class="min-h-[48px] rounded-full bg-accent px-6 text-sm font-bold text-white shadow-btn transition hover:bg-accent-dark active:scale-95 cursor-pointer shrink-0"
+                    >
+                        Cari
+                    </button>
+                </div>
+
+                {{-- Chip Kata Kunci Populer --}}
+                @php
+                    $daftarKataKunci = $kataKunciPopuler ?? ['Sengketa tanah', 'Waris', 'PHK', 'Perdata', 'Pidana', 'UMKM'];
+                    $qAktif = trim((string) request('q', ''));
+                @endphp
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold text-ink-soft">Kata kunci populer:</span>
+                    @foreach ($daftarKataKunci as $kata)
+                        @php $chipAktif = mb_strtolower($qAktif) === mb_strtolower($kata); @endphp
+                        <a
+                            href="{{ route('home', array_merge(request()->query(), ['q' => $chipAktif ? null : $kata])) }}"
+                            class="inline-flex min-h-[34px] items-center rounded-full px-3 py-1 text-xs font-semibold transition {{ $chipAktif ? 'bg-accent text-white shadow-btn' : 'border border-line bg-paper/90 text-ink hover:border-accent hover:text-accent' }}"
+                        >
+                            {{ $kata }}
+                        </a>
+                    @endforeach
+                </div>
+
                 {{-- Chip Filter Kasus (Scroll Horizontal) --}}
                 @php
                     $bidangAktif = request('bidang', 'semua');
@@ -141,7 +189,7 @@
                         </span>
                     </div>
 
-                    @if (request()->hasAny(['bidang', 'wilayah', 'pro_bono', 'urutkan']))
+                    @if (request()->hasAny(['q', 'bidang', 'wilayah', 'pro_bono', 'urutkan']))
                         <a
                             href="{{ route('home') }}"
                             class="inline-flex min-h-[44px] items-center rounded-full border border-line bg-ivory px-4 py-2 text-xs font-semibold text-ink-soft hover:text-accent transition"
@@ -179,6 +227,37 @@
                     </div>
                 </div>
             @endif
+
+            {{-- Banner Informasi Verifikasi Pro Bono (LAW-30 / Mockup 4.5.1) --}}
+            <div class="mt-10 rounded-[20px] border border-line bg-paper p-6 sm:p-8 shadow-card">
+                <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+                    <div class="max-w-2xl">
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3.5 py-1 text-xs font-bold text-accent-dark">
+                            <svg class="h-3.5 w-3.5 text-accent shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
+                            </svg>
+                            <span>Layanan Bantuan Hukum Gratis (Pro Bono)</span>
+                        </span>
+                        <h2 class="mt-3 font-display text-xl sm:text-2xl font-bold text-ink">
+                            Membutuhkan konsultasi hukum tanpa biaya?
+                        </h2>
+                        <p class="mt-1.5 text-xs sm:text-sm text-ink-soft leading-relaxed">
+                            Masyarakat kurang mampu dapat mengajukan verifikasi status ekonomi dengan mengunggah dokumen pendukung untuk mengakses kuota konsultasi <em>pro bono</em> bulanan dari advokat terverifikasi.
+                        </p>
+                    </div>
+                    <div class="shrink-0">
+                        <a
+                            href="{{ route('pro-bono.create') }}"
+                            class="inline-flex w-full md:w-auto min-h-[48px] items-center justify-center gap-2 rounded-full border border-accent bg-accent-soft/50 px-6 py-3 text-xs sm:text-sm font-bold text-accent-dark transition hover:bg-accent hover:text-white"
+                        >
+                            <span>Ajukan Verifikasi Pro Bono</span>
+                            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 
