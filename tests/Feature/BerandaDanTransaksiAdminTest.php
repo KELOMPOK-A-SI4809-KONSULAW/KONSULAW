@@ -105,6 +105,12 @@ class BerandaDanTransaksiAdminTest extends TestCase
             ->assertSee('Sengketa tanah')
             ->assertSee('Waris')
             ->assertSee('PHK')
+            ->assertSee('Direktori Advokat')
+            ->assertSee('Kamus &amp; Peraturan', false)
+            ->assertSee('Konsultasi Awal')
+            ->assertSee(route('advokat.index'), false)
+            ->assertSee(route('kamus.index'), false)
+            ->assertSee(route('konsultasi.create'), false)
             ->assertSee(route('pro-bono.create'), false)
             ->assertSee('Advokat Hendra SH')
             ->assertSee('Advokat Dewi SH');

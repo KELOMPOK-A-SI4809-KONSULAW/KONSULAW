@@ -202,9 +202,69 @@
         </div>
     </section>
 
-    {{-- 2. DAFTAR CARD ADVOKAT SESUAI baselineui.md --}}
+    {{-- 2. TIGA PINTU MASUK UTAMA (MOCKUP 4.5.1) & DAFTAR CARD ADVOKAT --}}
     <section class="py-10 sm:py-14">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            {{-- Tiga Pintu Masuk Utama sesuai Mockup 4.5.1 --}}
+            <div class="mb-10 grid grid-cols-1 md:grid-cols-3 gap-4" aria-label="Pintu Masuk Utama Layanan">
+                <a
+                    href="{{ route('advokat.index') }}"
+                    class="group flex items-start gap-4 rounded-[20px] border border-line bg-paper p-5 shadow-card transition hover:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent-soft"
+                >
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent transition group-hover:bg-accent group-hover:text-white">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="font-display text-base font-bold text-ink group-hover:text-accent transition">
+                            Direktori Advokat
+                        </h2>
+                        <p class="mt-1 text-xs text-ink-soft leading-relaxed">
+                            Telusuri advokat terverifikasi berdasarkan bidang hukum, wilayah praktik, rating, dan tarif.
+                        </p>
+                    </div>
+                </a>
+
+                <a
+                    href="{{ route('kamus.index') }}"
+                    class="group flex items-start gap-4 rounded-[20px] border border-line bg-paper p-5 shadow-card transition hover:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent-soft"
+                >
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent transition group-hover:bg-accent group-hover:text-white">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="font-display text-base font-bold text-ink group-hover:text-accent transition">
+                            Kamus &amp; Peraturan
+                        </h2>
+                        <p class="mt-1 text-xs text-ink-soft leading-relaxed">
+                            Pelajari istilah hukum populer dan ringkasan peraturan perundang-undangan dalam bahasa awam.
+                        </p>
+                    </div>
+                </a>
+
+                <a
+                    href="{{ route('konsultasi.create') }}"
+                    class="group flex items-start gap-4 rounded-[20px] border border-line bg-paper p-5 shadow-card transition hover:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent-soft"
+                >
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent transition group-hover:bg-accent group-hover:text-white">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="font-display text-base font-bold text-ink group-hover:text-accent transition">
+                            Konsultasi Awal
+                        </h2>
+                        <p class="mt-1 text-xs text-ink-soft leading-relaxed">
+                            Sampaikan kronologi permasalahan Anda untuk memulai sesi konsultasi reguler maupun pro bono.
+                        </p>
+                    </div>
+                </a>
+            </div>
+
             @if (isset($advokatList) && $advokatList->count() > 0)
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     @foreach ($advokatList as $advokat)
