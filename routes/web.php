@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\EdukasiHukumController as AdminEdukasiHukumController;
 use App\Http\Controllers\Admin\ModerasiController as AdminModerasiController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
+use App\Http\Controllers\Admin\TransaksiController as AdminTransaksiController;
 use App\Http\Controllers\Admin\VerifikasiAdvokatController as AdminVerifikasiAdvokatController;
 use App\Http\Controllers\Admin\VerifikasiProBonoController as AdminVerifikasiProBonoController;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -229,5 +230,8 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         Route::match(['patch', 'post'], '/ulasan/{id}/moderasi', [AdminModerasiController::class, 'moderasiUlasan'])
             ->whereNumber('id')
             ->name('ulasan.moderasi');
+
+        // Monitor Riwayat Transaksi Pembayaran Midtrans (Read-Only - LAW-30)
+        Route::get('/transaksi', [AdminTransaksiController::class, 'index'])->name('transaksi.index');
     });
 });

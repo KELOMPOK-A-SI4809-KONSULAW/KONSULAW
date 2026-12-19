@@ -43,6 +43,9 @@
             <a href="{{ route('admin.laporan.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.laporan.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                 Laporan &amp; Moderasi
             </a>
+            <a href="{{ route('admin.transaksi.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.transaksi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                Transaksi
+            </a>
         </nav>
 
         <div class="border-t border-white/10 p-4">
@@ -83,6 +86,7 @@
             <a href="{{ route('admin.edukasi.index', ['tab' => 'peraturan']) }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.edukasi.*') && request('tab') === 'peraturan' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Peraturan</a>
             <a href="{{ route('admin.profil.edit', ['tab' => 'manajemen-pengguna']) }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.profil.*') && request('tab') === 'manajemen-pengguna' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Daftar Pengguna</a>
             <a href="{{ route('admin.laporan.index') }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.laporan.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Laporan &amp; Moderasi</a>
+            <a href="{{ route('admin.transaksi.index') }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.transaksi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Transaksi</a>
         </div>
 
         <main id="konten-utama" class="flex-1 p-4 sm:p-6">
