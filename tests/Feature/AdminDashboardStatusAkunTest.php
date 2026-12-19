@@ -156,7 +156,7 @@ class AdminDashboardStatusAkunTest extends TestCase
                 'password' => 'password123',
             ])
             ->assertRedirect('/login')
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasErrors('email'); 
 
         $this->assertGuest();
     }
