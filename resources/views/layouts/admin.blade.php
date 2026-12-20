@@ -13,7 +13,7 @@
 </head>
 <body class="min-h-dvh flex bg-ivory text-ink font-sans antialiased">
     {{-- Sidebar Desktop Admin (Latar dark #1A1412) --}}
-    <aside class="hidden md:flex md:w-64 md:flex-col bg-dark text-white shrink-0">
+    <aside class="hidden md:flex md:w-64 md:flex-col md:sticky md:top-0 md:h-dvh bg-dark text-white shrink-0 overflow-y-auto">
         <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
             <a href="{{ route('admin.home') }}" class="font-display text-xl font-bold text-white">
                 Konsu<span class="text-accent">law</span>
@@ -49,7 +49,7 @@
         </nav>
 
         <div class="border-t border-white/10 p-4">
-            <form method="POST" action="{{ route('logout') }}">
+            <form id="admin-logout-form" method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" class="w-full min-h-[44px] rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 transition cursor-pointer">
                     Keluar
@@ -62,7 +62,7 @@
         {{-- Top Bar Mobile (Hamburger) & Desktop --}}
         <header class="sticky top-0 z-30 border-b border-line bg-paper px-4 py-3 sm:px-6 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2">
-                <button type="button" onclick="const menu = document.getElementById('admin-mobile-menu'); const expanded = this.getAttribute('aria-expanded') === 'true'; menu.classList.toggle('hidden', expanded); this.setAttribute('aria-expanded', String(!expanded)); this.setAttribute('aria-label', expanded ? 'Buka menu' : 'Tutup menu');" aria-label="Buka menu" aria-expanded="false" aria-controls="admin-mobile-menu" class="md:hidden rounded-[10px] border border-line p-2 text-ink">
+                <button type="button" id="admin-mobile-toggle" onclick="toggleAdminMobileMenu(true)" aria-label="Buka menu" aria-expanded="false" aria-controls="admin-mobile-menu" class="md:hidden rounded-[10px] border border-line p-2 text-ink cursor-pointer">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
                     </svg>
@@ -77,17 +77,79 @@
             </a>
         </header>
 
-        {{-- Drawer Mobile Admin --}}
-        <div id="admin-mobile-menu" class="hidden md:hidden bg-dark text-white px-4 py-3 space-y-1 text-sm">
-            <a href="{{ route('admin.home') }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.home') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Dashboard</a>
-            <a href="{{ route('admin.verifikasi.index') }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.verifikasi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Verifikasi Advokat</a>
-            <a href="{{ route('admin.verifikasi-probono.index') }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.verifikasi-probono.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Verifikasi Warga Pro Bono</a>
-            <a href="{{ route('admin.edukasi.index', ['tab' => 'kamus']) }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.edukasi.*') && request('tab', 'kamus') === 'kamus' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Kamus Hukum</a>
-            <a href="{{ route('admin.edukasi.index', ['tab' => 'peraturan']) }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.edukasi.*') && request('tab') === 'peraturan' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Peraturan</a>
-            <a href="{{ route('admin.profil.edit', ['tab' => 'manajemen-pengguna']) }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.profil.*') && request('tab') === 'manajemen-pengguna' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Daftar Pengguna</a>
-            <a href="{{ route('admin.laporan.index') }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.laporan.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Laporan &amp; Moderasi</a>
-            <a href="{{ route('admin.transaksi.index') }}" class="block rounded-[10px] px-3 py-2 {{ request()->routeIs('admin.transaksi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Transaksi</a>
-        </div>
+        {{-- Backdrop & Side Drawer Mobile Admin (muncul dari samping kiri) --}}
+        <div
+            id="admin-mobile-backdrop"
+            onclick="toggleAdminMobileMenu(false)"
+            class="hidden md:hidden fixed inset-0 z-40 bg-dark/60 backdrop-blur-[1px] transition-opacity"
+            aria-hidden="true"
+        ></div>
+
+        <aside
+            id="admin-mobile-menu"
+            class="md:hidden fixed inset-y-0 left-0 z-50 flex w-72 max-w-[82vw] -translate-x-full flex-col bg-dark text-white shadow-2xl transition-transform duration-200 ease-out"
+            aria-label="Menu Mobile Admin"
+        >
+            <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('admin.home') }}" class="font-display text-xl font-bold text-white">
+                        Konsu<span class="text-accent">law</span>
+                    </a>
+                    <span class="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white">Admin</span>
+                </div>
+                <button
+                    type="button"
+                    onclick="toggleAdminMobileMenu(false)"
+                    aria-label="Tutup menu"
+                    class="flex h-9 w-9 items-center justify-center rounded-[10px] border border-white/15 text-white/80 hover:bg-white/10 hover:text-white cursor-pointer"
+                >
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm">
+                <a href="{{ route('admin.home') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.home') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Dashboard</a>
+                <a href="{{ route('admin.verifikasi.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.verifikasi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Verifikasi Advokat</a>
+                <a href="{{ route('admin.verifikasi-probono.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.verifikasi-probono.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Verifikasi Warga Pro Bono</a>
+                <a href="{{ route('admin.edukasi.index', ['tab' => 'kamus']) }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.edukasi.*') && request('tab', 'kamus') === 'kamus' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Kamus Hukum</a>
+                <a href="{{ route('admin.edukasi.index', ['tab' => 'peraturan']) }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.edukasi.*') && request('tab') === 'peraturan' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Peraturan</a>
+                <a href="{{ route('admin.profil.edit', ['tab' => 'manajemen-pengguna']) }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.profil.*') && request('tab') === 'manajemen-pengguna' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Daftar Pengguna</a>
+                <a href="{{ route('admin.laporan.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.laporan.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Laporan &amp; Moderasi</a>
+                <a href="{{ route('admin.transaksi.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.transaksi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Transaksi</a>
+            </nav>
+
+            <div class="border-t border-white/10 p-4">
+                <button type="submit" form="admin-logout-form" class="w-full min-h-[44px] rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 transition cursor-pointer">
+                    Keluar
+                </button>
+            </div>
+        </aside>
+
+        <script>
+            function toggleAdminMobileMenu(buka) {
+                const drawer = document.getElementById('admin-mobile-menu');
+                const backdrop = document.getElementById('admin-mobile-backdrop');
+                const toggleBtn = document.getElementById('admin-mobile-toggle');
+                if (!drawer || !backdrop) return;
+
+                if (buka) {
+                    backdrop.classList.remove('hidden');
+                    drawer.classList.remove('-translate-x-full');
+                    document.body.classList.add('overflow-hidden');
+                } else {
+                    backdrop.classList.add('hidden');
+                    drawer.classList.add('-translate-x-full');
+                    document.body.classList.remove('overflow-hidden');
+                }
+
+                if (toggleBtn) {
+                    toggleBtn.setAttribute('aria-expanded', String(buka));
+                    toggleBtn.setAttribute('aria-label', buka ? 'Tutup menu' : 'Buka menu');
+                }
+            }
+        </script>
 
         <main id="konten-utama" class="flex-1 p-4 sm:p-6">
             @yield('content')

@@ -51,7 +51,9 @@ class AdvokatDirectoryService
         }
 
         $query = $this->queryDasarPublik();
-        $query->with(['user.wilayah', 'bidangHukum', 'wilayahPraktik', 'ulasan']);
+        $query->with(['user.wilayah', 'bidangHukum', 'wilayahPraktik']);
+        $query->withCount('ulasanDisetujui');
+        $query->withAvg('ulasanDisetujui', 'rating');
 
         $kataKunci = trim((string) $request->input('q', ''));
         if ($kataKunci !== '') {
@@ -87,7 +89,7 @@ class AdvokatDirectoryService
         $totalProBonoTersedia = $this->hitungAdvokatProBono($baseQuery);
 
         $query = clone $baseQuery;
-        $query->with(['user.wilayah', 'bidangHukum', 'wilayahPraktik', 'ulasanDisetujui']);
+        $query->with(['user.wilayah', 'bidangHukum', 'wilayahPraktik']);
         $query->withCount('ulasanDisetujui');
         $query->withAvg('ulasanDisetujui', 'rating');
 
@@ -373,7 +375,9 @@ class AdvokatDirectoryService
                 $bidangQuery->whereIn('bidang_hukum.id', $bidangIds);
             });
         }
-        $query->with(['user.wilayah', 'bidangHukum', 'wilayahPraktik', 'ulasanDisetujui']);
+        $query->with(['user.wilayah', 'bidangHukum', 'wilayahPraktik']);
+        $query->withCount('ulasanDisetujui');
+        $query->withAvg('ulasanDisetujui', 'rating');
         $query->take(3);
 
         return $query->get();

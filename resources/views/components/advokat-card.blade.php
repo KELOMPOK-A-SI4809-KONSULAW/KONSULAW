@@ -14,13 +14,19 @@
 
     $bidangNames = $advokat->bidangHukum->pluck('nama')->toArray();
 
-    // Gunakan ulasanDisetujui agar ulasan yang ditolak/pending tidak tampil di skor publik
-    $ulasanApproved = $advokat->relationLoaded('ulasanDisetujui')
-        ? $advokat->ulasanDisetujui
-        : $advokat->ulasan->where('status_moderasi', 'disetujui');
-
-    $totalUlasan = $advokat->ulasan_disetujui_count ?? $ulasanApproved->count();
-    $ratingAvg = $advokat->ulasan_disetujui_avg_rating ?? ($totalUlasan > 0 ? $ulasanApproved->avg('rating') : null);
+    // Gunakan agregat withCount/withAvg agar tidak memicu N+1 query ke tabel ulasan
+    if ($advokat->ulasan_disetujui_count !== null) {
+        $totalUlasan = (int) $advokat->ulasan_disetujui_count;
+        $ratingAvg = $totalUlasan > 0 && $advokat->ulasan_disetujui_avg_rating !== null
+            ? (float) $advokat->ulasan_disetujui_avg_rating
+            : null;
+    } else {
+        $ulasanApproved = $advokat->relationLoaded('ulasanDisetujui')
+            ? $advokat->ulasanDisetujui
+            : $advokat->ulasan->where('status_moderasi', 'disetujui');
+        $totalUlasan = $ulasanApproved->count();
+        $ratingAvg = $totalUlasan > 0 ? $ulasanApproved->avg('rating') : null;
+    }
 @endphp
 
 <article class="group rounded-[20px] border border-line bg-paper p-5 shadow-card transition hover:-translate-y-0.5 hover:border-accent/40 flex flex-col justify-between">
@@ -33,6 +39,7 @@
                         src="{{ asset('storage/' . $advokat->user->foto_profil) }}"
                         alt="{{ $namaAdvokat }}"
                         loading="lazy"
+                        decoding="async"
                         class="h-14 w-14 rounded-[16px] object-cover border border-line"
                     >
                 @else
@@ -110,19 +117,19 @@
         </div>
     </div>
 
-    {{-- Footer Card: Tarif, Lihat Profil & Tombol Aksi --}}
-    <div class="mt-5 pt-3.5 border-t border-line flex flex-wrap items-center justify-between gap-2.5">
-        <div class="shrink-0">
+    {{-- Footer Card: Tarif, Lihat Profil & Tombol Aksi (simetris di 360px/768px/1280px) --}}
+    <div class="mt-5 pt-3.5 border-t border-line flex flex-col gap-3">
+        <div>
             <span class="block text-[10px] text-ink-soft leading-tight">Tarif</span>
             <span class="whitespace-nowrap text-xs sm:text-sm font-bold text-ink">
                 Rp {{ number_format($advokat->tarif_konsultasi, 0, ',', '.') }} / sesi
             </span>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center justify-between gap-2">
             <a
                 href="{{ route('advokat.show', $advokat->id) }}"
-                class="inline-flex whitespace-nowrap items-center min-h-[36px] px-2 text-xs font-semibold text-ink-soft hover:text-accent transition underline underline-offset-2"
+                class="inline-flex whitespace-nowrap items-center min-h-[44px] px-1 text-xs font-semibold text-ink-soft hover:text-accent transition underline underline-offset-2"
             >
                 Lihat Profil
             </a>
@@ -130,12 +137,12 @@
             @if ($advokat->ketersediaan)
                 <a
                     href="{{ route('konsultasi.create', ['advokat' => $advokat->user_id]) }}"
-                    class="whitespace-nowrap rounded-full bg-accent hover:bg-accent-dark px-4 py-2 text-xs font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95"
+                    class="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full bg-accent hover:bg-accent-dark px-4 py-2 text-xs font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95"
                 >
                     Ajukan Konsultasi
                 </a>
             @else
-                <span class="whitespace-nowrap rounded-full bg-ivory border border-line px-3.5 py-2 text-xs font-medium text-ink-soft cursor-not-allowed">
+                <span class="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full bg-ivory border border-line px-3.5 py-2 text-xs font-medium text-ink-soft cursor-not-allowed">
                     Sedang Tutup
                 </span>
             @endif
