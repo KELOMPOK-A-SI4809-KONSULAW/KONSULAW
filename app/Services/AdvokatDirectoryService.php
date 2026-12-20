@@ -210,7 +210,6 @@ class AdvokatDirectoryService
             $kataKunciQuery->orWhere('nama_organisasi', 'like', $pola);
             $kataKunciQuery->orWhereHas('user', function (Builder $userQuery) use ($pola) {
                 $userQuery->where('nama', 'like', $pola);
-                $userQuery->orWhere('name', 'like', $pola);
             });
             $kataKunciQuery->orWhereHas('bidangHukum', function (Builder $bidangQuery) use ($pola) {
                 $bidangQuery->where('nama', 'like', $pola);
