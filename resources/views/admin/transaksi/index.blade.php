@@ -5,8 +5,8 @@
 @section('content')
 <div class="mx-auto max-w-6xl space-y-8 pb-16">
     {{-- Header Halaman --}}
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div class="min-w-0">
             <span class="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3.5 py-1 text-xs font-bold text-accent-dark">
                 Panel Administrator &bull; Read-Only
             </span>
@@ -18,8 +18,8 @@
             </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 self-start">
-            <span class="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink-soft">
+        <div class="flex flex-wrap items-center gap-2 self-start shrink-0">
+            <span class="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink-soft">
                 <svg class="h-4 w-4 text-success shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
                 </svg>
@@ -70,8 +70,8 @@
 
     {{-- Filter Pencarian & Status (GET Read-Only) --}}
     <section class="rounded-[20px] border border-line bg-paper p-5 shadow-card">
-        <form action="{{ route('admin.transaksi.index') }}" method="GET" class="flex flex-col gap-3 md:flex-row md:items-end">
-            <div class="flex-1">
+        <form action="{{ route('admin.transaksi.index') }}" method="GET" class="flex flex-col gap-3 lg:flex-row lg:items-end">
+            <div class="flex-1 min-w-0">
                 <label for="transaksi-cari" class="block text-xs font-semibold text-ink mb-1.5">
                     Cari Order ID, Transaction ID, Metode, atau Nama Pengguna
                 </label>
@@ -85,7 +85,7 @@
                 >
             </div>
 
-            <div class="w-full md:w-52">
+            <div class="w-full lg:w-52">
                 <label for="transaksi-status" class="block text-xs font-semibold text-ink mb-1.5">
                     Status Pembayaran
                 </label>
