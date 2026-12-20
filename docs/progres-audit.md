@@ -22,7 +22,7 @@ Audit ini mengikuti progres saat ini. Fitur fase yang belum dikerjakan tetap men
 | [x] | LAW-10 Pengajuan pro bono masyarakat | PAS | Form, upload privat, batas ukuran/tipe dan status awal pending tersedia. |
 | [x] | LAW-11 Pemeriksaan status ekonomi | PAS | Admin dapat menetapkan Pro Bono, Reguler atau Pending dan menyertakan catatan. Status riwayat menggunakan nilai final `pro_bono`, `reguler`, `pending`. |
 | [x] | LAW-12 Notifikasi status ekonomi | PAS | Warga menerima notifikasi saat status ekonomi ditetapkan Pro Bono, Reguler, atau dikembalikan ke Pending. |
-| [ ] | LAW-13 Beranda responsif | PERLU QA | Beranda, direktori dan filter tersedia. Pemeriksaan visual ukuran 360/768/1280 belum dilakukan. |
+| [x] | LAW-13 Beranda responsif | PAS | Beranda, pencarian cepat, kata kunci populer, 3 pintu masuk utama, banner Pro Bono, dan QA responsivitas 360/768/1280px telah diverifikasi (lihat `docs/hasil-qa-ui-performa.md`). |
 | [x] | LAW-14 Direktori advokat | PAS | Hanya profil terverifikasi, akun aktif, dan layanan tersedia ditampilkan. |
 | [x] | LAW-15 Pencarian/filter/detail | PAS | Filter pro bono memakai sisa kuota; detail publik hanya dapat dibuka untuk akun aktif, terverifikasi dan tersedia. |
 | [ ] | LAW-16 Kamus dan peraturan publik | PERLU QA | Pencarian/filter dan PDF publik tersedia. QA tampilan serta pemeriksaan file PDF pada browser belum dilakukan. |
@@ -48,6 +48,9 @@ Audit ini mengikuti progres saat ini. Fitur fase yang belum dikerjakan tetap men
 
 ## Pemeriksaan
 
+- **Pembaruan 20 Desember 2026 (LAW-30 & LAW-31 — Beranda, Monitor Transaksi Admin & QA Performa):**
+  - Penyempurnaan Beranda sesuai Mockup 4.5.1 (pencarian kata kunci `q`, *chip* populer, 3 pintu masuk utama, banner Pro Bono) dan implementasi halaman *read-only* Monitor Transaksi Admin (`/admin/transaksi`).
+  - Optimasi query agregasi ulasan (`withCount`/`withAvg` pada `AdvokatDirectoryService`), optimasi gambar (`loading="lazy" decoding="async"`), dan pengujian performa (`tests/Feature/PerformaDanQaHalamanTest.php`) dengan hasil muat Beranda **437,5 ms** dan Pencarian **457,1 ms** (< 3 detik sesuai NFR-02). Laporan QA lengkap tercatat di `docs/hasil-qa-ui-performa.md`.
 - **Pembaruan 12 Desember 2026 (Moderasi & Audit Keamanan):**
   - Implementasi moderasi laporan pengguna & ulasan admin (`App\Models\Laporan`, `App\Models\Ulasan`, `App\Http\Controllers\Admin\ModerasiController`, `resources/views/admin/laporan/index.blade.php`, serta tautan navigasi di `layouts/admin.blade.php`, `components/navbar.blade.php`, dan `admin/profil.blade.php`).
   - Penambalan celah otorisasi/validasi temuan audit (`EnsureUserIsActive` pada `/pro-bono` dan `/konsultasi/ajukan`, rute privat `konsultasi.chat.lampiran`, pembatasan tombol `"Selesaikan Konsultasi"` khusus advokat, serta batas integer `tarif_konsultasi`).
