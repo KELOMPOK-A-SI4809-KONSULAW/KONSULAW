@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BidangHukum;
 use App\Models\Konsultasi;
+use App\Models\Laporan;
 use App\Models\PesanKonsultasi;
 use App\Models\Pembayaran;
 use App\Models\ProfilAdvokat;
@@ -278,7 +279,15 @@ class KonsultasiController extends Controller
         // Otorisasi via KonsultasiPolicy (cegah IDOR)
         Gate::authorize('view', $konsultasi);
 
-        return view('konsultasi.show', compact('konsultasi', 'user'));
+        $sudahLaporLayanan = $user->role === 'masyarakat'
+            && Schema::hasTable('laporan')
+            && Laporan::where('pelapor_id', $user->id)
+                ->where('target_tipe', Laporan::TARGET_LAYANAN)
+                ->where('target_id', $konsultasi->id)
+                ->aktif()
+                ->exists();
+
+        return view('konsultasi.show', compact('konsultasi', 'user', 'sudahLaporLayanan'));
     }
 
     /**
@@ -341,7 +350,15 @@ class KonsultasiController extends Controller
 
         $isReadOnly = ($konsultasi->status === 'selesai');
 
-        return view('konsultasi.chat', compact('konsultasi', 'user', 'isReadOnly'));
+        $sudahLaporLayanan = $user->role === 'masyarakat'
+            && Schema::hasTable('laporan')
+            && Laporan::where('pelapor_id', $user->id)
+                ->where('target_tipe', Laporan::TARGET_LAYANAN)
+                ->where('target_id', $konsultasi->id)
+                ->aktif()
+                ->exists();
+
+        return view('konsultasi.chat', compact('konsultasi', 'user', 'isReadOnly', 'sudahLaporLayanan'));
     }
 
     /**

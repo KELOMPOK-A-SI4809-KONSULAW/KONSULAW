@@ -51,8 +51,36 @@
                     </div>
                 </div>
 
-                {{-- Action Header: Selesaikan Konsultasi / Status --}}
+                {{-- Action Header: Selesaikan Konsultasi / Status / Laporkan --}}
                 <div class="flex items-center gap-2 shrink-0">
+                    @if (! $isAdvokat && $user->role === 'masyarakat')
+                        @if (! empty($sudahLaporLayanan))
+                            <button
+                                type="button"
+                                disabled
+                                class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-ivory px-3.5 py-1.5 text-xs font-semibold text-ink-soft cursor-not-allowed"
+                            >
+                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                </svg>
+                                Sudah dilaporkan
+                            </button>
+                        @else
+                            <button
+                                type="button"
+                                data-lapor-trigger
+                                data-lapor-tipe="{{ \App\Models\Laporan::TARGET_LAYANAN }}"
+                                data-lapor-id="{{ $konsultasi->id }}"
+                                data-lapor-label="Layanan Konsultasi"
+                                class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-danger/40 bg-paper px-3.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-red-50 cursor-pointer"
+                            >
+                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5" />
+                                </svg>
+                                Laporkan Layanan
+                            </button>
+                        @endif
+                    @endif
                     @if (! $isReadOnly && $isAdvokat)
                         <form action="{{ route('konsultasi.selesaikan', $konsultasi->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menyelesaikan sesi konsultasi hukum ini? Setelah selesai, ruang percakapan akan ditutup dalam mode arsip read-only.')">
                             @csrf
@@ -229,4 +257,7 @@
 
     document.addEventListener('DOMContentLoaded', scrollKeBawah);
 </script>
+@if (! $isAdvokat && $user->role === 'masyarakat')
+    <x-modal-laporan />
+@endif
 @endsection
