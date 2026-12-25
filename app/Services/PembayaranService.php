@@ -12,6 +12,7 @@ use LogicException;
 use Midtrans\Config;
 use Midtrans\Snap;
 use Midtrans\Transaction;
+use RuntimeException;
 
 class PembayaranService
 {
@@ -70,8 +71,17 @@ class PembayaranService
         }
 
         $pembayaran->update([
-            'snap_token' => Snap::getSnapToken($this->payloadSnap($pembayaran, $konsultasi, $warga)),
+            'snap_token' => $this->requestSnapToken($this->payloadSnap($pembayaran, $konsultasi, $warga)),
         ]);
+    }
+
+    public function requestSnapToken(array $payload): string
+    {
+        if (! class_exists(Snap::class)) {
+            throw new RuntimeException('SDK midtrans/midtrans-php belum terpasang.');
+        }
+
+        return (string) Snap::getSnapToken($payload);
     }
 
     private function payloadSnap(Pembayaran $pembayaran, Konsultasi $konsultasi, User $warga): array
@@ -337,7 +347,20 @@ class PembayaranService
 
     public function verifyWithMidtrans(string $orderId): object
     {
+        if (! class_exists(Transaction::class)) {
+            throw new RuntimeException('SDK midtrans/midtrans-php belum terpasang.');
+        }
+
         return Transaction::status($orderId);
+    }
+
+    public function cancelWithMidtrans(string $orderId): void
+    {
+        if (! class_exists(Transaction::class)) {
+            throw new RuntimeException('SDK midtrans/midtrans-php belum terpasang.');
+        }
+
+        Transaction::cancel($orderId);
     }
 
     public function batalkan(Pembayaran $pembayaran): bool
@@ -345,7 +368,7 @@ class PembayaranService
         if ($pembayaran->status !== 'pending') return false;
         $this->configure();
         try {
-            Transaction::cancel($pembayaran->order_id);
+            $this->cancelWithMidtrans($pembayaran->order_id);
         } catch (\Throwable $e) {
             Log::info('Pembatalan transaksi Midtrans belum dikonfirmasi.', ['order_id' => $pembayaran->order_id]);
             return false;
@@ -362,6 +385,9 @@ class PembayaranService
     {
         $serverKey = (string) config('midtrans.server_key');
         if ($serverKey === '') throw new LogicException('Midtrans Server Key belum diatur.');
+        if (! class_exists(Config::class)) {
+            return;
+        }
         Config::$serverKey = $serverKey;
         Config::$isProduction = (bool) config('midtrans.is_production', false);
         Config::$isSanitized = (bool) config('midtrans.is_sanitized', true);

@@ -172,12 +172,15 @@ class VerifikasiAdvokatController extends Controller
         $ext      = pathinfo($fullPath, PATHINFO_EXTENSION);
         $filename = "Dokumen_{$dokumen->jenis}_{$dokumen->profil_advokat_id}" . ($ext ? ".{$ext}" : '');
 
-        return response()->file($fullPath, [
+        $response = response()->file($fullPath, [
             'Content-Type'           => $mimeType,
             'Content-Disposition'    => 'inline; filename="' . $filename . '"',
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control'          => 'private, no-store',
         ]);
+        $response->setPrivate();
+        $response->headers->addCacheControlDirective('no-store', true);
+
+        return $response;
     }
 
     /**

@@ -66,7 +66,7 @@ Perintah: `php artisan test`
 
 ## 4. Item QA Manual yang Masih Harus Dilakukan di Browser / Infrastruktur
 
-- **NFR-02 (Kinerja < 3 detik):** Pengukuran waktu muat halaman beranda dan pencarian pada perangkat & jaringan nyata belum dijalankan.
-- **NFR-04 & NFR-06 (Usability, Responsif & Kompatibilitas):** Inspeksi visual langsung di browser desktop & mobile (`360px`, `768px`, `1280px`) untuk seluruh halaman bertanda `PERLU QA` di `docs/progres-audit.md`.
+- **NFR-02 (Kinerja < 3 detik):** Telah diuji pada LAW-31 (`docs/hasil-qa-ui-performa.md` & `tests/Feature/PerformaDanQaHalamanTest.php`) — Beranda (`/`) **437,5 ms** dan Pencarian (`/cari-advokat`) **457,1 ms** pada MySQL aktif (**Lolos < 3 detik**).
+- **NFR-04 & NFR-06 (Usability, Responsif & Kompatibilitas):** QA visual untuk Beranda, Direktori, Detail Advokat, Navbar, dan Monitor Transaksi Admin pada `360px`, `768px`, dan `1280px` telah dicatat di `docs/hasil-qa-ui-performa.md` (halaman profil/verifikasi lain tetap dapat diperiksa lintas perangkat tambahan).
 - **NFR-03 (Backup & Restore):** Pengujian prosedur pencadangan dan pemulihan database MySQL/MariaDB.
 - **Midtrans Sandbox Live Tunnel:** Pengujian transaksi kartu sandbox langsung dengan webhook publik aktif.

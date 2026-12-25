@@ -48,6 +48,8 @@
                                 <img
                                     src="{{ asset('storage/' . $advokat->user->foto_profil) }}"
                                     alt="{{ $namaAdvokat }}"
+                                    loading="lazy"
+                                    decoding="async"
                                     class="h-24 w-24 shrink-0 rounded-[16px] object-cover border border-line"
                                 >
                             @else
