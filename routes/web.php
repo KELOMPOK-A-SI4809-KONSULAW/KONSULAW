@@ -18,6 +18,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KamusHukumController;
 use App\Http\Controllers\KonsultasiController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\Masyarakat\ProfileController as MasyarakatProfileController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PembayaranController;
@@ -95,6 +96,11 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     Route::get('/notifikasi/jumlah', [NotifikasiController::class, 'jumlah'])->name('notifikasi.jumlah');
     Route::post('/notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->name('notifikasi.baca');
     Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
+
+    // Pelaporan Pelanggaran oleh Masyarakat (FR-15 / S12)
+    Route::post('/laporan', [LaporanController::class, 'store'])
+        ->middleware(['role:masyarakat', 'throttle:laporan'])
+        ->name('laporan.store');
 
     // ---------------------------------------------------------------------
     // 0. Rute Modul Konsultasi & Pembayaran (Masyarakat & Advokat)

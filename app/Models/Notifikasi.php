@@ -9,8 +9,10 @@ class Notifikasi extends Model
 {
     use HasFactory;
 
-    public const TIPE_VERIFIKASI_DISETUJUI = 'verifikasi_advokat_disetujui';
-    public const TIPE_VERIFIKASI_DITOLAK   = 'verifikasi_advokat_ditolak';
+    public const TIPE_VERIFIKASI_DISETUJUI   = 'verifikasi_advokat_disetujui';
+    public const TIPE_VERIFIKASI_DITOLAK     = 'verifikasi_advokat_ditolak';
+    public const TIPE_LAPORAN_BARU           = 'laporan_baru';
+    public const TIPE_LAPORAN_DITINDAKLANJUTI = 'laporan_ditindaklanjuti';
 
     protected $table = 'notifikasi';
 

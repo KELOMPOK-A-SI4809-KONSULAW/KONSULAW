@@ -6,8 +6,11 @@ use App\Models\Konsultasi;
 use App\Models\Notifikasi;
 use App\Policies\KonsultasiPolicy;
 use App\Services\NotifikasiService;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -28,6 +31,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Konsultasi::class, KonsultasiPolicy::class);
+
+        RateLimiter::for('laporan', function (Request $request) {
+            return Limit::perHour(10)->by($request->user()?->id ?: $request->ip());
+        });
 
         View::composer(['components.navbar', 'layouts.warga', 'layouts.advokat', 'layouts.admin'], function ($view) {
             if (! Auth::check() || ! Schema::hasTable('notifikasi')) {
