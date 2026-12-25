@@ -318,7 +318,7 @@ class ModerasiService
 
         $this->notifikasiService->kirim(
             $laporan->pelapor,
-            'laporan_ditindaklanjuti',
+            \App\Models\Notifikasi::TIPE_LAPORAN_DITINDAKLANJUTI,
             'Pembaruan Status Laporan',
             $isi,
             route('notifikasi.index')

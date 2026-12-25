@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Laporan;
 use App\Models\Notifikasi;
 use App\Models\User;
 
@@ -51,6 +52,20 @@ class NotifikasiService
             'Verifikasi Advokat Ditolak',
             "Pengajuan verifikasi Anda belum dapat disetujui. Alasan: {$alasan}. Perbaiki dokumen lalu kirim ulang.",
             route('advokat.profil.edit', ['tab' => 'dokumen-verifikasi'])
+        );
+    }
+
+    /**
+     * Kirim notifikasi ke administrator aktif saat ada laporan baru masuk (D6).
+     */
+    public function kirimLaporanBaruKeAdmin(User $admin, Laporan $laporan): Notifikasi
+    {
+        return $this->kirim(
+            $admin,
+            Notifikasi::TIPE_LAPORAN_BARU,
+            'Laporan Baru Masuk',
+            "Laporan baru terkait {$laporan->labelTargetTipe()} telah masuk dan menunggu peninjauan.",
+            route('admin.laporan.index', ['status' => Laporan::STATUS_BARU])
         );
     }
 

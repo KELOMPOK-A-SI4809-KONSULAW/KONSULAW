@@ -29,6 +29,8 @@ Perintah: `php artisan test`
 | `Feature\PembayaranMidtransTest` | 5 | 0 | Halaman pembayaran Snap, validasi signature & nominal webhook, idempotensi, otorisasi pemilik |
 | `Feature\ModerasiLaporanAdminTest` | 6 | 0 | Otorisasi admin moderasi, filter laporan, tindak lanjut & notifikasi pelapor, moderasi ulasan & sinkronisasi `rating_rata`, konsistensi navigasi & `target_id` |
 | `Feature\AuditKeamananIdorTest` | 7 | 0 | Audit IDOR konsultasi/chat/lampiran/dokumen/pembayaran/notifikasi, eskalasi `role=admin`, blokir akun `nonaktif` (termasuk `/pro-bono` & `/konsultasi/ajukan`), validasi batas tarif |
+| `Feature\PelaporanWargaTest` | 12 | 0 | Pembuatan laporan warga (`advokat`, `layanan`, `ulasan`), validasi, anti-duplikasi, rate limit, notifikasi admin atomik, dan alur lengkap warga → admin `selesai` |
+| `Feature\EnsureUserIsActiveTest` | 13 | 0 | Blokir login `nonaktif`/`pending`, pemutusan sesi aktif lintas peran, penyembunyian profil advokat nonaktif dari direktori publik, dan unit perilaku middleware |
 | `Feature\AlignWorkflowsMigrationTest` | 2 | 1 | Sinkronisasi status ekonomi & migrasi aman lulus; 1 gagal di insert legacy `'paid'` karena constraint `pembayaran.status` di SQLite |
 
 ---
@@ -48,7 +50,7 @@ Perintah: `php artisan test`
 | **FR-11 & FR-12** | Chat Konsultasi & Riwayat Status | Otorisasi buka chat, kirim pesan, akses lampiran chat privat, tombol `Selesaikan Konsultasi`, riwayat | Pihak ketiga & admin ditolak `403` di chat & lampiran privat; tombol `Selesaikan` hanya tampil untuk advokat | **Lulus Otorisasi** *(Feature test fungsional lengkap chat/polling menyusul)* |
 | **FR-13** | Rating dan Ulasan Advokat | Otorisasi kirim ulasan, moderasi ulasan (`disetujui`/`ditolak`), sinkronisasi `rating_rata` | Pihak lain ditolak `403`; menyembunyikan/menyetujui ulasan menghitung ulang `rating_rata` | **Lulus Moderasi & Otorisasi** *(Feature test pengisian ulasan penuh menyusul)* |
 | **FR-14** | Edukasi Hukum (`S13`) | Pencarian kamus & peraturan publik, preview/unduh PDF, CRUD admin | Publik dapat mencari & unduh PDF; hanya admin dapat melakukan CRUD | **Lulus (Automated)** |
-| **FR-15** | Pelaporan, Moderasi & Manajemen Akun (`S12`) | Admin filter & tindak lanjut laporan (`baru`/`diproses`/`selesai`), moderasi ulasan, notifikasi ke pelapor; blokir akun `nonaktif` | Admin mencatat `ditangani_oleh`, kirim notifikasi ke pelapor; non-admin ditolak `403`; akun `nonaktif` terblokir | **Lulus Sisi Admin & Efek Nonaktif** *(Form lapor warga & tombol toggle nonaktif akun masih backlog)* |
+| **FR-15** | Pelaporan, Moderasi & Manajemen Akun (`S12`) | Form/modal lapor warga (`advokat`, `layanan`, `ulasan`), `POST /laporan`, anti-duplikasi, notifikasi admin; moderasi admin; blokir akun `nonaktif` | Warga dapat melapor, duplikasi/spam ditolak, admin terima notifikasi `laporan_baru` & menindaklanjuti; akun `nonaktif` terblokir | **Lulus Pelaporan Warga, Moderasi Admin & Efek Nonaktif (Automated)** *(QA visual modal & tombol toggle nonaktif akun admin masih menunggu)* |
 | **FR-16 & NFR-01** | Keamanan & Hak Akses (`S16`) | Uji IDOR silang user/role ke konsultasi, chat, lampiran, dokumen verifikasi, pembayaran, notifikasi, dan manipulasi register | Seluruh percobaan IDOR mengembalikan `403` atau `404`; tidak ada kebocoran data privat | **Lulus (Automated)** |
 
 ---

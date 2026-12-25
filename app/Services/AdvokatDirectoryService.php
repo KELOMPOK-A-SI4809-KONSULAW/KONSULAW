@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BidangHukum;
 use App\Models\Konsultasi;
+use App\Models\Laporan;
 use App\Models\ProfilAdvokat;
 use App\Models\User;
 use App\Models\Wilayah;
@@ -122,14 +123,47 @@ class AdvokatDirectoryService
         $totalUlasan = $ulasanList->count();
         $ratingAvg = $totalUlasan > 0 ? round((float) $ulasanList->avg('rating'), 1) : null;
 
+        $ulasanIds = $ulasanList->pluck('id')->all();
+        $sudahLaporAdvokat = false;
+        $ulasanSudahDilaporkanIds = [];
+
+        if ($pengguna && $pengguna->role === 'masyarakat' && Schema::hasTable('laporan')) {
+            $laporanAktif = Laporan::where('pelapor_id', $pengguna->id)
+                ->aktif()
+                ->where(function (Builder $q) use ($advokat, $ulasanIds) {
+                    $q->where(function (Builder $sub) use ($advokat) {
+                        $sub->where('target_tipe', Laporan::TARGET_ADVOKAT)
+                            ->where('target_id', $advokat->id);
+                    });
+                    if (! empty($ulasanIds)) {
+                        $q->orWhere(function (Builder $sub) use ($ulasanIds) {
+                            $sub->where('target_tipe', Laporan::TARGET_ULASAN)
+                                ->whereIn('target_id', $ulasanIds);
+                        });
+                    }
+                })
+                ->get(['target_tipe', 'target_id']);
+
+            $sudahLaporAdvokat = $laporanAktif->contains(
+                fn (Laporan $l) => $l->target_tipe === Laporan::TARGET_ADVOKAT && (int) $l->target_id === (int) $advokat->id
+            );
+            $ulasanSudahDilaporkanIds = $laporanAktif
+                ->where('target_tipe', Laporan::TARGET_ULASAN)
+                ->pluck('target_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        }
+
         return [
-            'advokat'          => $advokat,
-            'ulasanList'       => $ulasanList,
-            'totalUlasan'      => $totalUlasan,
-            'ratingAvg'        => $ratingAvg,
-            'distribusiRating' => $this->hitungDistribusiRating($ulasanList),
-            'konsultasiAktif'  => $this->cariKonsultasiAktif($advokat, $pengguna),
-            'advokatSerupa'    => $this->ambilAdvokatSerupa($advokat),
+            'advokat'                  => $advokat,
+            'ulasanList'               => $ulasanList,
+            'totalUlasan'              => $totalUlasan,
+            'ratingAvg'                => $ratingAvg,
+            'distribusiRating'         => $this->hitungDistribusiRating($ulasanList),
+            'konsultasiAktif'          => $this->cariKonsultasiAktif($advokat, $pengguna),
+            'advokatSerupa'            => $this->ambilAdvokatSerupa($advokat),
+            'sudahLaporAdvokat'        => $sudahLaporAdvokat,
+            'ulasanSudahDilaporkanIds' => $ulasanSudahDilaporkanIds,
         ];
     }
 
