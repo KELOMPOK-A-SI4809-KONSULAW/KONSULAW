@@ -190,7 +190,11 @@ class ProfileController extends Controller
     {
         $preview = $this->profilAdvokatService->siapkanPreviewDokumen($id, $request->user()->id);
 
-        return response()->file($preview['path'], $preview['headers']);
+        $response = response()->file($preview['path'], $preview['headers']);
+        $response->setPrivate();
+        $response->headers->addCacheControlDirective('no-store', true);
+
+        return $response;
     }
 
     /**
