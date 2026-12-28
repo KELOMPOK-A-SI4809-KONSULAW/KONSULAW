@@ -1,4 +1,6 @@
 *.log
+*.sqlite
+*.sqlite3
 .DS_Store
 .env
 .env.backup
@@ -11,7 +13,9 @@
 /.phpunit.cache
 /.vscode
 /.zed
+/SI4809_PPL_A
 /auth.json
+/code-smell-explorer
 /node_modules
 /public/build
 /public/hot
