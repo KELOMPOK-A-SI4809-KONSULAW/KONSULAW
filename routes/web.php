@@ -111,6 +111,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         Route::post('/{id}/batal', [KonsultasiController::class, 'batalkan'])->whereNumber('id')->name('batal');
         Route::post('/{id}/batalkan', [KonsultasiController::class, 'batalkan'])->whereNumber('id')->name('batalkan');
         Route::get('/{id}/chat', [KonsultasiController::class, 'chat'])->whereNumber('id')->name('chat');
+        Route::get('/{id}/pesan', [KonsultasiController::class, 'ambilPesan'])->whereNumber('id')->name('chat.pesan');
         Route::post('/{id}/chat', [KonsultasiController::class, 'kirimPesan'])->whereNumber('id')->name('chat.kirim');
         Route::get('/{id}/chat/lampiran/{pesanId}', [KonsultasiController::class, 'unduhLampiranPesan'])
             ->whereNumber(['id', 'pesanId'])

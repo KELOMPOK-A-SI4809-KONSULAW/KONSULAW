@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Observers\UlasanObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+#[ObservedBy(UlasanObserver::class)]
 class Ulasan extends Model
 {
     use HasFactory;
@@ -95,7 +98,7 @@ class Ulasan extends Model
             ->avg('rating');
 
         ProfilAdvokat::where('user_id', $advokatUserId)->update([
-            'rating_rata' => $rata !== null ? round((float) $rata, 2) : null,
+            'rating_rata' => $rata !== null ? round((float) $rata, 2) : 0.00,
         ]);
     }
 
