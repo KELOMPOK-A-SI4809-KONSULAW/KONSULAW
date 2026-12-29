@@ -9,98 +9,167 @@ namespace App\Support;
 class RingkasanPeraturanPdf
 {
     /**
-     * Menghasilkan konten biner PDF 1.4 yang valid untuk satu peraturan.
+     * Menghasilkan konten biner PDF 1.4 yang valid untuk satu objek peraturan.
      */
-    public static function generate(
-        string $nomorTahun,
-        string $judul,
-        string $bidangHukum,
-        string $ringkasanAwam,
-        ?string $tanggalDiperbarui = null
-    ): string {
+    public static function generate(object $peraturan, ?string $tanggalDiperbarui = null): string
+    {
         $tanggal = $tanggalDiperbarui ?: now()->format('d/m/Y');
+        $lines = self::bangunBarisDokumen($peraturan, $tanggal);
+        $stream = self::renderStream($lines);
 
+        return self::rakitPdf($stream);
+    }
+
+    /**
+     * @return array<int, array{font: string, size: int|float, text: string}>
+     */
+    private static function bangunBarisDokumen(object $peraturan, string $tanggal): array
+    {
+        return array_merge(
+            self::barisHeader($peraturan->nomor_tahun, $peraturan->judul),
+            [
+                self::baris('SPACE', 10),
+                self::baris('F1', 10, 'Bidang Hukum     : ' . $peraturan->bidang_nama),
+                self::baris('F1', 10, 'Tanggal Dokumen  : ' . $tanggal),
+                self::baris('SPACE', 10),
+                self::baris('RULE', 10),
+                self::baris('SPACE', 8),
+                self::baris('F2', 11, 'RINGKASAN BAHASA AWAM'),
+                self::baris('SPACE', 6),
+            ],
+            self::barisRingkasan($peraturan->ringkasan_awam),
+            self::barisDisclaimer()
+        );
+    }
+
+    /**
+     * @return array<int, array{font: string, size: int|float, text: string}>
+     */
+    private static function barisHeader(string $nomorTahun, string $judul): array
+    {
+        return array_merge(
+            [
+                self::baris('F2', 11, 'KONSULAW - PLATFORM BANTUAN HUKUM & LITERASI HUKUM'),
+                self::baris('F1', 9, 'Direktori Peraturan Perundang-undangan (SDG 16.10 / FR-14)'),
+                self::baris('RULE', 10),
+                self::baris('SPACE', 8),
+            ],
+            self::barisTerbungkus($nomorTahun, 70, ['F2', 16]),
+            [self::baris('SPACE', 4)],
+            self::barisTerbungkus('Tentang: ' . $judul, 78, ['F2', 12])
+        );
+    }
+
+    /**
+     * @return array<int, array{font: string, size: int|float, text: string}>
+     */
+    private static function barisRingkasan(string $ringkasanAwam): array
+    {
         $lines = [];
-        $lines[] = ['font' => 'F2', 'size' => 11, 'text' => 'KONSULAW - PLATFORM BANTUAN HUKUM & LITERASI HUKUM'];
-        $lines[] = ['font' => 'F1', 'size' => 9, 'text' => 'Direktori Peraturan Perundang-undangan (SDG 16.10 / FR-14)'];
-        $lines[] = ['font' => 'RULE', 'size' => 10, 'text' => ''];
-        $lines[] = ['font' => 'SPACE', 'size' => 8, 'text' => ''];
-
-        foreach (self::wrapText($nomorTahun, 70) as $wrapped) {
-            $lines[] = ['font' => 'F2', 'size' => 16, 'text' => $wrapped];
-        }
-
-        $lines[] = ['font' => 'SPACE', 'size' => 4, 'text' => ''];
-
-        foreach (self::wrapText('Tentang: ' . $judul, 78) as $wrapped) {
-            $lines[] = ['font' => 'F2', 'size' => 12, 'text' => $wrapped];
-        }
-
-        $lines[] = ['font' => 'SPACE', 'size' => 10, 'text' => ''];
-        $lines[] = ['font' => 'F1', 'size' => 10, 'text' => 'Bidang Hukum     : ' . $bidangHukum];
-        $lines[] = ['font' => 'F1', 'size' => 10, 'text' => 'Tanggal Dokumen  : ' . $tanggal];
-        $lines[] = ['font' => 'SPACE', 'size' => 10, 'text' => ''];
-        $lines[] = ['font' => 'RULE', 'size' => 10, 'text' => ''];
-        $lines[] = ['font' => 'SPACE', 'size' => 8, 'text' => ''];
-
-        $lines[] = ['font' => 'F2', 'size' => 11, 'text' => 'RINGKASAN BAHASA AWAM'];
-        $lines[] = ['font' => 'SPACE', 'size' => 6, 'text' => ''];
-
         $paragraphs = preg_split("/\r\n|\n|\r/", trim($ringkasanAwam)) ?: [$ringkasanAwam];
+
         foreach ($paragraphs as $paragraph) {
             $paragraph = trim($paragraph);
             if ($paragraph === '') {
-                $lines[] = ['font' => 'SPACE', 'size' => 6, 'text' => ''];
+                $lines[] = self::baris('SPACE', 6);
                 continue;
             }
-            foreach (self::wrapText($paragraph, 84) as $wrapped) {
-                $lines[] = ['font' => 'F1', 'size' => 10.5, 'text' => $wrapped];
-            }
-            $lines[] = ['font' => 'SPACE', 'size' => 5, 'text' => ''];
+            $lines = array_merge($lines, self::barisTerbungkus($paragraph, 84, ['F1', 10.5]));
+            $lines[] = self::baris('SPACE', 5);
         }
 
-        $lines[] = ['font' => 'SPACE', 'size' => 12, 'text' => ''];
-        $lines[] = ['font' => 'RULE', 'size' => 10, 'text' => ''];
-        $lines[] = ['font' => 'SPACE', 'size' => 6, 'text' => ''];
-        $lines[] = ['font' => 'F2', 'size' => 9.5, 'text' => 'CATATAN BATASAN LAYANAN & EDUKASI HUKUM (PBI-08)'];
+        return $lines;
+    }
+
+    /**
+     * @return array<int, array{font: string, size: int|float, text: string}>
+     */
+    private static function barisDisclaimer(): array
+    {
         $disclaimer = 'Dokumen ringkasan ini disusun untuk tujuan edukasi dan literasi hukum umum bagi masyarakat. Informasi di dalamnya bukan pengganti naskah resmi Lembaran Negara Republik Indonesia, tidak menggantikan konsultasi profesional dengan advokat terverifikasi, dan bukan merupakan penetapan keputusan hukum terhadap perkara individual.';
-        foreach (self::wrapText($disclaimer, 92) as $wrapped) {
-            $lines[] = ['font' => 'F1', 'size' => 9, 'text' => $wrapped];
-        }
 
+        return array_merge(
+            [
+                self::baris('SPACE', 12),
+                self::baris('RULE', 10),
+                self::baris('SPACE', 6),
+                self::baris('F2', 9.5, 'CATATAN BATASAN LAYANAN & EDUKASI HUKUM (PBI-08)'),
+            ],
+            self::barisTerbungkus($disclaimer, 92, ['F1', 9])
+        );
+    }
+
+    /**
+     * @return array{font: string, size: int|float, text: string}
+     */
+    private static function baris(string $font, int|float $size, string $text = ''): array
+    {
+        return ['font' => $font, 'size' => $size, 'text' => $text];
+    }
+
+    /**
+     * @param  array{0: string, 1: int|float}  $gaya
+     * @return array<int, array{font: string, size: int|float, text: string}>
+     */
+    private static function barisTerbungkus(string $teks, int $lebar, array $gaya): array
+    {
+        [$font, $size] = $gaya;
+
+        return array_map(
+            static fn (string $wrapped): array => self::baris($font, $size, $wrapped),
+            self::wrapText($teks, $lebar)
+        );
+    }
+
+    /**
+     * @param  array<int, array{font: string, size: int|float, text: string}>  $lines
+     */
+    private static function renderStream(array $lines): string
+    {
         $stream = '';
         $y = 785.0;
-        $marginX = 54;
 
         foreach ($lines as $line) {
             if ($y < 60) {
                 break;
             }
+            $font = $line['font'];
+            $size = (float) $line['size'];
 
-            if ($line['font'] === 'SPACE') {
-                $y -= (float) $line['size'];
+            if ($font === 'SPACE') {
+                $y -= $size;
                 continue;
             }
-
-            if ($line['font'] === 'RULE') {
-                $stream .= sprintf("0.82 0.78 0.74 RG 0.8 w %d %.2f m %d %.2f l S\n", $marginX, $y, 541, $y);
+            if ($font === 'RULE') {
+                $stream .= sprintf("0.82 0.78 0.74 RG 0.8 w 54 %.2f m 541 %.2f l S\n", $y, $y);
                 $y -= 10;
                 continue;
             }
 
-            $font = $line['font'];
-            $size = (float) $line['size'];
-            $escaped = self::escapePdfString(self::toAscii($line['text']));
-
-            $color = ($font === 'F2' && $size === 11.0) ? '0.78 0.20 0.12 rg' : '0.10 0.08 0.07 rg';
-            $stream .= sprintf("BT %s /%s %.1f Tf %d %.2f Td (%s) Tj ET\n", $color, $font, $size, $marginX, $y, $escaped);
+            $stream .= self::renderBarisTeks($line, $y);
             $y -= ($size + 5.5);
         }
 
-        // Footer halaman
         $footerText = self::escapePdfString('Konsulaw - Platform Bantuan Hukum & Keterbukaan Layanan Publik Kota dan Desa');
-        $stream .= sprintf("BT 0.42 0.37 0.34 rg /F1 8.5 Tf %d 36.00 Td (%s) Tj ET\n", $marginX, $footerText);
 
+        return $stream . sprintf("BT 0.42 0.37 0.34 rg /F1 8.5 Tf 54 36.00 Td (%s) Tj ET\n", $footerText);
+    }
+
+    /**
+     * @param  array{font: string, size: int|float, text: string}  $line
+     */
+    private static function renderBarisTeks(array $line, float $y): string
+    {
+        $font = $line['font'];
+        $size = (float) $line['size'];
+        $escaped = self::escapePdfString(self::toAscii($line['text']));
+        $color = ($font === 'F2' && $size === 11.0) ? '0.78 0.20 0.12 rg' : '0.10 0.08 0.07 rg';
+
+        return sprintf("BT %s /%s %.1f Tf 54 %.2f Td (%s) Tj ET\n", $color, $font, $size, $y, $escaped);
+    }
+
+    private static function rakitPdf(string $stream): string
+    {
         $objects = [
             1 => '<< /Type /Catalog /Pages 2 0 R >>',
             2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
@@ -112,25 +181,25 @@ class RingkasanPeraturanPdf
 
         $pdf = "%PDF-1.4\n";
         $offsets = [0 => 0];
-
         foreach ($objects as $id => $body) {
             $offsets[$id] = strlen($pdf);
             $pdf .= "{$id} 0 obj\n{$body}\nendobj\n";
         }
 
-        $xrefOffset = strlen($pdf);
-        $count = count($objects) + 1;
-        $pdf .= "xref\n0 {$count}\n";
-        $pdf .= "0000000000 65535 f \n";
+        return $pdf . self::bangunXrefTrailer($offsets, count($objects) + 1, strlen($pdf));
+    }
 
-        for ($i = 1; $i <= count($objects); $i++) {
-            $pdf .= sprintf("%010d 00000 n \n", $offsets[$i]);
+    /**
+     * @param  array<int, int>  $offsets
+     */
+    private static function bangunXrefTrailer(array $offsets, int $count, int $xrefOffset): string
+    {
+        $xref = "xref\n0 {$count}\n0000000000 65535 f \n";
+        for ($i = 1; $i < $count; $i++) {
+            $xref .= sprintf("%010d 00000 n \n", $offsets[$i]);
         }
 
-        $pdf .= "trailer\n<< /Size {$count} /Root 1 0 R >>\n";
-        $pdf .= "startxref\n{$xrefOffset}\n%%EOF\n";
-
-        return $pdf;
+        return $xref . "trailer\n<< /Size {$count} /Root 1 0 R >>\nstartxref\n{$xrefOffset}\n%%EOF\n";
     }
 
     /**
