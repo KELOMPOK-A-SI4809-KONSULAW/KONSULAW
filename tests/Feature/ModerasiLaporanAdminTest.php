@@ -9,6 +9,8 @@ use App\Models\Notifikasi;
 use App\Models\ProfilAdvokat;
 use App\Models\Ulasan;
 use App\Models\User;
+use App\Services\ModerasiService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -375,5 +377,25 @@ class ModerasiLaporanAdminTest extends TestCase
         $resolved = $laporan->resolveTarget();
         $this->assertInstanceOf(ProfilAdvokat::class, $resolved);
         $this->assertSame($profil->id, $resolved->id);
+    }
+
+    public function test_moderasi_service_menolak_pengguna_non_admin_atau_nonaktif(): void
+    {
+        $warga = $this->buatWarga();
+        $adminNonaktif = $this->buatAdmin(['status_akun' => 'nonaktif']);
+        [, $profil] = $this->buatAdvokat();
+
+        $laporan = Laporan::create([
+            'pelapor_id'  => $warga->id,
+            'target_tipe' => Laporan::TARGET_ADVOKAT,
+            'target_id'   => $profil->id,
+            'alasan'      => 'Pengujian otorisasi lapisan service moderasi.',
+            'status'      => Laporan::STATUS_BARU,
+        ]);
+
+        $service = app(ModerasiService::class);
+
+        $this->expectException(AuthorizationException::class);
+        $service->tindakLanjutLaporan($laporan->id, ['status' => Laporan::STATUS_SELESAI], $adminNonaktif);
     }
 }
