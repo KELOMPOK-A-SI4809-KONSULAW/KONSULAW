@@ -67,6 +67,32 @@ class KonsultasiPrasyaratTest extends TestCase
             ->assertDontSee('Sengketa Perjanjian Sewa');
     }
 
+    public function test_form_kembali_ke_langkah_isi_kasus_saat_validasi_submit_gagal(): void
+    {
+        [$advUser, , $bidang] = $this->buatAdvokatSiap();
+        $warga = User::factory()->create([
+            'role' => 'masyarakat',
+            'status_akun' => 'aktif',
+        ]);
+        $urlForm = route('konsultasi.create', ['advokat' => $advUser->id]);
+
+        $this->followingRedirects()
+            ->actingAs($warga)
+            ->from($urlForm)
+            ->post(route('konsultasi.store'), [
+                'advokat_id' => $advUser->id,
+                'bidang_id' => $bidang->id,
+                'jenis_layanan' => 'reguler',
+                'judul' => 'Uji validasi konsultasi',
+                'kronologi' => 'Terlalu singkat.',
+            ])
+            ->assertOk()
+            ->assertSee('Kronologi kejadian minimal terdiri dari 30 karakter', false)
+            ->assertSee('let stepAktif = 3;', false);
+
+        $this->assertDatabaseCount('konsultasi', 0);
+    }
+
     public function test_pengajuan_pro_bono_valid_langsung_diajukan_tanpa_pembayaran_dan_kirim_notifikasi(): void
     {
         [$advUser, $profil, $bidang] = $this->buatAdvokatSiap(['kuota_probono' => 2, 'kuota_terpakai' => 0]);

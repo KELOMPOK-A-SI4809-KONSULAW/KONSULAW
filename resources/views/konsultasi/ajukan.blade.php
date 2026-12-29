@@ -639,7 +639,7 @@
 
 {{-- Skrip Interaktivitas Wizard Multi-Langkah --}}
 <script>
-    let stepAktif = {{ $hasAdvokatAwal ? 2 : 1 }};
+    let stepAktif = {{ $errors->any() || old('judul') !== null || old('kronologi') !== null || old('bidang_id') !== null ? 3 : ($hasAdvokatAwal ? 2 : 1) }};
     let terpilihAdvokatId = {{ $advokatTerpilihId ? $advokatTerpilihId : 'null' }};
     let terpilihNamaAdv = '{{ addslashes($advokatTerpilih?->nama ?? $advokatTerpilih?->name ?? '') }}';
     let terpilihTarifAdv = {{ $advokatTerpilih?->profilAdvokat?->tarif_konsultasi ?? 0 }};
