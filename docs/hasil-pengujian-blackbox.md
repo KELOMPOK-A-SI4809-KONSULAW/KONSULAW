@@ -69,4 +69,7 @@ Perintah: `php artisan test`
 - **NFR-02 (Kinerja < 3 detik):** Telah diuji pada LAW-31 (`docs/hasil-qa-ui-performa.md` & `tests/Feature/PerformaDanQaHalamanTest.php`) — Beranda (`/`) **437,5 ms** dan Pencarian (`/cari-advokat`) **457,1 ms** pada MySQL aktif (**Lolos < 3 detik**).
 - **NFR-04 & NFR-06 (Usability, Responsif & Kompatibilitas):** QA visual untuk Beranda, Direktori, Detail Advokat, Navbar, dan Monitor Transaksi Admin pada `360px`, `768px`, dan `1280px` telah dicatat di `docs/hasil-qa-ui-performa.md` (halaman profil/verifikasi lain tetap dapat diperiksa lintas perangkat tambahan).
 - **NFR-03 (Backup & Restore):** Pengujian prosedur pencadangan dan pemulihan database MySQL/MariaDB.
-- **Midtrans Sandbox Live Tunnel:** Pengujian transaksi kartu sandbox langsung dengan webhook publik aktif.
+- **Midtrans Sandbox Live Tunnel:** **Lulus (29 Desember 2026)** melalui tunnel HTTPS (`ngrok`) ke `/midtrans/notification`:
+  - Jalur sukses kartu `4811 1111 1111 1114` (`KSL-4-a20d81daa2cf681c`, `Rp 175.000`, `credit_card`) → webhook `HTTP 200`, pembayaran `lunas`, konsultasi `#4` beralih ke `diajukan`, notifikasi warga terkirim.
+  - Jalur ditolak kartu `4911 1111 1111 1113` (`KSL-6-27678010fbc4da52`, `Rp 250.000`, `credit_card`) → webhook `HTTP 200`, pembayaran `gagal`, konsultasi `#6` tetap `menunggu_pembayaran`.
+  - Temuan live QA yang ditambal: dukungan `MIDTRANS_SIGNATURE_KEY` (Signature Secret Key terpisah pada Midtrans Sandbox Access Keys terbaru) dengan fallback `MIDTRANS_SERVER_KEY` di `config/midtrans.php` dan `app/Services/PembayaranService.php`.
