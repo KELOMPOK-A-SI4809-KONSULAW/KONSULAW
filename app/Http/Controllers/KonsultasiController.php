@@ -428,10 +428,11 @@ class KonsultasiController extends Controller
 
         $validated = $request->validate([
             'isi'      => ['required_without:lampiran', 'nullable', 'string', 'max:3000'],
-            'lampiran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'lampiran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'mimetypes:application/pdf,image/jpeg,image/png', 'max:5120'],
         ], [
             'isi.required_without' => 'Pesan teks atau berkas lampiran wajib diisi.',
             'lampiran.mimes'       => 'Format berkas lampiran harus PDF, JPG, JPEG, atau PNG.',
+            'lampiran.mimetypes'   => 'Tipe konten berkas lampiran harus PDF, JPG, atau PNG yang valid.',
             'lampiran.max'         => 'Ukuran lampiran maksimal 5 MB.',
         ]);
 
