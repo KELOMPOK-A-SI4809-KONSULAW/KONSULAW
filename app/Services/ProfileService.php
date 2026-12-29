@@ -17,7 +17,12 @@ use Illuminate\Validation\ValidationException;
 
 class ProfileService
 {
-    private const ATURAN_FOTO = ['image', 'mimes:jpeg,png,jpg,webp', 'max:2048'];
+    private const ATURAN_FOTO = [
+        'image',
+        'mimes:jpeg,png,jpg,webp',
+        'mimetypes:image/jpeg,image/png,image/webp',
+        'max:2048',
+    ];
 
     public function hitungInisial(User $user, string $fallback = 'US'): string
     {
