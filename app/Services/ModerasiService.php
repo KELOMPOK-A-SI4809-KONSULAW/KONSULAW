@@ -21,6 +21,8 @@ class ModerasiService
     ) {}
 
     /**
+     * Menyiapkan data statistik, daftar laporan, dan daftar ulasan untuk panel moderasi admin.
+     *
      * @param array<string, mixed> $queryParams
      * @return array<string, mixed>
      */
@@ -41,6 +43,8 @@ class ModerasiService
     }
 
     /**
+     * Memperbarui status tindak lanjut laporan dan menyembunyikan ulasan terkait bila diminta.
+     *
      * @param array<string, mixed> $validated
      * @throws AuthorizationException
      */
@@ -71,6 +75,8 @@ class ModerasiService
     }
 
     /**
+     * Mengubah status moderasi ulasan secara langsung dan menyinkronkan rating rata-rata advokat.
+     *
      * @param array<string, mixed> $validated
      * @throws AuthorizationException
      */
