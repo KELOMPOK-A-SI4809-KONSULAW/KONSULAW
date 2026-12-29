@@ -149,4 +149,16 @@ class PembayaranMidtransTest extends TestCase
         $this->actingAs($other)->postJson(route('pembayaran.inisialisasi', $konsultasi->id))->assertForbidden();
         $this->assertDatabaseCount('pembayaran', 0);
     }
+
+    public function test_inisialisasi_pembayaran_ditolak_jika_batas_bayar_kedaluwarsa(): void
+    {
+        [$warga, , $konsultasi] = $this->konsultasiReguler();
+        $konsultasi->update(['batas_bayar' => now()->subMinute()]);
+
+        $this->actingAs($warga)
+            ->postJson(route('pembayaran.inisialisasi', $konsultasi->id))
+            ->assertUnprocessable();
+
+        $this->assertDatabaseCount('pembayaran', 0);
+    }
 }
