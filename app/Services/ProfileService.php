@@ -91,6 +91,14 @@ class ProfileService
         ]));
 
         $updateData = Arr::only($validated, $kolom);
+        foreach ($kolom as $field) {
+            if (isset($updateData[$field]) && is_string($updateData[$field])) {
+                $trimmed = trim($updateData[$field]);
+                $updateData[$field] = ($trimmed === '' && in_array($field, ['nik', 'alamat'], true))
+                    ? null
+                    : $trimmed;
+            }
+        }
         $user = $request->user();
 
         if ($request->hasFile('foto_profil')) {
