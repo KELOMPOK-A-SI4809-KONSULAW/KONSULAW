@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Storage;
 
 class ProfilAdvokatService
 {
+    /**
+     * Menyelaraskan atribut tersedia dan ketersediaan pada model ProfilAdvokat sebelum disimpan.
+     */
     public function sinkronkanKetersediaan(ProfilAdvokat $profil): void
     {
         $dirtyTersedia = $profil->isDirty('tersedia');
@@ -34,6 +37,9 @@ class ProfilAdvokatService
         $profil->setAttribute('ketersediaan', $nilai);
     }
 
+    /**
+     * Menghitung persentase kelengkapan profil advokat berdasarkan 4 komponen wajib (0-100).
+     */
     public function hitungPersentaseKelengkapan(ProfilAdvokat $profil): int
     {
         $skor = 0;
@@ -53,6 +59,9 @@ class ProfilAdvokatService
         return $skor;
     }
 
+    /**
+     * Mengambil profil advokat milik pengguna atau membuat profil awal jika belum tersedia.
+     */
     public function dapatkanAtauBuatProfil(User $user): ProfilAdvokat
     {
         if ($user->profilAdvokat) {
@@ -101,8 +110,14 @@ class ProfilAdvokatService
     public function simpanDataProfesional(User $user, array $validated): bool
     {
         $profil = $user->profilAdvokat;
-        $noKta = (string) ($validated['no_kta'] ?? '');
-        $noBas = (string) ($validated['no_bas'] ?? '');
+        $noKta = trim((string) ($validated['no_kta'] ?? ''));
+        $noBas = trim((string) ($validated['no_bas'] ?? ''));
+        $biografi = isset($validated['biografi']) && trim((string) $validated['biografi']) !== ''
+            ? trim((string) $validated['biografi'])
+            : null;
+        $namaOrganisasi = isset($validated['nama_organisasi']) && trim((string) $validated['nama_organisasi']) !== ''
+            ? trim((string) $validated['nama_organisasi'])
+            : null;
         $kredensialBerubah = $profil
             && $profil->isTerverifikasi()
             && ($profil->no_kta !== $noKta || $profil->no_bas !== $noBas);
@@ -111,9 +126,9 @@ class ProfilAdvokatService
             'no_kta' => $noKta,
             'no_lisensi' => $noKta,
             'no_bas' => $noBas,
-            'pengalaman' => ($validated['pengalaman'] ?? 0) . ' tahun',
-            'biografi' => $validated['biografi'] ?? null,
-            'nama_organisasi' => $validated['nama_organisasi'] ?? null,
+            'pengalaman' => max(0, (int) ($validated['pengalaman'] ?? 0)) . ' tahun',
+            'biografi' => $biografi,
+            'nama_organisasi' => $namaOrganisasi,
         ];
 
         if ($kredensialBerubah) {
@@ -197,6 +212,9 @@ class ProfilAdvokatService
         ];
     }
 
+    /**
+     * Menyimpan dokumen legalitas advokat ke disk privat dan mereset status jika sebelumnya terverifikasi.
+     */
     public function simpanDokumenVerifikasi(
         User $user,
         ProfilAdvokat $profil,
@@ -236,6 +254,9 @@ class ProfilAdvokatService
         return $wasTerverifikasi;
     }
 
+    /**
+     * Mengirimkan pengajuan verifikasi profil advokat ke antrean pemeriksaan admin.
+     */
     public function kirimUntukVerifikasi(ProfilAdvokat $profil): void
     {
         DB::transaction(function () use ($profil): void {
@@ -254,6 +275,9 @@ class ProfilAdvokatService
         });
     }
 
+    /**
+     * Memperbarui tarif konsultasi reguler dan status ketersediaan layanan advokat.
+     */
     public function simpanTarifKetersediaan(User $user, int $tarif, bool $ketersediaan): void
     {
         $user->profilAdvokat()->updateOrCreate(
@@ -283,10 +307,13 @@ class ProfilAdvokatService
         );
     }
 
+    /**
+     * Memperbarui batas kuota pro bono bulanan; mengembalikan jumlah terpakai jika kuota baru tidak valid.
+     */
     public function perbaruiKuotaProBono(User $user, int $kuotaBaru): ?int
     {
-        $terpakai = (int) ($user->profilAdvokat?->kuota_terpakai ?? 0);
-        if ($kuotaBaru < $terpakai) {
+        $terpakai = max(0, (int) ($user->profilAdvokat?->kuota_terpakai ?? 0));
+        if ($kuotaBaru < 0 || $kuotaBaru < $terpakai) {
             return $terpakai;
         }
 

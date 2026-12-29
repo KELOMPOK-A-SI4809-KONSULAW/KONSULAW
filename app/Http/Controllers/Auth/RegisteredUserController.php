@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -34,6 +35,12 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $request->merge([
+            'nama'  => is_string($request->input('nama')) ? trim($request->input('nama')) : $request->input('nama'),
+            'email' => is_string($request->input('email')) ? Str::lower(trim($request->input('email'))) : $request->input('email'),
+            'no_hp' => is_string($request->input('no_hp')) ? trim($request->input('no_hp')) : $request->input('no_hp'),
+        ]);
+
         $request->validate([
             'nama'       => ['required', 'string', 'max:100'],
             'email'      => ['required', 'string', 'email', 'max:255', 'unique:users,email'],

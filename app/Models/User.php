@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -36,7 +38,7 @@ class User extends Authenticatable
     /**
      * Relasi ke tabel wilayah
      */
-    public function wilayah()
+    public function wilayah(): BelongsTo
     {
         return $this->belongsTo(Wilayah::class, 'wilayah_id');
     }
@@ -44,7 +46,7 @@ class User extends Authenticatable
     /**
      * Relasi ke Profil Advokat (jika user adalah advokat)
      */
-    public function profilAdvokat()
+    public function profilAdvokat(): HasOne
     {
         return $this->hasOne(ProfilAdvokat::class, 'user_id');
     }
@@ -72,12 +74,12 @@ class User extends Authenticatable
         ];
     }
 
-    public function notifikasi()
+    public function notifikasi(): HasMany
     {
         return $this->hasMany(Notifikasi::class, 'user_id');
     }
 
-    public function verifikasiEkonomi()
+    public function verifikasiEkonomi(): HasMany
     {
         return $this->hasMany(VerifikasiEkonomi::class, 'user_id');
     }

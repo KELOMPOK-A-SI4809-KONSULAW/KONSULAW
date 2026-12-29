@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Laporan extends Model
 {
@@ -144,27 +145,27 @@ class Laporan extends Model
         };
     }
 
-    public function pelapor()
+    public function pelapor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'pelapor_id');
     }
 
-    public function petugas()
+    public function petugas(): BelongsTo
     {
         return $this->belongsTo(User::class, 'ditangani_oleh');
     }
 
-    public function targetAdvokat()
+    public function targetAdvokat(): BelongsTo
     {
         return $this->belongsTo(ProfilAdvokat::class, 'target_id');
     }
 
-    public function targetKonsultasi()
+    public function targetKonsultasi(): BelongsTo
     {
         return $this->belongsTo(Konsultasi::class, 'target_id');
     }
 
-    public function targetUlasan()
+    public function targetUlasan(): BelongsTo
     {
         return $this->belongsTo(Ulasan::class, 'target_id');
     }

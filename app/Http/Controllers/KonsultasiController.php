@@ -5,13 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\BidangHukum;
 use App\Models\Konsultasi;
 use App\Models\Laporan;
-use App\Models\PesanKonsultasi;
-use App\Models\Pembayaran;
-use App\Models\ProfilAdvokat;
 use App\Models\Ulasan;
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Services\ChatKonsultasiService;
 use App\Services\NotifikasiService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +22,10 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class KonsultasiController extends Controller
 {
-    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+    public function __construct(
+        private readonly NotifikasiService $notifikasiService,
+        private readonly ChatKonsultasiService $chatService,
+    ) {}
     /**
      * Menampilkan formulir pengajuan konsultasi (B2.1, B4A.3, B4A.4).
      * Mendukung 2 pintu masuk:
@@ -200,6 +202,14 @@ class KonsultasiController extends Controller
                 ->with('error', 'Anda sudah memiliki permohonan konsultasi aktif dengan advokat ini.');
         }
 
+        // Hitung tarif snapshot sebelum mengunggah lampiran agar tidak meninggalkan berkas yatim
+        $tarif = $validated['jenis_layanan'] === 'reguler'
+            ? (int) $profilAdvokat->tarif_konsultasi
+            : 0;
+        if ($validated['jenis_layanan'] === 'reguler' && $tarif <= 0) {
+            return back()->withInput()->with('error', 'Tarif konsultasi reguler advokat ini belum tersedia.');
+        }
+
         // Proses unggah berkas kasus opsional (maks 3 file)
         $lampiranPaths = [];
         if ($request->hasFile('lampiran')) {
@@ -215,44 +225,45 @@ class KonsultasiController extends Controller
             }
         }
 
-        // Buat record konsultasi dengan tarif snapshot
-        $tarif = $validated['jenis_layanan'] === 'reguler'
-            ? (int) $profilAdvokat->tarif_konsultasi
-            : 0;
-        if ($validated['jenis_layanan'] === 'reguler' && $tarif <= 0) {
-            return back()->withInput()->with('error', 'Tarif konsultasi reguler advokat ini belum tersedia.');
-        }
+        try {
+            $konsultasi = DB::transaction(function () use ($user, $advokat, $validated, $tarif, $lampiranPaths): Konsultasi {
+                $isReguler = $validated['jenis_layanan'] === 'reguler';
 
-        $konsultasi = DB::transaction(function () use ($user, $advokat, $validated, $tarif, $lampiranPaths): Konsultasi {
-            $isReguler = $validated['jenis_layanan'] === 'reguler';
+                $konsultasi = Konsultasi::create([
+                    'masyarakat_id'    => $user->id,
+                    'advokat_id'       => $advokat->id,
+                    'bidang_id'        => $validated['bidang_id'],
+                    'jenis_layanan'    => $validated['jenis_layanan'],
+                    'tarif'            => $tarif,
+                    'judul'            => $validated['judul'],
+                    'kronologi'        => $validated['kronologi'],
+                    'pertanyaan_hukum' => $validated['pertanyaan_hukum'] ?? null,
+                    'lampiran'         => $lampiranPaths,
+                    'status'           => $isReguler ? Konsultasi::STATUS_MENUNGGU_PEMBAYARAN : Konsultasi::STATUS_DIAJUKAN,
+                    'batas_bayar'      => $isReguler ? now()->addHours(24) : null,
+                ]);
 
-            $konsultasi = Konsultasi::create([
-                'masyarakat_id'    => $user->id,
-                'advokat_id'       => $advokat->id,
-                'bidang_id'        => $validated['bidang_id'],
-                'jenis_layanan'    => $validated['jenis_layanan'],
-                'tarif'            => $tarif,
-                'judul'            => $validated['judul'],
-                'kronologi'        => $validated['kronologi'],
-                'pertanyaan_hukum' => $validated['pertanyaan_hukum'] ?? null,
-                'lampiran'         => $lampiranPaths,
-                'status'           => $isReguler ? Konsultasi::STATUS_MENUNGGU_PEMBAYARAN : Konsultasi::STATUS_DIAJUKAN,
-                'batas_bayar'      => $isReguler ? now()->addHours(24) : null,
-            ]);
+                // Pro bono langsung masuk antrean advokat dan memicu notifikasi tanpa pembayaran
+                if (! $isReguler && Schema::hasTable('notifikasi')) {
+                    $this->notifikasiService->kirim(
+                        $advokat,
+                        'konsultasi_masuk',
+                        'Permintaan Pro Bono Baru',
+                        "Permintaan konsultasi Pro Bono baru dari {$user->nama} ({$validated['judul']}).",
+                        route('advokat.konsultasi.index', ['tab' => 'masuk'])
+                    );
+                }
 
-            // Pro bono langsung masuk antrean advokat dan memicu notifikasi tanpa pembayaran
-            if (! $isReguler && Schema::hasTable('notifikasi')) {
-                $this->notifikasiService->kirim(
-                    $advokat,
-                    'konsultasi_masuk',
-                    'Permintaan Pro Bono Baru',
-                    "Permintaan konsultasi Pro Bono baru dari {$user->nama} ({$validated['judul']}).",
-                    route('advokat.konsultasi.index', ['tab' => 'masuk'])
-                );
+                return $konsultasi;
+            });
+        } catch (\Throwable $e) {
+            foreach ($lampiranPaths as $item) {
+                if (! empty($item['path'])) {
+                    Storage::disk('private')->delete($item['path']);
+                }
             }
-
-            return $konsultasi;
-        });
+            throw $e;
+        }
 
         // Hapus draf di session jika berhasil
         session()->forget('draf_konsultasi');
@@ -329,8 +340,12 @@ class KonsultasiController extends Controller
     {
         $user = $request->user();
 
-        $konsultasi = Konsultasi::with(['masyarakat', 'advokat.profilAdvokat', 'pesan.pengirim', 'ulasan'])
-            ->findOrFail($id);
+        $konsultasi = Konsultasi::with([
+            'masyarakat',
+            'advokat.profilAdvokat',
+            'pesan' => fn ($query) => $query->with('pengirim')->orderBy('id'),
+            'ulasan',
+        ])->findOrFail($id);
 
         Gate::authorize('chat', $konsultasi);
 
@@ -362,48 +377,81 @@ class KonsultasiController extends Controller
     }
 
     /**
-     * Mengirim pesan dalam sesi chat konsultasi (FR-11).
+     * Endpoint JSON untuk JS polling pesan chat baru setiap 3-5 detik (LAW-32 / S07).
      */
-    public function kirimPesan(Request $request, int $id): RedirectResponse
+    public function ambilPesan(Request $request, int $id): JsonResponse
+    {
+        $konsultasi = Konsultasi::findOrFail($id);
+
+        Gate::authorize('chat', $konsultasi);
+
+        if (! $konsultasi->chatBisaDibaca()) {
+            return response()->json([
+                'message' => 'Sesi chat konsultasi belum dapat diakses.',
+            ], 403);
+        }
+
+        $afterId = max(0, (int) $request->query('after', 0));
+        $payload = $this->chatService->ambilPesanSetelah($konsultasi, $request->user(), $afterId);
+
+        return response()->json($payload, 200, [
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
+     * Mengirim pesan dalam sesi chat konsultasi (FR-11 / LAW-32).
+     */
+    public function kirimPesan(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         $konsultasi = Konsultasi::findOrFail($id);
 
-        if ($user->id !== $konsultasi->masyarakat_id && $user->id !== $konsultasi->advokat_id) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
+        Gate::authorize('chat', $konsultasi);
 
         // Jika selesai, chat menjadi read-only (B2.5)
-        if ($konsultasi->status !== 'berlangsung') {
-            return back()->with('error', 'Konsultasi ini telah selesai atau tidak aktif. Pesan baru tidak dapat dikirim.');
+        if ($konsultasi->status !== Konsultasi::STATUS_BERLANGSUNG) {
+            $pesanTutup = 'Konsultasi ini telah selesai atau tidak aktif. Pesan baru tidak dapat dikirim.';
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message'      => $pesanTutup,
+                    'status'       => $konsultasi->status,
+                    'is_read_only' => $konsultasi->status === Konsultasi::STATUS_SELESAI,
+                ], 422);
+            }
+
+            return back()->with('error', $pesanTutup);
         }
 
         $validated = $request->validate([
             'isi'      => ['required_without:lampiran', 'nullable', 'string', 'max:3000'],
-            'lampiran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'lampiran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'mimetypes:application/pdf,image/jpeg,image/png', 'max:5120'],
         ], [
             'isi.required_without' => 'Pesan teks atau berkas lampiran wajib diisi.',
             'lampiran.mimes'       => 'Format berkas lampiran harus PDF, JPG, JPEG, atau PNG.',
+            'lampiran.mimetypes'   => 'Tipe konten berkas lampiran harus PDF, JPG, atau PNG yang valid.',
             'lampiran.max'         => 'Ukuran lampiran maksimal 5 MB.',
         ]);
 
-        $lampiranPath = null;
-        if ($request->hasFile('lampiran')) {
-            $lampiranPath = $request->file('lampiran')->store("dokumen/chat/{$konsultasi->id}", 'private');
-        }
+        $pesan = $this->chatService->simpanPesan(
+            $konsultasi,
+            $user,
+            (string) ($validated['isi'] ?? ''),
+            $request->file('lampiran')
+        );
 
-        PesanKonsultasi::create([
-            'konsultasi_id' => $konsultasi->id,
-            'pengirim_id'   => $user->id,
-            'isi'           => $validated['isi'] ?? '',
-            'lampiran'      => $lampiranPath,
-        ]);
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Pesan berhasil dikirim.',
+                'pesan'   => $this->chatService->formatPesan($pesan, $konsultasi->id, $user->id),
+            ], 201);
+        }
 
         return back();
     }
 
     /**
-     * Mengakhiri sesi konsultasi (advokat atau masyarakat) -> Status menjadi 'selesai' (B2.3, B2.4).
+     * Mengakhiri sesi konsultasi (khusus advokat pemilik konsultasi) -> Status menjadi 'selesai' (LAW-32 / S07).
      */
     public function selesaikan(Request $request, int $id): RedirectResponse
     {
@@ -417,7 +465,15 @@ class KonsultasiController extends Controller
         }
 
         $konsultasi->update(['status' => 'selesai', 'selesai_at' => now()]);
-        $this->notifikasiService->kirim($konsultasi->masyarakat, 'konsultasi_selesai', 'Konsultasi Selesai', 'Konsultasi Anda selesai. Silakan berikan rating dan ulasan.', route('konsultasi.show', $konsultasi->id));
+        if ($konsultasi->masyarakat) {
+            $this->notifikasiService->kirim(
+                $konsultasi->masyarakat,
+                'konsultasi_selesai',
+                'Konsultasi Selesai',
+                'Konsultasi Anda selesai. Silakan berikan rating dan ulasan.',
+                route('konsultasi.show', $konsultasi->id)
+            );
+        }
 
         return redirect()->route('konsultasi.show', $konsultasi->id)
             ->with('success', 'Sesi konsultasi hukum telah resmi diselesaikan. Terima kasih atas kerja sama Anda.');
@@ -450,15 +506,42 @@ class KonsultasiController extends Controller
             'rating.between'  => 'Rating harus bernilai antara 1 sampai 5 bintang.',
         ]);
 
-        Ulasan::create([
-            'konsultasi_id'   => $konsultasi->id,
-            'masyarakat_id'   => $user->id,
-            'advokat_id'      => $konsultasi->advokat_id,
-            'rating'          => $validated['rating'],
-            'komentar'        => $validated['komentar'] ?? null,
-            'status_moderasi' => 'disetujui',
-        ]);
-        $this->notifikasiService->kirim($konsultasi->advokat, 'ulasan_baru', 'Ulasan Baru', 'Masyarakat memberikan rating dan ulasan setelah konsultasi selesai.', route('advokat.profil.edit', ['tab' => 'ulasan']));
+        $komentar = isset($validated['komentar']) && trim($validated['komentar']) !== ''
+            ? trim($validated['komentar'])
+            : null;
+
+        $ulasanTersimpan = DB::transaction(function () use ($konsultasi, $user, $validated, $komentar): bool {
+            $locked = Konsultasi::whereKey($konsultasi->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== Konsultasi::STATUS_SELESAI
+                || Ulasan::where('konsultasi_id', $locked->id)->exists()) {
+                return false;
+            }
+
+            Ulasan::create([
+                'konsultasi_id'   => $locked->id,
+                'masyarakat_id'   => $user->id,
+                'advokat_id'      => $locked->advokat_id,
+                'rating'          => $validated['rating'],
+                'komentar'        => $komentar,
+                'status_moderasi' => Ulasan::STATUS_DISETUJUI,
+            ]);
+
+            if ($locked->advokat) {
+                $this->notifikasiService->kirim(
+                    $locked->advokat,
+                    'ulasan_baru',
+                    'Ulasan Baru',
+                    'Masyarakat memberikan rating dan ulasan setelah konsultasi selesai.',
+                    route('advokat.profil.edit', ['tab' => 'ulasan'])
+                );
+            }
+
+            return true;
+        });
+
+        if (! $ulasanTersimpan) {
+            return back()->with('error', 'Anda sudah memberikan ulasan untuk konsultasi ini.');
+        }
 
         return redirect()->route('konsultasi.show', $konsultasi->id)
             ->with('success', 'Terima kasih! Ulasan dan rating Anda telah berhasil disimpan.');
@@ -480,19 +563,31 @@ class KonsultasiController extends Controller
         }
 
         $item = $lampiran[$index];
-        $disk = Storage::disk('private')->exists($item['path'])
+        $path = is_array($item) ? (string) ($item['path'] ?? '') : '';
+        if ($path === '') {
+            return back()->with('error', 'Berkas lampiran tidak ditemukan.');
+        }
+
+        $disk = Storage::disk('private')->exists($path)
             ? Storage::disk('private')
-            : (Storage::disk('local')->exists($item['path']) ? Storage::disk('local') : null);
+            : (Storage::disk('local')->exists($path) ? Storage::disk('local') : null);
 
         if (! $disk) {
             return back()->with('error', 'Berkas fisik tidak ditemukan di server.');
         }
 
-        return response()->download($disk->path($item['path']), $item['nama_asli'] ?? 'Lampiran_Kasus');
+        $namaAsli = basename(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, (string) ($item['nama_asli'] ?? '')));
+        $namaUnduh = $namaAsli !== '' && $namaAsli !== '.' && $namaAsli !== '..'
+            ? $namaAsli
+            : 'Lampiran_Kasus';
+
+        return response()->download($disk->path($path), $namaUnduh, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**
-     * Mengunduh atau membuka lampiran pesan chat secara aman dari storage privat (FR-16).
+     * Mengunduh atau membuka lampiran pesan chat secara aman dari storage privat (FR-16 / LAW-32).
      */
     public function unduhLampiranPesan(int $id, int $pesanId): BinaryFileResponse|RedirectResponse
     {
@@ -500,28 +595,15 @@ class KonsultasiController extends Controller
 
         Gate::authorize('chat', $konsultasi);
 
-        $pesan = PesanKonsultasi::where('konsultasi_id', $konsultasi->id)
-            ->findOrFail($pesanId);
+        $berkas = $this->chatService->siapkanLampiranPesan($konsultasi, $pesanId);
 
-        if (! $pesan->lampiran) {
-            abort(404, 'Lampiran pesan tidak ditemukan.');
-        }
-
-        $disk = Storage::disk('private')->exists($pesan->lampiran)
-            ? Storage::disk('private')
-            : (Storage::disk('local')->exists($pesan->lampiran) ? Storage::disk('local') : null);
-
-        if (! $disk) {
+        if (! $berkas) {
             return back()->with('error', 'Berkas fisik lampiran pesan tidak ditemukan di server.');
         }
 
-        $fullPath = $disk->path($pesan->lampiran);
-        $mimeType = $disk->mimeType($pesan->lampiran) ?: 'application/octet-stream';
-        $filename = basename($fullPath);
-
-        return response()->file($fullPath, [
-            'Content-Type'           => $mimeType,
-            'Content-Disposition'    => 'inline; filename="' . $filename . '"',
+        return response()->file($berkas['full_path'], [
+            'Content-Type'           => $berkas['mime_type'],
+            'Content-Disposition'    => 'inline; filename="' . $berkas['filename'] . '"',
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control'          => 'private, no-store',
         ]);
