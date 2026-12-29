@@ -577,4 +577,20 @@ class PelaporanWargaTest extends TestCase
             'tipe'    => Notifikasi::TIPE_LAPORAN_DITINDAKLANJUTI,
         ]);
     }
+
+    public function test_laporan_dengan_alasan_hanya_spasi_ditolak(): void
+    {
+        $warga = $this->buatWarga();
+        [, $profil] = $this->buatAdvokat();
+
+        $this->actingAs($warga)
+            ->post(route('laporan.store'), [
+                'target_tipe' => Laporan::TARGET_ADVOKAT,
+                'target_id'   => $profil->id,
+                'alasan'      => str_repeat(' ', 25),
+            ])
+            ->assertSessionHasErrors('alasan');
+
+        $this->assertDatabaseCount('laporan', 0);
+    }
 }
