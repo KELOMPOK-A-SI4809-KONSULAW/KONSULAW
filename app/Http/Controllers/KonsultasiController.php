@@ -205,6 +205,14 @@ class KonsultasiController extends Controller
                 ->with('error', 'Anda sudah memiliki permohonan konsultasi aktif dengan advokat ini.');
         }
 
+        // Hitung tarif snapshot sebelum mengunggah lampiran agar tidak meninggalkan berkas yatim
+        $tarif = $validated['jenis_layanan'] === 'reguler'
+            ? (int) $profilAdvokat->tarif_konsultasi
+            : 0;
+        if ($validated['jenis_layanan'] === 'reguler' && $tarif <= 0) {
+            return back()->withInput()->with('error', 'Tarif konsultasi reguler advokat ini belum tersedia.');
+        }
+
         // Proses unggah berkas kasus opsional (maks 3 file)
         $lampiranPaths = [];
         if ($request->hasFile('lampiran')) {
@@ -220,44 +228,45 @@ class KonsultasiController extends Controller
             }
         }
 
-        // Buat record konsultasi dengan tarif snapshot
-        $tarif = $validated['jenis_layanan'] === 'reguler'
-            ? (int) $profilAdvokat->tarif_konsultasi
-            : 0;
-        if ($validated['jenis_layanan'] === 'reguler' && $tarif <= 0) {
-            return back()->withInput()->with('error', 'Tarif konsultasi reguler advokat ini belum tersedia.');
-        }
+        try {
+            $konsultasi = DB::transaction(function () use ($user, $advokat, $validated, $tarif, $lampiranPaths): Konsultasi {
+                $isReguler = $validated['jenis_layanan'] === 'reguler';
 
-        $konsultasi = DB::transaction(function () use ($user, $advokat, $validated, $tarif, $lampiranPaths): Konsultasi {
-            $isReguler = $validated['jenis_layanan'] === 'reguler';
+                $konsultasi = Konsultasi::create([
+                    'masyarakat_id'    => $user->id,
+                    'advokat_id'       => $advokat->id,
+                    'bidang_id'        => $validated['bidang_id'],
+                    'jenis_layanan'    => $validated['jenis_layanan'],
+                    'tarif'            => $tarif,
+                    'judul'            => $validated['judul'],
+                    'kronologi'        => $validated['kronologi'],
+                    'pertanyaan_hukum' => $validated['pertanyaan_hukum'] ?? null,
+                    'lampiran'         => $lampiranPaths,
+                    'status'           => $isReguler ? Konsultasi::STATUS_MENUNGGU_PEMBAYARAN : Konsultasi::STATUS_DIAJUKAN,
+                    'batas_bayar'      => $isReguler ? now()->addHours(24) : null,
+                ]);
 
-            $konsultasi = Konsultasi::create([
-                'masyarakat_id'    => $user->id,
-                'advokat_id'       => $advokat->id,
-                'bidang_id'        => $validated['bidang_id'],
-                'jenis_layanan'    => $validated['jenis_layanan'],
-                'tarif'            => $tarif,
-                'judul'            => $validated['judul'],
-                'kronologi'        => $validated['kronologi'],
-                'pertanyaan_hukum' => $validated['pertanyaan_hukum'] ?? null,
-                'lampiran'         => $lampiranPaths,
-                'status'           => $isReguler ? Konsultasi::STATUS_MENUNGGU_PEMBAYARAN : Konsultasi::STATUS_DIAJUKAN,
-                'batas_bayar'      => $isReguler ? now()->addHours(24) : null,
-            ]);
+                // Pro bono langsung masuk antrean advokat dan memicu notifikasi tanpa pembayaran
+                if (! $isReguler && Schema::hasTable('notifikasi')) {
+                    $this->notifikasiService->kirim(
+                        $advokat,
+                        'konsultasi_masuk',
+                        'Permintaan Pro Bono Baru',
+                        "Permintaan konsultasi Pro Bono baru dari {$user->nama} ({$validated['judul']}).",
+                        route('advokat.konsultasi.index', ['tab' => 'masuk'])
+                    );
+                }
 
-            // Pro bono langsung masuk antrean advokat dan memicu notifikasi tanpa pembayaran
-            if (! $isReguler && Schema::hasTable('notifikasi')) {
-                $this->notifikasiService->kirim(
-                    $advokat,
-                    'konsultasi_masuk',
-                    'Permintaan Pro Bono Baru',
-                    "Permintaan konsultasi Pro Bono baru dari {$user->nama} ({$validated['judul']}).",
-                    route('advokat.konsultasi.index', ['tab' => 'masuk'])
-                );
+                return $konsultasi;
+            });
+        } catch (\Throwable $e) {
+            foreach ($lampiranPaths as $item) {
+                if (! empty($item['path'])) {
+                    Storage::disk('private')->delete($item['path']);
+                }
             }
-
-            return $konsultasi;
-        });
+            throw $e;
+        }
 
         // Hapus draf di session jika berhasil
         session()->forget('draf_konsultasi');
