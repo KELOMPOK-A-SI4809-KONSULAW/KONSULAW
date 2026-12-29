@@ -294,12 +294,6 @@ class EdukasiHukumService
      */
     private function buatPdfRingkasan(object $peraturan, ?string $tanggal): string
     {
-        return RingkasanPeraturanPdf::generate(
-            $peraturan->nomor_tahun,
-            $peraturan->judul,
-            $peraturan->bidang_nama,
-            $peraturan->ringkasan_awam,
-            $tanggal
-        );
+        return RingkasanPeraturanPdf::generate($peraturan, $tanggal);
     }
 }
