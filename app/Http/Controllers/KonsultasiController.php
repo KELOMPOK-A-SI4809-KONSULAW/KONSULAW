@@ -5,9 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\BidangHukum;
 use App\Models\Konsultasi;
 use App\Models\Laporan;
-use App\Models\PesanKonsultasi;
-use App\Models\Pembayaran;
-use App\Models\ProfilAdvokat;
 use App\Models\Ulasan;
 use App\Models\User;
 use App\Models\Wilayah;
@@ -205,6 +202,14 @@ class KonsultasiController extends Controller
                 ->with('error', 'Anda sudah memiliki permohonan konsultasi aktif dengan advokat ini.');
         }
 
+        // Hitung tarif snapshot sebelum mengunggah lampiran agar tidak meninggalkan berkas yatim
+        $tarif = $validated['jenis_layanan'] === 'reguler'
+            ? (int) $profilAdvokat->tarif_konsultasi
+            : 0;
+        if ($validated['jenis_layanan'] === 'reguler' && $tarif <= 0) {
+            return back()->withInput()->with('error', 'Tarif konsultasi reguler advokat ini belum tersedia.');
+        }
+
         // Proses unggah berkas kasus opsional (maks 3 file)
         $lampiranPaths = [];
         if ($request->hasFile('lampiran')) {
@@ -220,44 +225,45 @@ class KonsultasiController extends Controller
             }
         }
 
-        // Buat record konsultasi dengan tarif snapshot
-        $tarif = $validated['jenis_layanan'] === 'reguler'
-            ? (int) $profilAdvokat->tarif_konsultasi
-            : 0;
-        if ($validated['jenis_layanan'] === 'reguler' && $tarif <= 0) {
-            return back()->withInput()->with('error', 'Tarif konsultasi reguler advokat ini belum tersedia.');
-        }
+        try {
+            $konsultasi = DB::transaction(function () use ($user, $advokat, $validated, $tarif, $lampiranPaths): Konsultasi {
+                $isReguler = $validated['jenis_layanan'] === 'reguler';
 
-        $konsultasi = DB::transaction(function () use ($user, $advokat, $validated, $tarif, $lampiranPaths): Konsultasi {
-            $isReguler = $validated['jenis_layanan'] === 'reguler';
+                $konsultasi = Konsultasi::create([
+                    'masyarakat_id'    => $user->id,
+                    'advokat_id'       => $advokat->id,
+                    'bidang_id'        => $validated['bidang_id'],
+                    'jenis_layanan'    => $validated['jenis_layanan'],
+                    'tarif'            => $tarif,
+                    'judul'            => $validated['judul'],
+                    'kronologi'        => $validated['kronologi'],
+                    'pertanyaan_hukum' => $validated['pertanyaan_hukum'] ?? null,
+                    'lampiran'         => $lampiranPaths,
+                    'status'           => $isReguler ? Konsultasi::STATUS_MENUNGGU_PEMBAYARAN : Konsultasi::STATUS_DIAJUKAN,
+                    'batas_bayar'      => $isReguler ? now()->addHours(24) : null,
+                ]);
 
-            $konsultasi = Konsultasi::create([
-                'masyarakat_id'    => $user->id,
-                'advokat_id'       => $advokat->id,
-                'bidang_id'        => $validated['bidang_id'],
-                'jenis_layanan'    => $validated['jenis_layanan'],
-                'tarif'            => $tarif,
-                'judul'            => $validated['judul'],
-                'kronologi'        => $validated['kronologi'],
-                'pertanyaan_hukum' => $validated['pertanyaan_hukum'] ?? null,
-                'lampiran'         => $lampiranPaths,
-                'status'           => $isReguler ? Konsultasi::STATUS_MENUNGGU_PEMBAYARAN : Konsultasi::STATUS_DIAJUKAN,
-                'batas_bayar'      => $isReguler ? now()->addHours(24) : null,
-            ]);
+                // Pro bono langsung masuk antrean advokat dan memicu notifikasi tanpa pembayaran
+                if (! $isReguler && Schema::hasTable('notifikasi')) {
+                    $this->notifikasiService->kirim(
+                        $advokat,
+                        'konsultasi_masuk',
+                        'Permintaan Pro Bono Baru',
+                        "Permintaan konsultasi Pro Bono baru dari {$user->nama} ({$validated['judul']}).",
+                        route('advokat.konsultasi.index', ['tab' => 'masuk'])
+                    );
+                }
 
-            // Pro bono langsung masuk antrean advokat dan memicu notifikasi tanpa pembayaran
-            if (! $isReguler && Schema::hasTable('notifikasi')) {
-                $this->notifikasiService->kirim(
-                    $advokat,
-                    'konsultasi_masuk',
-                    'Permintaan Pro Bono Baru',
-                    "Permintaan konsultasi Pro Bono baru dari {$user->nama} ({$validated['judul']}).",
-                    route('advokat.konsultasi.index', ['tab' => 'masuk'])
-                );
+                return $konsultasi;
+            });
+        } catch (\Throwable $e) {
+            foreach ($lampiranPaths as $item) {
+                if (! empty($item['path'])) {
+                    Storage::disk('private')->delete($item['path']);
+                }
             }
-
-            return $konsultasi;
-        });
+            throw $e;
+        }
 
         // Hapus draf di session jika berhasil
         session()->forget('draf_konsultasi');
@@ -419,10 +425,11 @@ class KonsultasiController extends Controller
 
         $validated = $request->validate([
             'isi'      => ['required_without:lampiran', 'nullable', 'string', 'max:3000'],
-            'lampiran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'lampiran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'mimetypes:application/pdf,image/jpeg,image/png', 'max:5120'],
         ], [
             'isi.required_without' => 'Pesan teks atau berkas lampiran wajib diisi.',
             'lampiran.mimes'       => 'Format berkas lampiran harus PDF, JPG, JPEG, atau PNG.',
+            'lampiran.mimetypes'   => 'Tipe konten berkas lampiran harus PDF, JPG, atau PNG yang valid.',
             'lampiran.max'         => 'Ukuran lampiran maksimal 5 MB.',
         ]);
 
@@ -458,7 +465,15 @@ class KonsultasiController extends Controller
         }
 
         $konsultasi->update(['status' => 'selesai', 'selesai_at' => now()]);
-        $this->notifikasiService->kirim($konsultasi->masyarakat, 'konsultasi_selesai', 'Konsultasi Selesai', 'Konsultasi Anda selesai. Silakan berikan rating dan ulasan.', route('konsultasi.show', $konsultasi->id));
+        if ($konsultasi->masyarakat) {
+            $this->notifikasiService->kirim(
+                $konsultasi->masyarakat,
+                'konsultasi_selesai',
+                'Konsultasi Selesai',
+                'Konsultasi Anda selesai. Silakan berikan rating dan ulasan.',
+                route('konsultasi.show', $konsultasi->id)
+            );
+        }
 
         return redirect()->route('konsultasi.show', $konsultasi->id)
             ->with('success', 'Sesi konsultasi hukum telah resmi diselesaikan. Terima kasih atas kerja sama Anda.');
@@ -491,24 +506,42 @@ class KonsultasiController extends Controller
             'rating.between'  => 'Rating harus bernilai antara 1 sampai 5 bintang.',
         ]);
 
-        DB::transaction(function () use ($konsultasi, $user, $validated): void {
+        $komentar = isset($validated['komentar']) && trim($validated['komentar']) !== ''
+            ? trim($validated['komentar'])
+            : null;
+
+        $ulasanTersimpan = DB::transaction(function () use ($konsultasi, $user, $validated, $komentar): bool {
+            $locked = Konsultasi::whereKey($konsultasi->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== Konsultasi::STATUS_SELESAI
+                || Ulasan::where('konsultasi_id', $locked->id)->exists()) {
+                return false;
+            }
+
             Ulasan::create([
-                'konsultasi_id'   => $konsultasi->id,
+                'konsultasi_id'   => $locked->id,
                 'masyarakat_id'   => $user->id,
-                'advokat_id'      => $konsultasi->advokat_id,
+                'advokat_id'      => $locked->advokat_id,
                 'rating'          => $validated['rating'],
-                'komentar'        => $validated['komentar'] ?? null,
+                'komentar'        => $komentar,
                 'status_moderasi' => Ulasan::STATUS_DISETUJUI,
             ]);
 
-            $this->notifikasiService->kirim(
-                $konsultasi->advokat,
-                'ulasan_baru',
-                'Ulasan Baru',
-                'Masyarakat memberikan rating dan ulasan setelah konsultasi selesai.',
-                route('advokat.profil.edit', ['tab' => 'ulasan'])
-            );
+            if ($locked->advokat) {
+                $this->notifikasiService->kirim(
+                    $locked->advokat,
+                    'ulasan_baru',
+                    'Ulasan Baru',
+                    'Masyarakat memberikan rating dan ulasan setelah konsultasi selesai.',
+                    route('advokat.profil.edit', ['tab' => 'ulasan'])
+                );
+            }
+
+            return true;
         });
+
+        if (! $ulasanTersimpan) {
+            return back()->with('error', 'Anda sudah memberikan ulasan untuk konsultasi ini.');
+        }
 
         return redirect()->route('konsultasi.show', $konsultasi->id)
             ->with('success', 'Terima kasih! Ulasan dan rating Anda telah berhasil disimpan.');
@@ -530,15 +563,27 @@ class KonsultasiController extends Controller
         }
 
         $item = $lampiran[$index];
-        $disk = Storage::disk('private')->exists($item['path'])
+        $path = is_array($item) ? (string) ($item['path'] ?? '') : '';
+        if ($path === '') {
+            return back()->with('error', 'Berkas lampiran tidak ditemukan.');
+        }
+
+        $disk = Storage::disk('private')->exists($path)
             ? Storage::disk('private')
-            : (Storage::disk('local')->exists($item['path']) ? Storage::disk('local') : null);
+            : (Storage::disk('local')->exists($path) ? Storage::disk('local') : null);
 
         if (! $disk) {
             return back()->with('error', 'Berkas fisik tidak ditemukan di server.');
         }
 
-        return response()->download($disk->path($item['path']), $item['nama_asli'] ?? 'Lampiran_Kasus');
+        $namaAsli = basename(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, (string) ($item['nama_asli'] ?? '')));
+        $namaUnduh = $namaAsli !== '' && $namaAsli !== '.' && $namaAsli !== '..'
+            ? $namaAsli
+            : 'Lampiran_Kasus';
+
+        return response()->download($disk->path($path), $namaUnduh, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**

@@ -26,6 +26,11 @@ class ProBonoAdminQueryService
         bool $wajib,
         string $pesanRequired = 'Catatan wajib diisi.'
     ): ?string {
+        if (is_string($request->input('catatan_admin'))) {
+            $trimmed = trim($request->input('catatan_admin'));
+            $request->merge(['catatan_admin' => $trimmed === '' ? null : $trimmed]);
+        }
+
         $rules = [$wajib ? 'required' : 'nullable', 'string', 'max:500'];
         $messages = ['catatan_admin.max' => 'Catatan admin maksimal 500 karakter.'];
         if ($wajib) {

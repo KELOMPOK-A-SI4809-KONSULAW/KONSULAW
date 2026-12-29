@@ -12,9 +12,12 @@ class ProfileController extends Controller
      */
     public function index(Request $request): RedirectResponse
     {
-        $role = $request->user()->role;
+        $user = $request->user();
+        if (! $user) {
+            return redirect()->route('login');
+        }
 
-        return match ($role) {
+        return match ($user->role) {
             'advokat'    => redirect()->route('advokat.profil.edit'),
             'masyarakat' => redirect()->route('masyarakat.profil.edit'),
             'admin'      => redirect()->route('admin.profil.edit'),

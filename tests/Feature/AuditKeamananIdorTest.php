@@ -397,4 +397,26 @@ class AuditKeamananIdorTest extends TestCase
             ])
             ->assertSessionHasErrors('tarif_konsultasi');
     }
+
+    public function test_kuota_pro_bono_negatif_atau_di_bawah_terpakai_ditolak(): void
+    {
+        [$advokat, $profil] = $this->buatAdvokat([], [
+            'kuota_probono'  => 5,
+            'kuota_terpakai' => 3,
+        ]);
+
+        $this->actingAs($advokat)
+            ->put(route('advokat.kuota.update'), [
+                'kuota_probono' => -1,
+            ])
+            ->assertSessionHasErrors('kuota_probono');
+
+        $this->actingAs($advokat)
+            ->put(route('advokat.kuota.update'), [
+                'kuota_probono' => 2,
+            ])
+            ->assertSessionHasErrors('kuota_probono');
+
+        $this->assertSame(5, $profil->fresh()->kuota_probono);
+    }
 }

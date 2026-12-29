@@ -259,26 +259,43 @@ class AdvokatDirectoryService
     private function terapkanFilterWilayah(Builder $query, string $nilaiWilayah): void
     {
         $pola = '%' . $nilaiWilayah . '%';
+        $isNumericId = ctype_digit($nilaiWilayah);
 
-        $query->where(function (Builder $filterQuery) use ($nilaiWilayah, $pola) {
-            $filterQuery->whereHas('wilayahPraktik', function (Builder $wilayahQuery) use ($nilaiWilayah, $pola) {
-                $wilayahQuery->where('wilayah.id', $nilaiWilayah);
-                $wilayahQuery->orWhere('wilayah.nama', 'like', $pola);
+        $query->where(function (Builder $filterQuery) use ($nilaiWilayah, $pola, $isNumericId) {
+            $filterQuery->whereHas('wilayahPraktik', function (Builder $wilayahQuery) use ($nilaiWilayah, $pola, $isNumericId) {
+                if ($isNumericId) {
+                    $wilayahQuery->where('wilayah.id', (int) $nilaiWilayah)
+                        ->orWhere('wilayah.nama', 'like', $pola);
+                } else {
+                    $wilayahQuery->where('wilayah.nama', 'like', $pola);
+                }
             });
-            $filterQuery->orWhereHas('user', function (Builder $userQuery) use ($nilaiWilayah, $pola) {
-                $userQuery->where('wilayah_id', $nilaiWilayah);
-                $userQuery->orWhereHas('wilayah', function (Builder $domisiliQuery) use ($pola) {
-                    $domisiliQuery->where('nama', 'like', $pola);
-                });
+            $filterQuery->orWhereHas('user', function (Builder $userQuery) use ($nilaiWilayah, $pola, $isNumericId) {
+                if ($isNumericId) {
+                    $userQuery->where('wilayah_id', (int) $nilaiWilayah)
+                        ->orWhereHas('wilayah', function (Builder $domisiliQuery) use ($pola) {
+                            $domisiliQuery->where('nama', 'like', $pola);
+                        });
+                } else {
+                    $userQuery->whereHas('wilayah', function (Builder $domisiliQuery) use ($pola) {
+                        $domisiliQuery->where('nama', 'like', $pola);
+                    });
+                }
             });
         });
     }
 
     private function terapkanFilterBidang(Builder $query, string $nilaiBidang): void
     {
-        $query->whereHas('bidangHukum', function (Builder $bidangQuery) use ($nilaiBidang) {
-            $bidangQuery->where('bidang_hukum.id', $nilaiBidang);
-            $bidangQuery->orWhere('bidang_hukum.nama', $nilaiBidang);
+        $isNumericId = ctype_digit($nilaiBidang);
+
+        $query->whereHas('bidangHukum', function (Builder $bidangQuery) use ($nilaiBidang, $isNumericId) {
+            if ($isNumericId) {
+                $bidangQuery->where('bidang_hukum.id', (int) $nilaiBidang)
+                    ->orWhere('bidang_hukum.nama', $nilaiBidang);
+            } else {
+                $bidangQuery->where('bidang_hukum.nama', $nilaiBidang);
+            }
         });
     }
 

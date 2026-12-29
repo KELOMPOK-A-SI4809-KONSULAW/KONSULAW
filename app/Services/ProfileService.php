@@ -17,8 +17,16 @@ use Illuminate\Validation\ValidationException;
 
 class ProfileService
 {
-    private const ATURAN_FOTO = ['image', 'mimes:jpeg,png,jpg,webp', 'max:2048'];
+    private const ATURAN_FOTO = [
+        'image',
+        'mimes:jpeg,png,jpg,webp',
+        'mimetypes:image/jpeg,image/png,image/webp',
+        'max:2048',
+    ];
 
+    /**
+     * Menghitung dua huruf inisial nama pengguna untuk fallback avatar.
+     */
     public function hitungInisial(User $user, string $fallback = 'US'): string
     {
         $namaUser = $user->nama ?? $user->name ?? 'Pengguna';
@@ -29,6 +37,9 @@ class ProfileService
         return mb_strtoupper($huruf1 . $huruf2);
     }
 
+    /**
+     * Mengambil daftar wilayah kabupaten/kota dan provinsi yang tersedia untuk pilihan domisili.
+     */
     public function daftarWilayahAktif(): Collection
     {
         return Wilayah::whereIn('tingkat', ['kabupaten_kota', 'provinsi'])
@@ -91,6 +102,14 @@ class ProfileService
         ]));
 
         $updateData = Arr::only($validated, $kolom);
+        foreach ($kolom as $field) {
+            if (isset($updateData[$field]) && is_string($updateData[$field])) {
+                $trimmed = trim($updateData[$field]);
+                $updateData[$field] = ($trimmed === '' && in_array($field, ['nik', 'alamat'], true))
+                    ? null
+                    : $trimmed;
+            }
+        }
         $user = $request->user();
 
         if ($request->hasFile('foto_profil')) {
@@ -100,6 +119,9 @@ class ProfileService
         $user->update($updateData);
     }
 
+    /**
+     * Memvalidasi dan menyimpan foto profil baru pengguna ke disk publik.
+     */
     public function perbaruiFotoDariRequest(Request $request, string $pesanRequired = 'Silakan pilih berkas foto.'): void
     {
         $request->validate([
@@ -116,12 +138,18 @@ class ProfileService
         $user->update(['foto_profil' => $path]);
     }
 
+    /**
+     * Menghapus berkas foto profil lama dan mengosongkan kolom foto_profil pengguna.
+     */
     public function hapusFotoProfil(User $user): void
     {
         $this->hapusAvatarLama($user);
         $user->update(['foto_profil' => null]);
     }
 
+    /**
+     * Memvalidasi kata sandi saat ini dan memperbarui kata sandi baru pengguna.
+     */
     public function perbaruiPasswordDariRequest(Request $request, bool $cekManual = false): bool
     {
         $currentRule = $cekManual ? ['required', 'string'] : ['required', 'current_password'];
