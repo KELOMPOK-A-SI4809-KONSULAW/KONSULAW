@@ -1,10 +1,9 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
 @section('title', 'Verifikasi Advokat — Admin Konsulaw')
 
 @section('content')
-<div class="min-h-[85vh] bg-ivory py-8 pb-24 sm:py-10">
-    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
+<div class="mx-auto max-w-6xl space-y-8 pb-10">
         {{-- Header --}}
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
@@ -16,7 +15,7 @@
                 </p>
             </div>
             <a href="{{ route('admin.profil.edit') }}"
-               class="inline-flex items-center gap-2 self-start rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent">
+               class="inline-flex min-h-[44px] items-center gap-2 self-start rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent">
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" /></svg>
                 Profil Admin
             </a>
@@ -141,7 +140,7 @@
                             </div>
                             <div class="pt-2">
                                 <a href="{{ route('admin.verifikasi.show', $item->id) }}"
-                                   class="inline-flex w-full items-center justify-center rounded-full bg-accent px-4 py-2 text-xs font-bold text-white shadow-btn">
+                                   class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-accent px-4 py-2 text-xs font-bold text-white shadow-btn hover:bg-accent-dark transition">
                                     Periksa Berkas
                                 </a>
                             </div>
@@ -166,7 +165,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     @foreach(['semua' => 'Semua', 'terverifikasi' => 'Terverifikasi', 'ditolak' => 'Ditolak'] as $key => $label)
                         <a href="{{ route('admin.verifikasi.index', ['status' => $key]) }}"
-                           class="rounded-full px-3.5 py-1.5 text-xs font-semibold transition {{ $filterStatus === $key ? 'bg-accent text-white' : 'border border-line bg-paper text-ink-soft hover:border-accent hover:text-accent' }}">
+                           class="inline-flex min-h-[40px] items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition {{ $filterStatus === $key ? 'bg-accent text-white' : 'border border-line bg-paper text-ink-soft hover:border-accent hover:text-accent' }}">
                             {{ $label }}
                         </a>
                     @endforeach
@@ -231,8 +230,8 @@
                             @if($rw->catatan_verifikasi)
                                 <p class="text-xs text-danger">{{ $rw->catatan_verifikasi }}</p>
                             @endif
-                            <a href="{{ route('admin.verifikasi.show', $rw->id) }}" class="inline-block pt-1 text-xs font-semibold text-accent hover:underline">
-                                Lihat Detail
+                            <a href="{{ route('admin.verifikasi.show', $rw->id) }}" class="inline-flex min-h-[44px] items-center text-xs font-semibold text-accent hover:underline">
+                                Lihat Detail &rarr;
                             </a>
                         </div>
                     @endforeach
@@ -243,6 +242,5 @@
                 </div>
             @endif
         </section>
-    </div>
 </div>
 @endsection

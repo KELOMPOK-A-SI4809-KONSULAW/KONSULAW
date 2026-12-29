@@ -3,13 +3,13 @@
 @section('title', 'Pembayaran Konsultasi — Konsulaw')
 
 @section('content')
-<section class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-    <a href="{{ route('konsultasi.show', $konsultasi->id) }}" class="text-sm font-semibold text-ink-soft hover:text-ink">&larr; Kembali ke konsultasi</a>
-    <div class="mt-5 rounded-card border border-line bg-paper p-6 shadow-card sm:p-8">
+<section class="mx-auto max-w-3xl px-4 py-8 pb-24 sm:px-6 lg:py-10">
+    <a href="{{ route('konsultasi.show', $konsultasi->id) }}" class="inline-flex min-h-[44px] items-center text-sm font-semibold text-ink-soft hover:text-ink">&larr; Kembali ke konsultasi</a>
+    <div class="mt-3 rounded-card border border-line bg-paper p-5 shadow-card sm:p-8">
         <p class="text-xs font-bold uppercase tracking-wider text-accent">Pembayaran konsultasi reguler</p>
-        <h1 class="mt-2 text-3xl font-bold text-ink">{{ $konsultasi->judul }}</h1>
+        <h1 class="mt-2 text-2xl sm:text-3xl font-bold text-ink leading-snug">{{ $konsultasi->judul }}</h1>
         <p class="mt-2 text-sm text-ink-soft">Advokat: {{ $konsultasi->advokat->nama ?? $konsultasi->advokat->name }}</p>
-        <div class="mt-6 flex items-center justify-between border-y border-line py-5">
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-2 border-y border-line py-5">
             <span class="text-sm text-ink-soft">Tarif konsultasi</span>
             <strong class="font-display text-2xl text-ink">Rp {{ number_format($konsultasi->tarif, 0, ',', '.') }}</strong>
         </div>
@@ -26,9 +26,9 @@
         @elseif (empty(config('midtrans.client_key')))
             <p class="mt-5 rounded-input border border-warning/40 bg-amber-50 p-4 text-sm">Key Midtrans Sandbox belum diatur pada `.env`.</p>
         @else
-            <button id="btn-bayar" type="button" class="mt-6 min-h-12 w-full rounded-full bg-accent px-6 py-3 font-bold text-white shadow-btn hover:bg-accent-dark">Bayar dengan Midtrans Snap</button>
+            <button id="btn-bayar" type="button" class="mt-6 min-h-12 w-full rounded-full bg-accent px-6 py-3 font-bold text-white shadow-btn hover:bg-accent-dark cursor-pointer">Bayar dengan Midtrans Snap</button>
             @if ($pembayaran?->status === 'pending')
-                <button id="btn-batal" type="button" class="mt-3 w-full rounded-full border border-line px-6 py-3 text-sm font-semibold text-ink-soft">Batalkan percobaan pembayaran</button>
+                <button id="btn-batal" type="button" class="mt-3 min-h-[44px] w-full rounded-full border border-line px-6 py-3 text-sm font-semibold text-ink-soft hover:border-danger hover:text-danger transition cursor-pointer">Batalkan percobaan pembayaran</button>
             @endif
         @endif
     </div>

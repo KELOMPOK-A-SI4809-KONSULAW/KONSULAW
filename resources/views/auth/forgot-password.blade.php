@@ -1,7 +1,7 @@
-@extends('layouts.app')
+@extends('layouts.warga')
 
 @section('content')
-<div class="min-h-[80vh] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+<div class="min-h-[80vh] flex flex-col justify-center py-10 pb-24 lg:py-12 px-4 sm:px-6 lg:px-8">
     <div class="sm:mx-auto sm:w-full sm:max-w-md text-center">
         {{-- Ikon Kunci Pemulihan Sandi --}}
         <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white shadow-btn">
@@ -78,7 +78,7 @@
             <div class="mt-6 pt-6 border-t border-line text-center">
                 <a
                     href="{{ route('login') }}"
-                    class="text-xs sm:text-sm font-semibold text-accent hover:text-accent-dark transition flex items-center justify-center gap-1.5"
+                    class="min-h-[44px] text-xs sm:text-sm font-semibold text-accent hover:text-accent-dark transition flex items-center justify-center gap-1.5"
                 >
                     <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />

@@ -33,10 +33,10 @@
             'ditolak'     => ['label' => 'Ditolak', 'count' => $counts['ditolak'] ?? 0],
         ];
     @endphp
-    <div class="flex items-center gap-2 overflow-x-auto pb-2 border-b border-line">
+    <div class="flex items-center gap-2 overflow-x-auto pb-2 border-b border-line scrollbar-none">
         @foreach ($tabs as $key => $info)
             <a href="{{ route('advokat.konsultasi.index', ['tab' => $key]) }}"
-               class="rounded-full px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition {{ $tab === $key ? 'bg-navy text-white' : 'bg-paper border border-line text-ink-soft hover:text-ink' }}">
+               class="inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition {{ $tab === $key ? 'bg-navy text-white' : 'bg-paper border border-line text-ink-soft hover:text-ink' }}">
                 {{ $info['label'] }} ({{ $info['count'] }})
             </a>
         @endforeach
@@ -81,23 +81,23 @@
                         </p>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 shrink-0 w-full sm:w-auto">
                         @if ($item->status === 'diajukan')
-                            <form action="{{ route('advokat.konsultasi.terima', $item->id) }}" method="POST">
+                            <form action="{{ route('advokat.konsultasi.terima', $item->id) }}" method="POST" class="w-full sm:w-auto">
                                 @csrf
-                                <button type="submit" class="min-h-[44px] rounded-full bg-accent hover:bg-accent-dark px-5 py-2 text-xs font-bold text-white shadow-btn transition cursor-pointer">
+                                <button type="submit" class="w-full sm:w-auto min-h-[44px] rounded-full bg-accent hover:bg-accent-dark px-5 py-2 text-xs font-bold text-white shadow-btn transition cursor-pointer">
                                     Terima
                                 </button>
                             </form>
-                            <form action="{{ route('advokat.konsultasi.tolak', $item->id) }}" method="POST" class="flex items-center gap-2">
+                            <form action="{{ route('advokat.konsultasi.tolak', $item->id) }}" method="POST" class="flex items-center gap-2 w-full sm:w-auto min-w-0">
                                 @csrf
-                                <input type="text" name="alasan_penolakan" maxlength="200" placeholder="Alasan (opsional)" class="min-h-[44px] rounded-[14px] border border-line bg-ivory px-3 py-1.5 text-xs text-ink">
-                                <button type="submit" class="min-h-[44px] rounded-full border border-danger bg-paper hover:bg-red-50 px-4 py-2 text-xs font-bold text-danger transition cursor-pointer">
+                                <input type="text" name="alasan_penolakan" maxlength="200" placeholder="Alasan (opsional)" class="min-w-0 flex-1 sm:w-44 min-h-[44px] rounded-[14px] border border-line bg-ivory px-3 py-1.5 text-xs text-ink">
+                                <button type="submit" class="min-h-[44px] shrink-0 rounded-full border border-danger bg-paper hover:bg-red-50 px-4 py-2 text-xs font-bold text-danger transition cursor-pointer">
                                     Tolak
                                 </button>
                             </form>
                         @else
-                            <a href="{{ route('advokat.konsultasi.show', $item->id) }}" class="min-h-[44px] inline-flex items-center rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink hover:border-navy">
+                            <a href="{{ route('advokat.konsultasi.show', $item->id) }}" class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink hover:border-navy">
                                 Lihat Detail
                             </a>
                         @endif

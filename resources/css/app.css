@@ -35,6 +35,11 @@
 }
 
 /* Base Body Soft Editorial sesuai baselineui.md */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background-color: var(--color-ivory, #FAF6EF);
   color: var(--color-ink, #1A1412);
@@ -55,4 +60,25 @@ h1, h2, h3 {
 /* Gradien header (satu-satunya glow di area atas beranda) */
 .header-glow {
   background: linear-gradient(180deg, rgba(242, 84, 45, 0.22) 0%, rgba(250, 246, 239, 0) 100%);
+}
+
+/* Sembunyikan scrollbar pada deretan chip/tab horizontal di mobile */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Aksesibilitas: hormati preferensi reduced motion sesuai baselineui.md */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

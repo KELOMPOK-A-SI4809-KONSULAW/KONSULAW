@@ -19,7 +19,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 self-start shrink-0">
-            <span class="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink-soft">
+            <span class="inline-flex min-h-[44px] items-center gap-1.5 max-w-full whitespace-normal sm:whitespace-nowrap rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink-soft">
                 <svg class="h-4 w-4 text-success shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
                 </svg>
@@ -106,14 +106,14 @@
             <div class="flex items-center gap-2">
                 <button
                     type="submit"
-                    class="min-h-[44px] rounded-full bg-accent px-5 py-2 text-xs font-bold text-white shadow-btn transition hover:bg-accent-dark cursor-pointer"
+                    class="flex-1 sm:flex-initial min-h-[44px] rounded-full bg-accent px-5 py-2 text-xs font-bold text-white shadow-btn transition hover:bg-accent-dark cursor-pointer"
                 >
                     Saring
                 </button>
                 @if ($statusAktif !== 'semua' || $kataKunci !== '')
                     <a
                         href="{{ route('admin.transaksi.index') }}"
-                        class="inline-flex min-h-[44px] items-center rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink-soft hover:text-ink transition"
+                        class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink-soft hover:text-ink transition"
                     >
                         Reset
                     </a>

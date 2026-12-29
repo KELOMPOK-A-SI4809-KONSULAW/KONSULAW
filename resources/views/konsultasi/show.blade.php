@@ -16,11 +16,11 @@
 @endphp
 
 @section('content')
-<div class="min-h-[85vh] py-8 sm:py-12 bg-ivory">
+<div class="min-h-[85vh] py-6 pb-24 sm:py-12 bg-ivory">
     <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         {{-- Breadcrumb & Back --}}
-        <div class="mb-4 flex items-center justify-between text-xs text-ink-soft">
-            <a href="{{ $isAdvokat ? route('advokat.dashboard') : route('masyarakat.profil.edit', ['tab' => 'konsultasi-saya']) }}" class="inline-flex items-center gap-1.5 hover:text-accent font-semibold transition">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-soft">
+            <a href="{{ $isAdvokat ? route('advokat.dashboard') : route('masyarakat.profil.edit', ['tab' => 'konsultasi-saya']) }}" class="inline-flex min-h-[44px] items-center gap-1.5 hover:text-accent font-semibold transition">
                 &larr; Kembali ke {{ $isAdvokat ? 'Dasbor Advokat' : 'Konsultasi Saya' }}
             </a>
             <span class="rounded-full bg-paper border border-line px-2.5 py-0.5 text-[11px] font-mono">
@@ -204,28 +204,28 @@
                                 @endif
                             </div>
 
-                            <div class="text-right sm:border-l sm:border-line sm:pl-6 shrink-0">
+                            <div class="text-left sm:text-right sm:border-l sm:border-line sm:pl-6 shrink-0 pt-3 border-t border-line sm:pt-0 sm:border-t-0">
                                 <span class="text-[11px] text-ink-soft block">Jumlah Pembayaran:</span>
                                 <span class="font-display text-xl sm:text-2xl font-bold text-ink block">
                                     Rp {{ number_format($pembayaran?->gross_amount ?? $konsultasi->tarif, 0, ',', '.') }}
                                 </span>
 
                                 @if ($isMasyarakat)
-                                    <div id="area-tombol-pembayaran" class="mt-3 flex flex-col gap-2 items-end">
+                                    <div id="area-tombol-pembayaran" class="mt-3 flex flex-col gap-2 items-stretch sm:items-end">
                                         {{-- Tombol Snap Popup Midtrans --}}
                                         <button
                                             type="button"
                                             id="btn-bayar-snap"
                                             onclick="window.location.href='{{ route('pembayaran.show', $konsultasi->id) }}'"
-                                            class="min-h-[48px] rounded-full bg-accent hover:bg-accent-dark px-6 py-2.5 text-xs font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+                                            class="w-full sm:w-auto min-h-[48px] rounded-full bg-accent hover:bg-accent-dark px-6 py-2.5 text-xs font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95 cursor-pointer"
                                         >
                                             Bayar Sekarang &rarr;
                                         </button>
 
                                         {{-- Tombol Batal hanya saat menunggu_pembayaran --}}
-                                        <form action="{{ route('konsultasi.batal', $konsultasi->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pengajuan konsultasi ini sebelum membayar?')">
+                                        <form action="{{ route('konsultasi.batal', $konsultasi->id) }}" method="POST" class="w-full sm:w-auto" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pengajuan konsultasi ini sebelum membayar?')">
                                             @csrf
-                                            <button type="submit" class="rounded-full bg-paper border border-danger px-4 py-2 text-xs font-bold text-danger hover:bg-red-50 transition cursor-pointer">
+                                            <button type="submit" class="w-full sm:w-auto min-h-[44px] rounded-full bg-paper border border-danger px-4 py-2 text-xs font-bold text-danger hover:bg-red-50 transition cursor-pointer">
                                                 Batalkan Pengajuan
                                             </button>
                                         </form>
@@ -315,8 +315,9 @@
                                     </div>
                                     <a
                                         href="{{ route('konsultasi.lampiran.unduh', [$konsultasi->id, $idx]) }}"
-                                        class="rounded-full bg-ivory border border-line hover:border-accent hover:text-accent p-1.5 text-xs text-ink-soft transition shrink-0"
+                                        class="flex h-11 w-11 items-center justify-center rounded-full bg-ivory border border-line hover:border-accent hover:text-accent text-xs text-ink-soft transition shrink-0"
                                         title="Unduh Berkas Lampiran Kasus"
+                                        aria-label="Unduh Berkas Lampiran Kasus"
                                     >
                                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.25V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -373,11 +374,11 @@
                                 <label class="block text-xs font-bold text-ink mb-1.5">
                                     Beri Penilaian Bintang: <span class="text-accent">*</span>
                                 </label>
-                                <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-1">
                                     @for ($star = 1; $star <= 5; $star++)
-                                        <label class="cursor-pointer">
+                                        <label class="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-amber-50 cursor-pointer transition">
                                             <input type="radio" name="rating" value="{{ $star }}" class="sr-only peer" required {{ $star == 5 ? 'checked' : '' }}>
-                                            <svg class="h-6 w-6 text-neutral-300 peer-checked:text-amber-400 peer-checked:fill-amber-400 hover:text-amber-300 transition" viewBox="0 0 20 20" fill="currentColor">
+                                            <svg class="h-7 w-7 text-neutral-300 peer-checked:text-amber-400 peer-checked:fill-amber-400 hover:text-amber-300 transition" viewBox="0 0 20 20" fill="currentColor">
                                                 <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
                                             </svg>
                                         </label>
@@ -401,7 +402,7 @@
                             <div class="flex justify-end">
                                 <button
                                     type="submit"
-                                    class="rounded-full bg-accent hover:bg-accent-dark px-5 py-2 text-xs font-bold text-white shadow-btn transition"
+                                    class="w-full sm:w-auto min-h-[44px] rounded-full bg-accent hover:bg-accent-dark px-5 py-2 text-xs font-bold text-white shadow-btn transition cursor-pointer"
                                 >
                                     Kirim Ulasan & Penilaian &rarr;
                                 </button>

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.warga')
 
 @section('content')
     @php
@@ -404,29 +404,29 @@
         </div>
     </div>
 
-    {{-- Sticky CTA Bar di Mobile (di atas bottom-nav) --}}
-    <div class="fixed inset-x-0 bottom-20 z-30 px-4 md:hidden pointer-events-none">
-        <div class="pointer-events-auto mx-auto flex max-w-sm items-center justify-between gap-3 rounded-full border border-line bg-paper/95 px-4 py-2.5 shadow-xl backdrop-blur-md">
-            <div>
+    {{-- Sticky CTA Bar di Mobile (di atas bottom-nav, tanpa backdrop-blur sesuai baselineui.md) --}}
+    <div class="fixed inset-x-0 bottom-[84px] z-30 px-3 md:hidden pointer-events-none">
+        <div class="pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-3 rounded-full border border-line bg-paper px-4 py-2 shadow-xl">
+            <div class="min-w-0">
                 <span class="block text-[10px] text-ink-soft">Tarif Reguler</span>
-                <span class="text-xs font-bold text-ink">Rp {{ number_format($advokat->tarif_konsultasi, 0, ',', '.') }} / sesi</span>
+                <span class="block truncate text-xs font-bold text-ink">Rp {{ number_format($advokat->tarif_konsultasi, 0, ',', '.') }} / sesi</span>
             </div>
             @if ($konsultasiAktif)
                 <a
                     href="{{ route('konsultasi.show', $konsultasiAktif->id) }}"
-                    class="rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-white shadow-btn"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-accent px-5 py-2 text-xs font-bold text-white shadow-btn hover:bg-accent-dark transition"
                 >
                     Buka Konsultasi
                 </a>
             @elseif ($advokat->ketersediaan)
                 <a
                     href="{{ route('konsultasi.create', ['advokat' => $advokat->user_id]) }}"
-                    class="rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-white shadow-btn"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-accent px-5 py-2 text-xs font-bold text-white shadow-btn hover:bg-accent-dark transition"
                 >
                     Ajukan Konsultasi
                 </a>
             @else
-                <span class="rounded-full border border-line bg-ivory px-4 py-2 text-xs font-semibold text-ink-soft">
+                <span class="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-line bg-ivory px-4 py-2 text-xs font-semibold text-ink-soft">
                     Sedang Tutup
                 </span>
             @endif

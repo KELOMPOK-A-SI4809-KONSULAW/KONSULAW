@@ -1,7 +1,7 @@
-@extends('layouts.app')
+@extends('layouts.warga')
 
 @section('content')
-<div class="min-h-[80vh] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+<div class="min-h-[80vh] flex flex-col justify-center py-10 pb-24 lg:py-12 px-4 sm:px-6 lg:px-8">
     <div class="sm:mx-auto sm:w-full sm:max-w-md text-center">
         {{-- Ikon Atur Ulang Sandi --}}
         <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white shadow-btn">

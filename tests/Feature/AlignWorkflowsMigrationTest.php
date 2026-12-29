@@ -21,7 +21,7 @@ class AlignWorkflowsMigrationTest extends TestCase
         sort($migrations);
 
         foreach ($migrations as $file) {
-            if (str_ends_with($file, '2026_12_03_090000_align_workflows_with_final_docs.php')) {
+            if (basename($file) >= '2026_12_03_090000_align_workflows_with_final_docs.php') {
                 continue;
             }
 

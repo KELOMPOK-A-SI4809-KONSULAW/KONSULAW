@@ -1,4 +1,6 @@
-@extends('layouts.app')
+@extends('layouts.advokat')
+
+@section('title', 'Profil Advokat — Konsulaw')
 
 @php
     $nama = $user->nama ?? $user->name ?? 'Advokat';
@@ -329,8 +331,8 @@
             <div class="lg:hidden flex gap-2 overflow-x-auto pb-2 scrollbar-none">
                 @foreach($tabs as $key => $label)
                     <a href="{{ route('advokat.profil.edit', ['tab' => $key]) }}"
-                       class="shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition
-                           {{ $tabAktif === $key ? 'bg-accent text-white shadow-btn' : 'bg-paper border border-line text-ink-soft hover:border-accent hover:text-accent' }}">
+                       class="inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 py-2 text-xs font-semibold transition
+                           {{ $tabAktif === $key ? 'bg-navy text-white' : 'bg-paper border border-line text-ink-soft hover:border-navy hover:text-navy' }}">
                         {{ $label }}
                     </a>
                 @endforeach

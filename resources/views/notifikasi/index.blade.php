@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(auth()->user()?->role === 'advokat' ? 'layouts.advokat' : (auth()->user()?->role === 'admin' ? 'layouts.admin' : 'layouts.warga'))
 
 @section('title', 'Notifikasi — Konsulaw')
 
@@ -24,7 +24,7 @@
                 <form method="POST" action="{{ route('notifikasi.baca-semua') }}">
                     @csrf
                     <button type="submit"
-                            class="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent cursor-pointer">
+                            class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent cursor-pointer">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
                         Tandai semua dibaca
                     </button>
@@ -54,8 +54,8 @@
                         @csrf
                         <button type="submit"
                                 class="w-full text-left rounded-[16px] border p-4 sm:p-5 transition cursor-pointer {{ $belumDibaca ? 'border-accent/40 bg-accent-soft/35 hover:border-accent' : 'border-line bg-paper hover:bg-ivory/60' }}">
-                            <div class="flex items-start justify-between gap-3">
-                                <div class="space-y-1">
+                            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
+                                <div class="space-y-1 min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
                                         @if($belumDibaca)
                                             <span class="inline-block h-2 w-2 rounded-full bg-accent shrink-0" aria-hidden="true"></span>

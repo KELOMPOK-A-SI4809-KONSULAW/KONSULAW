@@ -290,6 +290,11 @@ class KonsultasiController extends Controller
         // Otorisasi via KonsultasiPolicy (cegah IDOR)
         Gate::authorize('view', $konsultasi);
 
+        // Sebelum pembayaran lunas, advokat tidak boleh melihat permintaan (flowbisnis.md & transaksi.md)
+        if ($user->role === 'advokat' && $konsultasi->status === Konsultasi::STATUS_MENUNGGU_PEMBAYARAN) {
+            abort(404);
+        }
+
         $sudahLaporLayanan = $user->role === 'masyarakat'
             && Schema::hasTable('laporan')
             && Laporan::where('pelapor_id', $user->id)

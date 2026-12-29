@@ -1,10 +1,9 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
 @section('title', 'Kelola Konten Edukasi Hukum — Admin Konsulaw')
 
 @section('content')
-<div class="min-h-[85vh] bg-ivory py-8 pb-28 sm:py-10 md:pb-16">
-    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
+<div class="mx-auto max-w-6xl space-y-8 pb-10">
         {{-- Header Dashboard Admin Edukasi (Polos Ivory sesuai baselineui.md) --}}
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -22,7 +21,7 @@
             <div class="flex flex-wrap items-center gap-2 self-start">
                 <a
                     href="{{ route('kamus.index') }}"
-                    class="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
+                    class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
                 >
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
@@ -32,7 +31,7 @@
                 </a>
                 <a
                     href="{{ route('admin.profil.edit') }}"
-                    class="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
+                    class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
                 >
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
@@ -101,16 +100,16 @@
         <section class="rounded-[20px] border border-line bg-paper p-5 sm:p-6 shadow-card space-y-6">
             <div class="flex flex-col gap-4 border-b border-line pb-5 lg:flex-row lg:items-center lg:justify-between">
                 {{-- Tab Switcher --}}
-                <div class="inline-flex items-center gap-1.5 rounded-full border border-line bg-ivory p-1 self-start">
+                <div class="inline-flex flex-wrap items-center gap-1.5 rounded-[20px] sm:rounded-full border border-line bg-ivory p-1 self-start">
                     <a
                         href="{{ route('admin.edukasi.index', ['tab' => 'kamus']) }}"
-                        class="rounded-full px-4 py-2 text-xs font-bold transition {{ $tab === 'kamus' ? 'bg-accent text-white shadow-btn' : 'text-ink-soft hover:text-ink' }}"
+                        class="inline-flex min-h-[40px] items-center rounded-full px-4 py-2 text-xs font-bold transition {{ $tab === 'kamus' ? 'bg-accent text-white shadow-btn' : 'text-ink-soft hover:text-ink' }}"
                     >
                         Kamus Hukum ({{ $totalKamus }})
                     </a>
                     <a
                         href="{{ route('admin.edukasi.index', ['tab' => 'peraturan']) }}"
-                        class="rounded-full px-4 py-2 text-xs font-bold transition {{ $tab === 'peraturan' ? 'bg-accent text-white shadow-btn' : 'text-ink-soft hover:text-ink' }}"
+                        class="inline-flex min-h-[40px] items-center rounded-full px-4 py-2 text-xs font-bold transition {{ $tab === 'peraturan' ? 'bg-accent text-white shadow-btn' : 'text-ink-soft hover:text-ink' }}"
                     >
                         Direktori Peraturan ({{ $totalPeraturan }})
                     </a>
@@ -127,14 +126,14 @@
                             name="q"
                             value="{{ $kataKunci }}"
                             placeholder="Cari {{ $tab === 'kamus' ? 'istilah...' : 'nomor / judul...' }}"
-                            class="min-h-[42px] rounded-[14px] border border-line bg-ivory px-3.5 text-xs text-ink placeholder:text-ink-soft/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+                            class="w-full sm:w-auto min-h-[44px] rounded-[14px] border border-line bg-ivory px-3.5 text-xs text-ink placeholder:text-ink-soft/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
                         >
                         <label for="admin-filter-bidang" class="sr-only">Filter bidang hukum</label>
                         <select
                             id="admin-filter-bidang"
                             name="bidang"
                             onchange="this.form.submit()"
-                            class="min-h-[42px] rounded-[14px] border border-line bg-ivory px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+                            class="flex-1 sm:flex-initial min-h-[44px] rounded-[14px] border border-line bg-ivory px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
                         >
                             <option value="">Semua Bidang</option>
                             @foreach ($bidangList as $b)
@@ -143,7 +142,7 @@
                         </select>
                         <button
                             type="submit"
-                            class="min-h-[42px] rounded-full border border-line bg-paper px-4 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent cursor-pointer"
+                            class="min-h-[44px] rounded-full border border-line bg-paper px-4 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent cursor-pointer"
                         >
                             Cari
                         </button>
@@ -154,7 +153,7 @@
                             <button
                                 type="button"
                                 onclick="bukaModalTambahKamus()"
-                                class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-accent px-5 text-xs font-bold text-white shadow-btn transition hover:bg-accent-dark cursor-pointer"
+                                class="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-accent px-5 text-xs font-bold text-white shadow-btn transition hover:bg-accent-dark cursor-pointer"
                             >
                                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -165,7 +164,7 @@
                             <button
                                 type="button"
                                 onclick="bukaModalTambahPeraturan()"
-                                class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-accent px-5 text-xs font-bold text-white shadow-btn transition hover:bg-accent-dark cursor-pointer"
+                                class="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-accent px-5 text-xs font-bold text-white shadow-btn transition hover:bg-accent-dark cursor-pointer"
                             >
                                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -266,15 +265,22 @@
                                 <div class="flex flex-wrap items-center gap-2 pt-1">
                                     <button
                                         type="button"
+                                        onclick="bukaModalLihatKamus(@js($k->istilah), @js($k->bidangHukum?->nama ?? 'Umum'), @js($k->arti_awam), @js($k->contoh ?? '—'))"
+                                        class="inline-flex min-h-[44px] items-center rounded-full border border-line bg-paper px-4 py-1.5 text-xs font-semibold text-ink cursor-pointer"
+                                    >
+                                        Lihat
+                                    </button>
+                                    <button
+                                        type="button"
                                         onclick="bukaModalEditKamus({{ $k->id }}, @js($k->istilah), @js($k->bidang_hukum_id ?? ''), @js($k->arti_awam), @js($k->contoh ?? ''))"
-                                        class="rounded-full border border-line bg-paper px-3.5 py-1.5 text-xs font-semibold text-ink"
+                                        class="inline-flex min-h-[44px] items-center rounded-full border border-line bg-paper px-4 py-1.5 text-xs font-semibold text-ink cursor-pointer"
                                     >
                                         Ubah
                                     </button>
                                     <form method="POST" action="{{ route('admin.edukasi.kamus.destroy', $k->id) }}" onsubmit="return confirm('Hapus istilah ini?')" class="inline">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="rounded-full border border-danger px-3.5 py-1.5 text-xs font-semibold text-danger">
+                                        <button type="submit" class="inline-flex min-h-[44px] items-center rounded-full border border-danger px-4 py-1.5 text-xs font-semibold text-danger cursor-pointer">
                                             Hapus
                                         </button>
                                     </form>
@@ -391,20 +397,20 @@
                                 </div>
                                 <p class="text-xs text-ink-soft leading-relaxed">{{ $p->ringkasan_awam }}</p>
                                 <div class="flex flex-wrap items-center gap-2 pt-1">
-                                    <a href="{{ route('kamus.peraturan.pdf', $p->id) }}" target="_blank" class="rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-ink">
+                                    <a href="{{ route('kamus.peraturan.pdf', $p->id) }}" target="_blank" class="inline-flex min-h-[44px] items-center rounded-full border border-line bg-paper px-4 py-1.5 text-xs font-semibold text-ink">
                                         Lihat PDF
                                     </a>
                                     <button
                                         type="button"
                                         onclick="bukaModalEditPeraturan({{ $p->id }}, @js($p->nomor_tahun), @js($p->judul), @js($p->bidang_hukum_id ?? ''), @js($p->ringkasan_awam), {{ $p->file_pdf_path ? 'true' : 'false' }})"
-                                        class="rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-ink"
+                                        class="inline-flex min-h-[44px] items-center rounded-full border border-line bg-paper px-4 py-1.5 text-xs font-semibold text-ink cursor-pointer"
                                     >
                                         Ubah
                                     </button>
                                     <form method="POST" action="{{ route('admin.edukasi.peraturan.destroy', $p->id) }}" onsubmit="return confirm('Hapus peraturan ini?')" class="inline">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="rounded-full border border-danger px-3 py-1.5 text-xs font-semibold text-danger">
+                                        <button type="submit" class="inline-flex min-h-[44px] items-center rounded-full border border-danger px-4 py-1.5 text-xs font-semibold text-danger cursor-pointer">
                                             Hapus
                                         </button>
                                     </form>
@@ -419,7 +425,6 @@
                 @endif
             @endif
         </section>
-    </div>
 </div>
 
 {{-- ============================================================ --}}
@@ -432,7 +437,7 @@
                 <span id="lihat-kamus-bidang" class="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent-dark"></span>
                 <h3 id="lihat-kamus-istilah" class="mt-2 font-display text-xl font-bold text-ink"></h3>
             </div>
-            <button type="button" onclick="tutupModal('modal-lihat-kamus')" class="rounded-full border border-line p-1.5 text-ink-soft hover:border-accent hover:text-accent cursor-pointer" aria-label="Tutup">
+            <button type="button" onclick="tutupModal('modal-lihat-kamus')" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-ink-soft hover:border-accent hover:text-accent cursor-pointer" aria-label="Tutup">
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
             </button>
         </div>
@@ -457,7 +462,7 @@
     <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-[20px] border border-line bg-paper p-6 shadow-2xl">
         <div class="flex items-center justify-between border-b border-line pb-3">
             <h3 id="modal-kamus-title" class="font-display text-xl font-bold text-ink">Tambah Istilah Kamus Hukum</h3>
-            <button type="button" onclick="tutupModal('modal-form-kamus')" class="rounded-full border border-line p-1.5 text-ink-soft hover:border-accent hover:text-accent cursor-pointer" aria-label="Tutup">
+            <button type="button" onclick="tutupModal('modal-form-kamus')" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-ink-soft hover:border-accent hover:text-accent cursor-pointer" aria-label="Tutup">
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
             </button>
         </div>
@@ -542,7 +547,7 @@
     <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-[20px] border border-line bg-paper p-6 shadow-2xl">
         <div class="flex items-center justify-between border-b border-line pb-3">
             <h3 id="modal-peraturan-title" class="font-display text-xl font-bold text-ink">Tambah Peraturan Perundang-undangan</h3>
-            <button type="button" onclick="tutupModal('modal-form-peraturan')" class="rounded-full border border-line p-1.5 text-ink-soft hover:border-accent hover:text-accent cursor-pointer" aria-label="Tutup">
+            <button type="button" onclick="tutupModal('modal-form-peraturan')" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-ink-soft hover:border-accent hover:text-accent cursor-pointer" aria-label="Tutup">
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
             </button>
         </div>

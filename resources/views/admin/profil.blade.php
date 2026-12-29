@@ -1,13 +1,13 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
 @section('title', 'Profil Administrator & Pusat Kendali — Konsulaw')
 
 @section('content')
+<div class="mx-auto max-w-6xl space-y-6 pb-10">
 {{-- ============================================================ --}}
 {{-- HEADER PROFIL ADMINISTRATOR --}}
 {{-- ============================================================ --}}
-<div class="bg-ivory border-b border-line">
-    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+<div class="rounded-[20px] border border-line bg-paper p-5 sm:p-6 shadow-card">
         <div class="flex flex-col sm:flex-row sm:items-start gap-5">
             {{-- Avatar / Foto Profil Interaktif --}}
             <div class="shrink-0">
@@ -117,7 +117,7 @@
             </a>
 
             {{-- Total Pengguna --}}
-            <div class="rounded-[14px] border border-line bg-paper p-3.5 sm:p-4 shadow-card">
+            <div class="rounded-[14px] border border-line bg-ivory p-3.5 sm:p-4 shadow-card">
                 <span class="text-xs font-semibold text-ink-soft">Total Pengguna</span>
                 <div class="mt-2 flex items-baseline gap-2">
                     <span class="font-display text-2xl font-bold text-ink">{{ $totalUser }}</span>
@@ -125,13 +125,12 @@
                 </div>
             </div>
         </div>
-    </div>
 </div>
 
 {{-- ============================================================ --}}
 {{-- KONTEN UTAMA: NAVIGASI TAB & FORMULIR --}}
 {{-- ============================================================ --}}
-<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8">
+<div class="space-y-6">
     {{-- Notifikasi Flash --}}
     @if(session('success'))
         <div class="mb-6 flex items-start gap-3 rounded-[14px] border border-emerald-300 bg-emerald-50 p-4 text-sm text-success">
@@ -160,10 +159,36 @@
         </div>
     @endif
 
-    {{-- Layout Tab: Sidebar + Konten --}}
+    {{-- Navigasi Tab Mobile (Horizontal Scroll Pills) --}}
+    <div class="md:hidden flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+        <a href="{{ route('admin.profil.edit', ['tab' => 'informasi-pribadi']) }}"
+           class="inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 py-2 text-xs font-semibold transition {{ $tabAktif === 'informasi-pribadi' ? 'bg-accent text-white shadow-btn' : 'border border-line bg-paper text-ink-soft' }}">
+            Informasi Akun
+        </a>
+        <a href="{{ route('admin.profil.edit', ['tab' => 'verifikasi-advokat']) }}"
+           class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition {{ $tabAktif === 'verifikasi-advokat' ? 'bg-accent text-white shadow-btn' : 'border border-line bg-paper text-ink-soft' }}">
+            <span>Verifikasi Advokat</span>
+            @if($totalAdvokatPending > 0)<span class="rounded-full bg-warning px-1.5 py-0.5 text-[10px] font-bold text-white">{{ $totalAdvokatPending }}</span>@endif
+        </a>
+        <a href="{{ route('admin.profil.edit', ['tab' => 'verifikasi-probono']) }}"
+           class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition {{ $tabAktif === 'verifikasi-probono' ? 'bg-accent text-white shadow-btn' : 'border border-line bg-paper text-ink-soft' }}">
+            <span>Verifikasi Pro Bono</span>
+            @if($totalProBonoPending > 0)<span class="rounded-full bg-info px-1.5 py-0.5 text-[10px] font-bold text-white">{{ $totalProBonoPending }}</span>@endif
+        </a>
+        <a href="{{ route('admin.profil.edit', ['tab' => 'manajemen-pengguna']) }}"
+           class="inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 py-2 text-xs font-semibold transition {{ $tabAktif === 'manajemen-pengguna' ? 'bg-accent text-white shadow-btn' : 'border border-line bg-paper text-ink-soft' }}">
+            Daftar Pengguna
+        </a>
+        <a href="{{ route('admin.profil.edit', ['tab' => 'keamanan']) }}"
+           class="inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 py-2 text-xs font-semibold transition {{ $tabAktif === 'keamanan' ? 'bg-accent text-white shadow-btn' : 'border border-line bg-paper text-ink-soft' }}">
+            Keamanan Sandi
+        </a>
+    </div>
+
+    {{-- Layout Tab: Sidebar (Desktop) + Konten --}}
     <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-        {{-- Navigasi Sidebar Tab --}}
-        <div class="md:col-span-1">
+        {{-- Navigasi Sidebar Tab (Desktop) --}}
+        <div class="hidden md:block md:col-span-1">
             <nav class="space-y-1.5 rounded-[20px] border border-line bg-paper p-3 shadow-card sticky top-24">
                 <a href="{{ route('admin.profil.edit', ['tab' => 'informasi-pribadi']) }}"
                    class="flex items-center gap-3 rounded-[12px] px-3.5 py-2.5 text-xs font-semibold transition {{ $tabAktif === 'informasi-pribadi' ? 'bg-accent text-white shadow-btn' : 'text-ink-soft hover:bg-ivory hover:text-ink' }}">
@@ -421,18 +446,19 @@
             {{-- TAB 4: DAFTAR PENGGUNA PLATFORM (FR-15) --}}
             {{-- ======================================================== --}}
             @elseif($tabAktif === 'manajemen-pengguna')
-                <div class="rounded-[20px] border border-line bg-paper p-6 sm:p-8 shadow-card">
-                    <div class="flex items-center justify-between mb-5">
+                <div class="rounded-[20px] border border-line bg-paper p-5 sm:p-8 shadow-card">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
                         <div>
                             <h2 class="font-display text-lg font-bold text-ink">Daftar Pengguna Konsulaw</h2>
                             <p class="text-xs text-ink-soft">Data seluruh akun masyarakat, advokat, dan administrator yang terdaftar.</p>
                         </div>
-                        <span class="rounded-full bg-ivory border border-line px-3 py-1 text-xs font-semibold text-ink">
+                        <span class="self-start rounded-full bg-ivory border border-line px-3 py-1 text-xs font-semibold text-ink">
                             Total: {{ $totalUser }} Akun
                         </span>
                     </div>
 
-                    <div class="overflow-x-auto">
+                    {{-- Desktop Table --}}
+                    <div class="hidden md:block overflow-x-auto">
                         <table class="w-full text-left text-xs">
                             <thead class="border-b border-line bg-ivory/80 text-ink-soft">
                                 <tr>
@@ -445,6 +471,7 @@
                             </thead>
                             <tbody class="divide-y divide-line">
                                 @foreach($daftarPengguna as $p)
+                                    @php $isAktif = ($p->status_akun ?? 'aktif') === 'aktif'; @endphp
                                     <tr class="hover:bg-ivory/40">
                                         <td class="py-3 px-3">
                                             <p class="font-bold text-ink">{{ $p->nama ?? $p->name }}</p>
@@ -462,7 +489,7 @@
                                         <td class="py-3 px-3 text-ink-soft">{{ $p->no_hp ?? '—' }}</td>
                                         <td class="py-3 px-3 text-ink-soft">{{ $p->wilayah?->nama ?? '—' }}</td>
                                         <td class="py-3 px-3">
-                                            <span class="rounded-full bg-emerald-50 text-success border border-emerald-200 px-2 py-0.5 text-[10px] font-bold">
+                                            <span class="rounded-full px-2 py-0.5 text-[10px] font-bold border {{ $isAktif ? 'bg-emerald-50 text-success border-emerald-200' : 'bg-red-50 text-danger border-danger/30' }}">
                                                 {{ ucfirst($p->status_akun ?? 'aktif') }}
                                             </span>
                                         </td>
@@ -470,6 +497,37 @@
                                 @endforeach
                             </tbody>
                         </table>
+                    </div>
+
+                    {{-- Mobile Cards (sesuai baselineui.md: tabel admin di mobile menjadi kartu) --}}
+                    <div class="md:hidden space-y-3">
+                        @foreach($daftarPengguna as $p)
+                            @php $isAktif = ($p->status_akun ?? 'aktif') === 'aktif'; @endphp
+                            <article class="rounded-[14px] border border-line bg-ivory p-4 space-y-2 text-xs">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <p class="font-display font-bold text-sm text-ink truncate">{{ $p->nama ?? $p->name }}</p>
+                                        <p class="text-[11px] text-ink-soft break-all">{{ $p->email }}</p>
+                                    </div>
+                                    <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold border {{ $isAktif ? 'bg-emerald-50 text-success border-emerald-200' : 'bg-red-50 text-danger border-danger/30' }}">
+                                        {{ ucfirst($p->status_akun ?? 'aktif') }}
+                                    </span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 pt-1">
+                                    @if($p->role === 'admin')
+                                        <span class="rounded-full bg-accent-soft text-accent px-2.5 py-0.5 font-bold text-[10px]">ADMIN</span>
+                                    @elseif($p->role === 'advokat')
+                                        <span class="rounded-full bg-amber-100 text-amber-800 px-2.5 py-0.5 font-bold text-[10px]">ADVOKAT</span>
+                                    @else
+                                        <span class="rounded-full bg-blue-50 text-blue-700 px-2.5 py-0.5 font-bold text-[10px]">MASYARAKAT</span>
+                                    @endif
+                                    <span class="text-[11px] text-ink-soft">{{ $p->no_hp ?? 'Tanpa no. HP' }}</span>
+                                    @if($p->wilayah?->nama)
+                                        <span class="text-[11px] text-ink-soft">&bull; {{ $p->wilayah->nama }}</span>
+                                    @endif
+                                </div>
+                            </article>
+                        @endforeach
                     </div>
 
                     <div class="mt-4">
@@ -517,7 +575,7 @@
 
                         <div class="pt-2">
                             <button type="submit"
-                                class="rounded-full bg-accent px-6 py-2.5 text-sm font-bold text-white shadow-btn transition hover:bg-accent-dark cursor-pointer">
+                                class="min-h-[44px] rounded-full bg-accent px-6 py-2.5 text-sm font-bold text-white shadow-btn transition hover:bg-accent-dark cursor-pointer">
                                 Perbarui Kata Sandi
                             </button>
                         </div>
@@ -526,5 +584,6 @@
             @endif
         </div>
     </div>
+</div>
 </div>
 @endsection

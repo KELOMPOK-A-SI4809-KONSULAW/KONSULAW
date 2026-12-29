@@ -8,10 +8,10 @@
 @endphp
 
 @section('content')
-<div class="min-h-[85vh] py-8 sm:py-12 bg-ivory">
+<div class="min-h-[85vh] py-8 pb-24 sm:py-12 bg-ivory">
     <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         {{-- Header & Progress Langkah --}}
-        <div class="mb-8 text-center sm:text-left sm:flex sm:items-end sm:justify-between border-b border-line pb-6">
+        <div class="mb-8 text-left sm:flex sm:items-end sm:justify-between gap-4 border-b border-line pb-6">
             <div>
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent-dark">
                     <svg class="h-3.5 w-3.5 text-accent" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
@@ -27,21 +27,21 @@
                 </p>
             </div>
 
-            {{-- Stepper Pill Indicators --}}
-            <div class="mt-4 sm:mt-0 flex items-center justify-center sm:justify-end gap-2 text-xs font-bold">
-                <span id="step-badge-1" class="step-pill rounded-full px-3 py-1 bg-accent text-white shadow-btn transition">
+            {{-- Stepper Pill Indicators (Scrollable di Mobile 360px agar tidak overflow) --}}
+            <div class="mt-4 sm:mt-0 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs font-bold shrink-0">
+                <span id="step-badge-1" class="step-pill shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 bg-accent text-white shadow-btn transition">
                     1. Pilih Advokat
                 </span>
-                <span class="text-ink-soft/40">&rarr;</span>
-                <span id="step-badge-2" class="step-pill rounded-full px-3 py-1 bg-paper border border-line text-ink-soft transition">
+                <span class="text-ink-soft/40 shrink-0">&rarr;</span>
+                <span id="step-badge-2" class="step-pill shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 bg-paper border border-line text-ink-soft transition">
                     2. Jenis Layanan
                 </span>
-                <span class="text-ink-soft/40">&rarr;</span>
-                <span id="step-badge-3" class="step-pill rounded-full px-3 py-1 bg-paper border border-line text-ink-soft transition">
+                <span class="text-ink-soft/40 shrink-0">&rarr;</span>
+                <span id="step-badge-3" class="step-pill shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 bg-paper border border-line text-ink-soft transition">
                     3. Isi Kasus
                 </span>
-                <span class="text-ink-soft/40">&rarr;</span>
-                <span id="step-badge-4" class="step-pill rounded-full px-3 py-1 bg-paper border border-line text-ink-soft transition">
+                <span class="text-ink-soft/40 shrink-0">&rarr;</span>
+                <span id="step-badge-4" class="step-pill shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 bg-paper border border-line text-ink-soft transition">
                     4. Konfirmasi
                 </span>
             </div>
@@ -106,12 +106,12 @@
                         </div>
 
                         {{-- Filter Pencarian Cepat --}}
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
                             <input
                                 type="text"
                                 id="cari-advokat-input"
                                 placeholder="Cari nama advokat..."
-                                class="rounded-full border border-line bg-ivory px-3.5 py-1.5 text-xs text-ink placeholder:text-ink-soft/60 focus:border-accent focus:bg-paper focus:outline-none"
+                                class="w-full sm:w-56 min-h-[44px] rounded-full border border-line bg-ivory px-4 py-2 text-xs text-ink placeholder:text-ink-soft/60 focus:border-accent focus:bg-paper focus:outline-none"
                                 onkeyup="filterAdvokatList()"
                             >
                         </div>
@@ -206,7 +206,7 @@
                             id="btn-next-step-1"
                             onclick="keLangkah(2)"
                             disabled
-                            class="rounded-full bg-accent hover:bg-accent-dark disabled:opacity-40 disabled:cursor-not-allowed px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-btn transition"
+                            class="w-full sm:w-auto min-h-[48px] rounded-full bg-accent hover:bg-accent-dark disabled:opacity-40 disabled:cursor-not-allowed px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-btn transition cursor-pointer"
                         >
                             Lanjutkan ke Jenis Layanan &rarr;
                         </button>
@@ -270,8 +270,8 @@
                                     Rp {{ number_format($advokatTerpilih?->profilAdvokat?->tarif_konsultasi ?? 0, 0, ',', '.') }}
                                 </p>
                                 <p class="mt-2 text-[11px] text-ink-soft leading-relaxed">
-                                    &bull; <strong>Bayar setelah advokat menerima</strong> permohonan Anda.<br>
-                                    &bull; Akses chat aktif otomatis setelah pembayaran lunas.<br>
+                                    &bull; <strong>Bayar terlebih dahulu melalui Midtrans</strong> agar permintaan diteruskan ke advokat.<br>
+                                    &bull; Ruang chat dibuka setelah advokat menerima permohonan Anda.<br>
                                     &bull; Tanpa perlu unggah surat keterangan ekonomi.
                                 </p>
                             </div>
@@ -379,11 +379,11 @@
                     </div>
 
                     {{-- Tombol Navigasi Langkah 2 --}}
-                    <div class="mt-8 pt-4 border-t border-line flex items-center justify-between">
+                    <div class="mt-8 pt-4 border-t border-line flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
                         <button
                             type="button"
                             onclick="keLangkah(1)"
-                            class="rounded-full border border-line bg-paper px-5 py-2.5 text-xs sm:text-sm font-semibold text-ink-soft hover:text-ink transition"
+                            class="w-full sm:w-auto min-h-[44px] rounded-full border border-line bg-paper px-5 py-2.5 text-xs sm:text-sm font-semibold text-ink-soft hover:text-ink transition cursor-pointer"
                         >
                             &larr; Kembali
                         </button>
@@ -392,7 +392,7 @@
                             type="button"
                             id="btn-next-step-2"
                             onclick="keLangkah(3)"
-                            class="rounded-full bg-accent hover:bg-accent-dark px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-btn transition"
+                            class="w-full sm:w-auto min-h-[48px] rounded-full bg-accent hover:bg-accent-dark px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-btn transition cursor-pointer"
                         >
                             Lanjutkan ke Isi Kasus &rarr;
                         </button>
@@ -524,11 +524,11 @@
                     </div>
 
                     {{-- Tombol Navigasi Langkah 3 --}}
-                    <div class="mt-8 pt-4 border-t border-line flex items-center justify-between">
+                    <div class="mt-8 pt-4 border-t border-line flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
                         <button
                             type="button"
                             onclick="keLangkah(2)"
-                            class="rounded-full border border-line bg-paper px-5 py-2.5 text-xs sm:text-sm font-semibold text-ink-soft hover:text-ink transition"
+                            class="w-full sm:w-auto min-h-[44px] rounded-full border border-line bg-paper px-5 py-2.5 text-xs sm:text-sm font-semibold text-ink-soft hover:text-ink transition cursor-pointer"
                         >
                             &larr; Kembali
                         </button>
@@ -537,7 +537,7 @@
                             type="button"
                             id="btn-next-step-3"
                             onclick="keLangkah(4)"
-                            class="rounded-full bg-accent hover:bg-accent-dark px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-btn transition"
+                            class="w-full sm:w-auto min-h-[48px] rounded-full bg-accent hover:bg-accent-dark px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-btn transition cursor-pointer"
                         >
                             Tinjau & Kirim &rarr;
                         </button>
@@ -614,11 +614,11 @@
                     </div>
 
                     {{-- Tombol Navigasi Langkah 4 & Submit Form --}}
-                    <div class="mt-8 pt-4 border-t border-line flex items-center justify-between">
+                    <div class="mt-8 pt-4 border-t border-line flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
                         <button
                             type="button"
                             onclick="keLangkah(3)"
-                            class="rounded-full border border-line bg-paper px-5 py-2.5 text-xs sm:text-sm font-semibold text-ink-soft hover:text-ink transition"
+                            class="w-full sm:w-auto min-h-[44px] rounded-full border border-line bg-paper px-5 py-2.5 text-xs sm:text-sm font-semibold text-ink-soft hover:text-ink transition cursor-pointer"
                         >
                             &larr; Kembali Edit Kasus
                         </button>
@@ -626,7 +626,7 @@
                         <button
                             type="submit"
                             id="btn-submit-konsultasi"
-                            class="rounded-full bg-accent hover:bg-accent-dark px-7 py-3 text-xs sm:text-sm font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95"
+                            class="w-full sm:w-auto min-h-[48px] rounded-full bg-accent hover:bg-accent-dark px-7 py-3 text-xs sm:text-sm font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95 cursor-pointer"
                         >
                             Lanjut ke Pembayaran &rarr;
                         </button>

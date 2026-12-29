@@ -1,7 +1,7 @@
-@extends('layouts.app')
+@extends('layouts.warga')
 
 @section('content')
-<div class="min-h-[85vh] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+<div class="min-h-[85vh] flex flex-col justify-center py-10 pb-24 lg:py-12 px-4 sm:px-6 lg:px-8">
     <div class="sm:mx-auto sm:w-full sm:max-w-xl text-center">
         {{-- Ikon Lambang Pendaftaran --}}
         <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white shadow-btn">
@@ -215,7 +215,7 @@
                 </p>
                 <a
                     href="{{ route('login') }}"
-                    class="mt-2.5 inline-flex items-center justify-center w-full rounded-full border border-line bg-paper px-5 py-2.5 text-xs sm:text-sm font-semibold text-ink transition hover:border-accent hover:text-accent"
+                    class="mt-2.5 inline-flex min-h-[44px] items-center justify-center w-full rounded-full border border-line bg-paper px-5 py-2.5 text-xs sm:text-sm font-semibold text-ink transition hover:border-accent hover:text-accent"
                 >
                     Masuk ke Akun Anda
                 </a>

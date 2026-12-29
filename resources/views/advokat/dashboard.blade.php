@@ -54,7 +54,7 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                 {{-- Form Toggle Ketersediaan --}}
                 <form action="{{ route('advokat.layanan.update') }}" method="POST" class="inline">
                     @csrf
@@ -62,7 +62,7 @@
                     <input type="hidden" name="ketersediaan" value="{{ $profil->ketersediaan ? '0' : '1' }}">
                     <button
                         type="submit"
-                        class="rounded-full px-4 py-2 text-xs font-bold border transition flex items-center gap-2 shadow-2xs {{ $profil->ketersediaan ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100' : 'bg-paper border-line text-ink-soft hover:text-ink' }}"
+                        class="min-h-[44px] rounded-full px-4 py-2 text-xs font-bold border transition flex items-center gap-2 shadow-2xs cursor-pointer {{ $profil->ketersediaan ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100' : 'bg-paper border-line text-ink-soft hover:text-ink' }}"
                         title="Klik untuk mengubah ketersediaan menerima klien baru"
                     >
                         <span class="h-2 w-2 rounded-full {{ $profil->ketersediaan ? 'bg-success animate-pulse' : 'bg-neutral-400' }}"></span>
@@ -72,7 +72,7 @@
 
                 <a
                     href="{{ route('advokat.profil.edit') }}"
-                    class="rounded-full bg-paper border border-line hover:border-accent hover:text-accent px-4 py-2 text-xs font-bold text-ink transition shadow-2xs"
+                    class="inline-flex min-h-[44px] items-center rounded-full bg-paper border border-line hover:border-accent hover:text-accent px-4 py-2 text-xs font-bold text-ink transition shadow-2xs"
                 >
                     Edit Profil &amp; Tarif &rarr;
                 </a>
@@ -164,7 +164,7 @@
         {{-- BAGIAN 1: ANTREAN PERMINTAAN KONSULTASI MASUK (B2.3, B2.4) --}}
         {{-- ============================================================ --}}
         <div class="rounded-[24px] border border-line bg-paper p-6 sm:p-8 shadow-card">
-            <div class="flex items-center justify-between border-b border-line pb-4 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4 mb-6">
                 <div>
                     <h2 class="font-display text-lg sm:text-xl font-bold text-ink">
                         Permintaan Konsultasi Masuk
@@ -216,13 +216,13 @@
                             </div>
 
                             {{-- Tombol Aksi Terima & Tolak --}}
-                            <div class="flex items-center gap-2 shrink-0">
+                            <div class="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
                                 {{-- Tombol Terima --}}
-                                <form action="{{ route('advokat.konsultasi.terima', $item->id) }}" method="POST" onsubmit="return confirm('Apakah Anda bersedia menerima permohonan konsultasi ini?')">
+                                <form action="{{ route('advokat.konsultasi.terima', $item->id) }}" method="POST" class="flex-1 sm:flex-initial" onsubmit="return confirm('Apakah Anda bersedia menerima permohonan konsultasi ini?')">
                                     @csrf
                                     <button
                                         type="submit"
-                                        class="rounded-full bg-accent hover:bg-accent-dark px-4 py-2 text-xs font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95 flex items-center gap-1.5"
+                                        class="w-full sm:w-auto min-h-[44px] justify-center rounded-full bg-accent hover:bg-accent-dark px-4 py-2 text-xs font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95 flex items-center gap-1.5 cursor-pointer"
                                     >
                                         &check; Terima Permintaan
                                     </button>
@@ -232,7 +232,7 @@
                                 <button
                                     type="button"
                                     onclick="bukaModalTolak({{ $item->id }}, '{{ addslashes($item->judul) }}')"
-                                    class="rounded-full border border-line bg-paper hover:bg-red-50 hover:border-danger hover:text-danger px-3.5 py-2 text-xs font-bold text-ink-soft transition shadow-2xs"
+                                    class="min-h-[44px] rounded-full border border-line bg-paper hover:bg-red-50 hover:border-danger hover:text-danger px-4 py-2 text-xs font-bold text-ink-soft transition shadow-2xs cursor-pointer"
                                 >
                                     Tolak &times;
                                 </button>
@@ -286,7 +286,7 @@
         {{-- BAGIAN 2: KONSULTASI BERLANGSUNG (CHAT AKTIF) --}}
         {{-- ============================================================ --}}
         <div class="rounded-[24px] border border-line bg-paper p-6 sm:p-8 shadow-card">
-            <div class="flex items-center justify-between border-b border-line pb-4 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4 mb-6">
                 <div>
                     <h2 class="font-display text-lg sm:text-xl font-bold text-ink">
                         Konsultasi Sedang Berlangsung
@@ -321,10 +321,10 @@
                             </p>
                         </div>
 
-                        <div class="flex items-center gap-2 shrink-0">
+                        <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                             <a
                                 href="{{ route('konsultasi.chat', $aktif->id) }}"
-                                class="rounded-full bg-accent hover:bg-accent-dark px-4 py-2 text-xs font-bold text-white shadow-btn transition flex items-center gap-1.5"
+                                class="w-full sm:w-auto min-h-[44px] justify-center rounded-full bg-accent hover:bg-accent-dark px-4 py-2 text-xs font-bold text-white shadow-btn transition flex items-center gap-1.5"
                             >
                                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a.75.75 0 0 1-.974-.94 5.942 5.942 0 0 0 .97-2.73A8.77 8.77 0 0 1 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" />
@@ -354,20 +354,20 @@
 
                 <div class="divide-y divide-line text-xs">
                     @foreach ($riwayatKonsultasi as $rk)
-                        <div class="py-3 flex items-center justify-between gap-4">
-                            <div>
+                        <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+                            <div class="min-w-0">
                                 <h4 class="font-bold text-ink">{{ $rk->judul }}</h4>
                                 <p class="text-ink-soft mt-0.5">
                                     Klien: {{ $rk->masyarakat->nama ?? $rk->masyarakat->name }} &bull; Status: <strong class="capitalize">{{ $rk->status }}</strong>
                                 </p>
                             </div>
-                            <div class="flex items-center gap-2 shrink-0">
+                            <div class="flex items-center gap-3 shrink-0">
                                 @if ($rk->ulasan)
                                     <span class="inline-flex items-center gap-1 text-amber-500 font-bold">
                                         ★ {{ $rk->ulasan->rating }}.0
                                     </span>
                                 @endif
-                                <a href="{{ route('konsultasi.show', $rk->id) }}" class="text-xs font-semibold text-accent hover:underline">
+                                <a href="{{ route('konsultasi.show', $rk->id) }}" class="inline-flex min-h-[40px] items-center text-xs font-semibold text-accent hover:underline">
                                     Rincian &rarr;
                                 </a>
                             </div>
@@ -380,9 +380,9 @@
 </div>
 
 {{-- ============================================================ --}}
-{{-- MODAL TOLAK PERMINTAAN KONSULTASI (Wajib Alasan Penolakan) --}}
+{{-- MODAL TOLAK PERMINTAAN KONSULTASI (Alasan Opsional maks 200 karakter sesuai flowbisnis.md) --}}
 {{-- ============================================================ --}}
-<div id="modal-tolak" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs hidden">
+<div id="modal-tolak" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-dark/65 hidden">
     <div class="rounded-[24px] border border-line bg-paper max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-4">
         <div>
             <h3 class="font-display text-lg font-bold text-ink">
@@ -395,14 +395,13 @@
             @csrf
             <div>
                 <label for="alasan_penolakan" class="block text-xs sm:text-sm font-bold text-ink">
-                    Alasan Penolakan <span class="text-accent">*</span>
+                    Alasan Penolakan <span class="text-xs font-normal text-ink-soft">(Opsional, maks. 200 karakter)</span>
                 </label>
                 <textarea
                     name="alasan_penolakan"
                     id="alasan_penolakan"
                     rows="4"
-                    required
-                    minlength="5"
+                    maxlength="200"
                     placeholder="Contoh: Permasalahan di luar spesialisasi hukum kami, atau sedang menangani perkara pihak terkait (konflik kepentingan)..."
                     class="mt-1.5 w-full rounded-[14px] border border-line bg-ivory p-3.5 text-xs text-ink placeholder:text-ink-soft/60 focus:border-accent focus:bg-paper focus:outline-none"
                 ></textarea>
@@ -411,17 +410,17 @@
                 </p>
             </div>
 
-            <div class="mt-6 flex items-center justify-end gap-3">
+            <div class="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
                 <button
                     type="button"
                     onclick="tutupModalTolak()"
-                    class="rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink-soft hover:text-ink transition"
+                    class="min-h-[44px] rounded-full border border-line bg-paper px-5 py-2 text-xs font-semibold text-ink-soft hover:text-ink transition cursor-pointer"
                 >
                     Batal
                 </button>
                 <button
                     type="submit"
-                    class="rounded-full bg-danger hover:bg-red-700 px-5 py-2 text-xs font-bold text-white shadow-btn transition"
+                    class="min-h-[44px] rounded-full bg-danger hover:opacity-90 px-5 py-2 text-xs font-bold text-white shadow-btn transition cursor-pointer"
                 >
                     Konfirmasi Penolakan &rarr;
                 </button>

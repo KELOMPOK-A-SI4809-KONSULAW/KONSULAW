@@ -87,8 +87,8 @@
                     @endif
                 </div>
 
-                <div class="mt-2 flex flex-wrap items-center gap-4 text-xs text-ink-soft">
-                    <span>{{ $user->email }}</span>
+                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
+                    <span class="break-all">{{ $user->email }}</span>
                     <span>&bull;</span>
                     <span>{{ $user->no_hp ?? 'No. HP belum diatur' }}</span>
                     <span>&bull;</span>
@@ -96,7 +96,7 @@
                 </div>
 
                 {{-- Ringkasan Sesi Konsultasi --}}
-                <div class="mt-4 flex items-center gap-4 text-xs">
+                <div class="mt-4 flex flex-wrap items-center gap-2 sm:gap-4 text-xs">
                     <div class="rounded-full bg-paper border border-line px-3.5 py-1 text-ink-soft">
                         <strong class="text-ink font-bold">{{ $totalBerjalan }}</strong> Konsultasi Berlangsung
                     </div>
@@ -110,7 +110,7 @@
             <div class="shrink-0 sm:self-center">
                 <a
                     href="{{ route('konsultasi.create') }}"
-                    class="rounded-full bg-accent hover:bg-accent-dark px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95 flex items-center gap-2"
+                    class="w-full sm:w-auto min-h-[44px] justify-center rounded-full bg-accent hover:bg-accent-dark px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95 flex items-center gap-2"
                 >
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -125,7 +125,7 @@
 {{-- ============================================================ --}}
 {{-- KONTEN UTAMA BER-TAB --}}
 {{-- ============================================================ --}}
-<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8">
+<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-12">
     {{-- Alerts --}}
     @if (session('success'))
         <div class="mb-6 rounded-[16px] bg-emerald-50 border border-emerald-200 p-4 text-xs sm:text-sm text-emerald-800 flex items-start gap-3">
@@ -163,11 +163,11 @@
     @endif
 
     {{-- Navigasi Tab (Pills) --}}
-    <div class="flex items-center gap-2 overflow-x-auto pb-4 border-b border-line mb-8">
+    <div class="flex items-center gap-2 overflow-x-auto pb-4 border-b border-line mb-8 scrollbar-none">
         @foreach ($tabs as $key => $label)
             <a
                 href="{{ route('masyarakat.profil.edit', ['tab' => $key]) }}"
-                class="rounded-full px-4 py-2 text-xs sm:text-sm font-bold whitespace-nowrap transition {{ $tabAktif === $key ? 'bg-accent text-white shadow-btn' : 'bg-paper border border-line text-ink-soft hover:text-accent hover:border-accent' }}"
+                class="inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-xs sm:text-sm font-bold whitespace-nowrap transition {{ $tabAktif === $key ? 'bg-accent text-white shadow-btn' : 'bg-paper border border-line text-ink-soft hover:text-accent hover:border-accent' }}"
             >
                 {{ $label }}
             </a>
@@ -307,7 +307,7 @@
     @elseif ($tabAktif === 'status-layanan')
         <div class="space-y-6 max-w-3xl">
             <div class="rounded-[20px] border border-line bg-paper p-6 sm:p-8 shadow-card">
-                <div class="flex items-start justify-between gap-4 border-b border-line pb-5">
+                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-line pb-5">
                     <div>
                         <h2 class="font-display text-lg sm:text-xl font-bold text-ink">
                             Status Layanan Bantuan Hukum Pro Bono
@@ -542,7 +542,7 @@
         <div class="space-y-6">
             {{-- Filter Status Bar --}}
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div class="flex items-center gap-1.5 overflow-x-auto pb-2">
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none">
                     @php
                         $statusQuery = request('status', 'semua');
                         $filters = [
@@ -558,7 +558,7 @@
                     @foreach ($filters as $fKey => $fLabel)
                         <a
                             href="{{ route('masyarakat.profil.edit', ['tab' => 'konsultasi-saya', 'status' => $fKey]) }}"
-                            class="rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition {{ $statusQuery === $fKey ? 'bg-ink text-white' : 'bg-paper border border-line text-ink-soft hover:text-ink' }}"
+                            class="inline-flex min-h-[40px] items-center rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition {{ $statusQuery === $fKey ? 'bg-ink text-white' : 'bg-paper border border-line text-ink-soft hover:text-ink' }}"
                         >
                             {{ $fLabel }}
                         </a>
@@ -567,7 +567,7 @@
 
                 <a
                     href="{{ route('konsultasi.create') }}"
-                    class="rounded-full bg-accent hover:bg-accent-dark px-4 py-2 text-xs font-bold text-white shadow-btn transition shrink-0"
+                    class="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center rounded-full bg-accent hover:bg-accent-dark px-5 py-2 text-xs font-bold text-white shadow-btn transition shrink-0"
                 >
                     + Ajukan Baru
                 </a>
@@ -612,11 +612,11 @@
                         </div>
 
                         {{-- Tombol Aksi Cerdas (B4.4) --}}
-                        <div class="flex items-center gap-2 shrink-0">
+                        <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                             @if ($k->status === 'berlangsung')
                                 <a
                                     href="{{ route('konsultasi.chat', $k->id) }}"
-                                    class="rounded-full bg-accent hover:bg-accent-dark px-4 py-2 text-xs font-bold text-white shadow-btn transition flex items-center gap-1.5"
+                                    class="w-full sm:w-auto min-h-[44px] justify-center rounded-full bg-accent hover:bg-accent-dark px-4 py-2 text-xs font-bold text-white shadow-btn transition flex items-center gap-1.5"
                                 >
                                     <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a.75.75 0 0 1-.974-.94 5.942 5.942 0 0 0 .97-2.73A8.77 8.77 0 0 1 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" />
@@ -626,21 +626,21 @@
                             @elseif ($k->status === 'menunggu_pembayaran')
                                 <a
                                     href="{{ route('pembayaran.show', $k->id) }}"
-                                    class="rounded-full bg-accent hover:bg-accent-dark px-4 py-2 text-xs font-bold text-white shadow-btn transition"
+                                    class="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center rounded-full bg-accent hover:bg-accent-dark px-5 py-2 text-xs font-bold text-white shadow-btn transition"
                                 >
                                     Bayar Sekarang &rarr;
                                 </a>
                             @elseif ($k->status === 'selesai')
                                 <a
                                     href="{{ route('konsultasi.show', $k->id) }}"
-                                    class="rounded-full border border-line bg-paper hover:bg-ivory px-3.5 py-1.5 text-xs font-bold text-ink transition shadow-2xs"
+                                    class="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center rounded-full border border-line bg-paper hover:bg-ivory px-4 py-2 text-xs font-bold text-ink transition shadow-2xs"
                                 >
                                     {{ $k->ulasan ? 'Lihat Ulasan' : 'Beri Rating ★' }}
                                 </a>
                             @else
                                 <a
                                     href="{{ route('konsultasi.show', $k->id) }}"
-                                    class="rounded-full border border-line bg-paper hover:bg-ivory px-3.5 py-1.5 text-xs font-semibold text-ink-soft hover:text-ink transition"
+                                    class="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center rounded-full border border-line bg-paper hover:bg-ivory px-4 py-2 text-xs font-semibold text-ink-soft hover:text-ink transition"
                                 >
                                     Lihat Rincian &rarr;
                                 </a>

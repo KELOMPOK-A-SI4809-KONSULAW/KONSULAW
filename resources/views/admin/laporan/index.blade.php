@@ -115,16 +115,16 @@
     <section class="rounded-[20px] border border-line bg-paper p-5 sm:p-6 shadow-card space-y-6">
         <div class="flex flex-col gap-4 border-b border-line pb-5 lg:flex-row lg:items-center lg:justify-between">
             {{-- Tab Switcher --}}
-            <div class="inline-flex items-center gap-1.5 rounded-full border border-line bg-ivory p-1 self-start">
+            <div class="inline-flex flex-wrap items-center gap-1.5 rounded-[20px] sm:rounded-full border border-line bg-ivory p-1 self-start">
                 <a
                     href="{{ route('admin.laporan.index', ['tab' => 'laporan']) }}"
-                    class="rounded-full px-4 py-2 text-xs font-bold transition {{ $tab === 'laporan' ? 'bg-accent text-white shadow-btn' : 'text-ink-soft hover:text-ink' }}"
+                    class="inline-flex min-h-[40px] items-center rounded-full px-4 py-2 text-xs font-bold transition {{ $tab === 'laporan' ? 'bg-accent text-white shadow-btn' : 'text-ink-soft hover:text-ink' }}"
                 >
                     Laporan Pengguna ({{ $totalBaru + $totalDiproses + $totalSelesai }})
                 </a>
                 <a
                     href="{{ route('admin.laporan.index', ['tab' => 'ulasan']) }}"
-                    class="rounded-full px-4 py-2 text-xs font-bold transition {{ $tab === 'ulasan' ? 'bg-accent text-white shadow-btn' : 'text-ink-soft hover:text-ink' }}"
+                    class="inline-flex min-h-[40px] items-center rounded-full px-4 py-2 text-xs font-bold transition {{ $tab === 'ulasan' ? 'bg-accent text-white shadow-btn' : 'text-ink-soft hover:text-ink' }}"
                 >
                     Moderasi Ulasan
                 </a>
@@ -141,7 +141,7 @@
                     name="q"
                     value="{{ $kataKunci }}"
                     placeholder="{{ $tab === 'laporan' ? 'Cari pelapor / alasan...' : 'Cari komentar / nama...' }}"
-                    class="min-h-[42px] rounded-[14px] border border-line bg-ivory px-3.5 text-xs text-ink placeholder:text-ink-soft/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+                    class="w-full sm:w-auto min-h-[44px] rounded-[14px] border border-line bg-ivory px-3.5 text-xs text-ink placeholder:text-ink-soft/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
                 >
 
                 @if ($tab === 'laporan')
@@ -150,7 +150,7 @@
                         id="filter-status-laporan"
                         name="status"
                         onchange="this.form.submit()"
-                        class="min-h-[42px] rounded-[14px] border border-line bg-ivory px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+                        class="flex-1 sm:flex-initial min-h-[44px] rounded-[14px] border border-line bg-ivory px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
                     >
                         <option value="semua" @selected($filterStatus === 'semua')>Semua Status</option>
                         <option value="baru" @selected($filterStatus === 'baru')>Baru</option>
@@ -163,7 +163,7 @@
                         id="filter-tipe-laporan"
                         name="target_tipe"
                         onchange="this.form.submit()"
-                        class="min-h-[42px] rounded-[14px] border border-line bg-ivory px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+                        class="flex-1 sm:flex-initial min-h-[44px] rounded-[14px] border border-line bg-ivory px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
                     >
                         <option value="semua" @selected($filterTipe === 'semua')>Semua Target</option>
                         <option value="advokat" @selected($filterTipe === 'advokat')>Profil Advokat</option>
@@ -176,7 +176,7 @@
                         id="filter-status-ulasan"
                         name="status_moderasi"
                         onchange="this.form.submit()"
-                        class="min-h-[42px] rounded-[14px] border border-line bg-ivory px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+                        class="flex-1 sm:flex-initial min-h-[44px] rounded-[14px] border border-line bg-ivory px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
                     >
                         <option value="semua" @selected($filterModerasi === 'semua')>Semua Status</option>
                         <option value="disetujui" @selected($filterModerasi === 'disetujui')>Disetujui</option>
@@ -187,7 +187,7 @@
 
                 <button
                     type="submit"
-                    class="min-h-[42px] rounded-full border border-line bg-paper px-4 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent cursor-pointer"
+                    class="min-h-[44px] rounded-full border border-line bg-paper px-4 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent cursor-pointer"
                 >
                     Cari
                 </button>
@@ -195,7 +195,7 @@
                 @if ($kataKunci !== '' || $filterStatus !== 'semua' || $filterTipe !== 'semua' || $filterModerasi !== 'semua')
                     <a
                         href="{{ route('admin.laporan.index', ['tab' => $tab]) }}"
-                        class="inline-flex min-h-[42px] items-center rounded-full border border-line bg-ivory px-3.5 text-xs font-semibold text-ink-soft hover:text-accent transition"
+                        class="inline-flex min-h-[44px] items-center rounded-full border border-line bg-ivory px-3.5 text-xs font-semibold text-ink-soft hover:text-accent transition"
                     >
                         Reset
                     </a>
@@ -516,7 +516,7 @@
                 <span id="laporan-modal-tipe" class="inline-flex rounded-full bg-accent-soft px-3 py-0.5 text-[11px] font-bold text-accent-dark"></span>
                 <h2 id="modal-laporan-title" class="mt-2 font-display text-xl font-bold text-ink">Tindak Lanjut Laporan</h2>
             </div>
-            <button type="button" onclick="tutupModal('modal-tindak-lanjut-laporan')" class="rounded-full p-2 text-ink-soft hover:bg-ivory hover:text-ink cursor-pointer" aria-label="Tutup modal">
+            <button type="button" onclick="tutupModal('modal-tindak-lanjut-laporan')" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-ivory hover:text-ink cursor-pointer" aria-label="Tutup modal">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                 </svg>
@@ -591,7 +591,7 @@
                 <span class="inline-flex rounded-full bg-accent-soft px-3 py-0.5 text-[11px] font-bold text-accent-dark">Moderasi Ulasan</span>
                 <h2 id="modal-ulasan-title" class="mt-2 font-display text-xl font-bold text-ink">Kelola Status Ulasan</h2>
             </div>
-            <button type="button" onclick="tutupModal('modal-moderasi-ulasan')" class="rounded-full p-2 text-ink-soft hover:bg-ivory hover:text-ink cursor-pointer" aria-label="Tutup modal">
+            <button type="button" onclick="tutupModal('modal-moderasi-ulasan')" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-ivory hover:text-ink cursor-pointer" aria-label="Tutup modal">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                 </svg>

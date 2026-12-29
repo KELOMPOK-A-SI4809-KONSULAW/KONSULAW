@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.warga')
 
 @section('content')
     @php
@@ -104,7 +104,7 @@
                 @if ($hasFilter)
                     <a
                         href="{{ route('advokat.index') }}"
-                        class="text-xs font-semibold text-accent hover:text-accent-dark underline underline-offset-2"
+                        class="inline-flex min-h-[44px] items-center px-2 text-xs font-semibold text-accent hover:text-accent-dark underline underline-offset-2"
                     >
                         Reset filter
                     </a>

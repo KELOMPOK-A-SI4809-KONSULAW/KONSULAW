@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(auth()->user()?->role === 'advokat' ? 'layouts.advokat' : 'layouts.warga')
 
 @section('title', 'Ruang Chat Konsultasi: ' . $konsultasi->judul . ' — Konsulaw')
 
@@ -14,15 +14,15 @@
 @endphp
 
 @section('content')
-<div class="min-h-[85vh] py-6 sm:py-8 bg-ivory">
-    <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+<div class="min-h-[80vh] py-4 pb-24 sm:py-8 bg-ivory">
+    <div class="mx-auto max-w-4xl px-3 sm:px-6 lg:px-8">
         {{-- Chat Room Card Wrapper --}}
-        <div class="rounded-[24px] border border-line bg-paper shadow-card overflow-hidden flex flex-col h-[75vh] min-h-[550px]">
+        <div class="rounded-[20px] sm:rounded-[24px] border border-line bg-paper shadow-card overflow-hidden flex flex-col h-[calc(100dvh-13.5rem)] sm:h-[75vh] min-h-[420px] sm:min-h-[550px]">
             {{-- 1. Top Bar / Header Chat --}}
-            <div class="border-b border-line bg-ivory/80 px-5 py-3.5 flex items-center justify-between gap-3 shrink-0">
-                <div class="flex items-center gap-3 min-w-0">
-                    <a href="{{ route('konsultasi.show', $konsultasi->id) }}" class="p-1 rounded-full text-ink-soft hover:text-accent hover:bg-paper transition" title="Kembali ke Rincian Kasus">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <div class="border-b border-line bg-ivory/80 px-3 sm:px-5 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 shrink-0">
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                    <a href="{{ route('konsultasi.show', $konsultasi->id) }}" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:text-accent hover:bg-paper transition" title="Kembali ke Rincian Kasus" aria-label="Kembali ke Rincian Kasus">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
                         </svg>
                     </a>
@@ -97,7 +97,7 @@
                                 @csrf
                                 <button
                                     type="submit"
-                                    class="min-h-[40px] rounded-full border border-line bg-paper hover:bg-red-50 hover:border-danger hover:text-danger px-3.5 py-1.5 text-xs font-bold text-ink-soft transition shadow-2xs cursor-pointer"
+                                    class="min-h-[44px] rounded-full border border-line bg-paper hover:bg-red-50 hover:border-danger hover:text-danger px-3.5 py-1.5 text-xs font-bold text-ink-soft transition shadow-2xs cursor-pointer"
                                     title="Tandai konsultasi telah tuntas diselesaikan"
                                 >
                                     Selesaikan Konsultasi &check;
@@ -140,9 +140,9 @@
                         $isMe = ($pesan->pengirim_id === auth()->id());
                     @endphp
                     <div class="flex {{ $isMe ? 'justify-end' : 'justify-start' }}" data-pesan-id="{{ $pesan->id }}">
-                        <div class="max-w-[80%] sm:max-w-[70%] space-y-1">
+                        <div class="max-w-[88%] sm:max-w-[70%] space-y-1">
                             {{-- Bubble Pesan --}}
-                            <div class="rounded-[18px] p-4 text-xs sm:text-sm leading-relaxed {{ $isMe ? 'bg-accent text-white rounded-br-xs shadow-btn' : 'bg-paper text-ink border border-line rounded-bl-xs shadow-2xs' }}">
+                            <div class="rounded-[18px] p-3 sm:p-4 text-xs sm:text-sm leading-relaxed {{ $isMe ? 'bg-accent text-white rounded-br-xs shadow-btn' : 'bg-paper text-ink border border-line rounded-bl-xs shadow-2xs' }}">
                                 @if ($pesan->isi)
                                     <p class="whitespace-pre-line break-words">{{ $pesan->isi }}</p>
                                 @endif
@@ -194,7 +194,7 @@
                         <div class="flex items-end gap-2">
                             {{-- Lampirkan Dokumen Button --}}
                             <div class="relative shrink-0">
-                                <label for="chat-file-input" class="flex h-10 w-10 items-center justify-center rounded-full bg-ivory border border-line text-ink-soft hover:text-accent hover:border-accent cursor-pointer transition" title="Lampirkan Dokumen (PDF/JPG/PNG, maks 5 MB)">
+                                <label for="chat-file-input" class="flex h-11 w-11 items-center justify-center rounded-full bg-ivory border border-line text-ink-soft hover:text-accent hover:border-accent cursor-pointer transition" title="Lampirkan Dokumen (PDF/JPG/PNG, maks 5 MB)">
                                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="m18.375 12.739-7.693 7.693a4.5 4.5 0 0 1-6.364-6.364l10.94-10.94A3 3 0 1 1 19.5 7.372L8.552 18.32m.009-.01-.01.01m5.699-9.941-7.81 7.81a1.5 1.5 0 0 0 2.112 2.13" />
                                     </svg>
@@ -217,7 +217,7 @@
                                     rows="1"
                                     maxlength="3000"
                                     placeholder="Tulis pesan konsultasi hukum Anda..."
-                                    class="w-full resize-none rounded-[16px] border border-line bg-ivory px-4 py-2.5 text-xs sm:text-sm text-ink placeholder:text-ink-soft/60 focus:border-accent focus:bg-paper focus:outline-none"
+                                    class="w-full min-h-[44px] resize-none rounded-[16px] border border-line bg-ivory px-4 py-2.5 text-xs sm:text-sm text-ink placeholder:text-ink-soft/60 focus:border-accent focus:bg-paper focus:outline-none"
                                 ></textarea>
                             </div>
 
@@ -225,8 +225,9 @@
                             <button
                                 id="chat-submit-btn"
                                 type="submit"
-                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent hover:bg-accent-dark text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent hover:bg-accent-dark text-white shadow-btn transition hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                 title="Kirim Pesan"
+                                aria-label="Kirim Pesan"
                             >
                                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
