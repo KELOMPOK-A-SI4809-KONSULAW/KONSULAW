@@ -7,6 +7,7 @@ use App\Models\Laporan;
 use App\Models\ProfilAdvokat;
 use App\Models\Ulasan;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -41,9 +42,12 @@ class ModerasiService
 
     /**
      * @param array<string, mixed> $validated
+     * @throws AuthorizationException
      */
     public function tindakLanjutLaporan(int $id, array $validated, ?User $admin): bool
     {
+        $this->pastikanAdminAktif($admin);
+
         $laporan = null;
         $statusBerubah = false;
         $ulasanDisembunyikan = false;
@@ -68,9 +72,12 @@ class ModerasiService
 
     /**
      * @param array<string, mixed> $validated
+     * @throws AuthorizationException
      */
     public function moderasiUlasanLangsung(int $id, array $validated, ?User $admin): Ulasan
     {
+        $this->pastikanAdminAktif($admin);
+
         $laporanDiselesaikan = new EloquentCollection();
 
         $ulasan = DB::transaction(function () use ($id, $validated, $admin, &$laporanDiselesaikan): Ulasan {
@@ -323,5 +330,15 @@ class ModerasiService
             $isi,
             route('notifikasi.index')
         );
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    private function pastikanAdminAktif(?User $admin): void
+    {
+        if (! $admin || $admin->role !== 'admin' || $admin->status_akun !== 'aktif') {
+            throw new AuthorizationException('Hanya administrator aktif yang dapat melakukan moderasi.');
+        }
     }
 }
