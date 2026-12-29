@@ -499,24 +499,42 @@ class KonsultasiController extends Controller
             'rating.between'  => 'Rating harus bernilai antara 1 sampai 5 bintang.',
         ]);
 
-        DB::transaction(function () use ($konsultasi, $user, $validated): void {
+        $komentar = isset($validated['komentar']) && trim($validated['komentar']) !== ''
+            ? trim($validated['komentar'])
+            : null;
+
+        $ulasanTersimpan = DB::transaction(function () use ($konsultasi, $user, $validated, $komentar): bool {
+            $locked = Konsultasi::whereKey($konsultasi->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== Konsultasi::STATUS_SELESAI
+                || Ulasan::where('konsultasi_id', $locked->id)->exists()) {
+                return false;
+            }
+
             Ulasan::create([
-                'konsultasi_id'   => $konsultasi->id,
+                'konsultasi_id'   => $locked->id,
                 'masyarakat_id'   => $user->id,
-                'advokat_id'      => $konsultasi->advokat_id,
+                'advokat_id'      => $locked->advokat_id,
                 'rating'          => $validated['rating'],
-                'komentar'        => $validated['komentar'] ?? null,
+                'komentar'        => $komentar,
                 'status_moderasi' => Ulasan::STATUS_DISETUJUI,
             ]);
 
-            $this->notifikasiService->kirim(
-                $konsultasi->advokat,
-                'ulasan_baru',
-                'Ulasan Baru',
-                'Masyarakat memberikan rating dan ulasan setelah konsultasi selesai.',
-                route('advokat.profil.edit', ['tab' => 'ulasan'])
-            );
+            if ($locked->advokat) {
+                $this->notifikasiService->kirim(
+                    $locked->advokat,
+                    'ulasan_baru',
+                    'Ulasan Baru',
+                    'Masyarakat memberikan rating dan ulasan setelah konsultasi selesai.',
+                    route('advokat.profil.edit', ['tab' => 'ulasan'])
+                );
+            }
+
+            return true;
         });
+
+        if (! $ulasanTersimpan) {
+            return back()->with('error', 'Anda sudah memberikan ulasan untuk konsultasi ini.');
+        }
 
         return redirect()->route('konsultasi.show', $konsultasi->id)
             ->with('success', 'Terima kasih! Ulasan dan rating Anda telah berhasil disimpan.');
