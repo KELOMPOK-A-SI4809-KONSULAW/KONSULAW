@@ -7,11 +7,13 @@
 
    ```dotenv
    MIDTRANS_SERVER_KEY=SB-Mid-server-...
-   MIDTRANS_CLIENT_KEY=SB-Mid-client-...
+   MIDTRANS_SIGNATURE_KEY=Mid-server-...
+   MIDTRANS_CLIENT_KEY=Mid-client-...
    MIDTRANS_IS_PRODUCTION=false
    MIDTRANS_IS_SANITIZED=true
    MIDTRANS_IS_3DS=true
    ```
+   *(Jika akun Midtrans memakai Access Keys granular yang memisahkan **Server Key** dan **Signature Secret Key**, isi `MIDTRANS_SIGNATURE_KEY` dengan Signature Secret Key; jika tidak dipisah, `MIDTRANS_SIGNATURE_KEY` boleh dikosongkan karena otomatis memakai `MIDTRANS_SERVER_KEY`.)*
 
 3. Jalankan `php artisan config:clear`, lalu aplikasi lokal (contoh: `php artisan serve --host=0.0.0.0 --port=8000`).
 4. Buat tunnel HTTPS ke port aplikasi menggunakan ngrok (`ngrok http 8000`) atau cloudflared (`cloudflared tunnel --url http://localhost:8000`). Gunakan URL publik yang ditampilkan tunnel.

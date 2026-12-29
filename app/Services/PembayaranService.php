@@ -146,7 +146,7 @@ class PembayaranService
             'status_code' => (string) ($payload['status_code'] ?? ''),
             'gross_amount' => (string) ($payload['gross_amount'] ?? ''),
             'signature' => (string) ($payload['signature_key'] ?? ''),
-            'server_key' => (string) config('midtrans.server_key'),
+            'server_key' => (string) (config('midtrans.signature_key') ?: config('midtrans.server_key')),
         ];
 
         foreach ($data as $value) {
@@ -160,12 +160,23 @@ class PembayaranService
 
     private function signatureValid(array $signatureData): bool
     {
-        $expected = hash(
-            'sha512',
-            $signatureData['order_id'].$signatureData['status_code'].$signatureData['gross_amount'].$signatureData['server_key']
-        );
+        $kandidatKey = array_values(array_unique(array_filter([
+            (string) config('midtrans.signature_key'),
+            (string) config('midtrans.server_key'),
+        ], static fn (string $k): bool => $k !== '')));
 
-        return hash_equals($expected, $signatureData['signature']);
+        foreach ($kandidatKey as $secretKey) {
+            $expected = hash(
+                'sha512',
+                $signatureData['order_id'].$signatureData['status_code'].$signatureData['gross_amount'].$secretKey
+            );
+
+            if (hash_equals($expected, $signatureData['signature'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function verifikasiTransaksi(string $orderId): ?object
@@ -309,14 +320,14 @@ class PembayaranService
             'konsultasi_masuk',
             'Permintaan Konsultasi Baru',
             'Pembayaran konsultasi reguler telah lunas dan permintaan menunggu tanggapan Anda.',
-            route('advokat.dashboard')
+            route('advokat.dashboard', [], false)
         );
         $notifikasi->kirim(
             $consultation->masyarakat,
             'pembayaran_berhasil',
             'Pembayaran Berhasil',
             'Pembayaran konsultasi Anda telah dikonfirmasi dan permintaan telah diteruskan ke advokat.',
-            route('konsultasi.show', $consultation->id)
+            route('konsultasi.show', $consultation->id, false)
         );
     }
 
@@ -344,7 +355,7 @@ class PembayaranService
                 'pembayaran_anomali',
                 'Perlu Pemeriksaan Pembayaran',
                 $message,
-                route('admin.home')
+                route('admin.home', [], false)
             );
         }
     }
