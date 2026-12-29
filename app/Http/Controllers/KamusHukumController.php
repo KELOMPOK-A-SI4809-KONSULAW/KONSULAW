@@ -39,12 +39,12 @@ class KamusHukumController extends Controller
      */
     public function peraturan(Request $request): View
     {
-        $data = $this->edukasiService->ambilDataPublik(
-            $request->query('q'),
-            $request->query('bidang'),
-            'peraturan',
-            null
-        );
+        $data = $this->edukasiService->ambilDataPublik([
+            'q' => $request->query('q'),
+            'bidang' => $request->query('bidang'),
+            'kategori' => 'peraturan',
+            'huruf' => null,
+        ]);
 
         return view('peraturan.index', $data);
     }
