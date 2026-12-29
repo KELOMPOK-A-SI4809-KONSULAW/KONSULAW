@@ -5,8 +5,12 @@ namespace App\Models;
 use App\Observers\ProfilAdvokatObserver;
 use App\Services\ProfilAdvokatService;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[ObservedBy(ProfilAdvokatObserver::class)]
 class ProfilAdvokat extends Model
@@ -81,14 +85,14 @@ class ProfilAdvokat extends Model
         ];
     }
 
-    public function scopeTerverifikasi($query)
+    public function scopeTerverifikasi(Builder $query): Builder
     {
         return $query
             ->where('status_verifikasi', self::STATUS_TERVERIFIKASI)
             ->whereHas('user', fn ($userQuery) => $userQuery->where('status_akun', 'aktif'));
     }
 
-    public function scopeTersedia($query)
+    public function scopeTersedia(Builder $query): Builder
     {
         return $query->where('tersedia', true);
     }
@@ -106,7 +110,7 @@ class ProfilAdvokat extends Model
     /**
      * Relasi ke User
      */
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
@@ -114,7 +118,7 @@ class ProfilAdvokat extends Model
     /**
      * Relasi ke Admin yang memverifikasi
      */
-    public function diverifikasiOleh()
+    public function diverifikasiOleh(): BelongsTo
     {
         return $this->belongsTo(User::class, 'diverifikasi_oleh');
     }
@@ -122,7 +126,7 @@ class ProfilAdvokat extends Model
     /**
      * Relasi ke Dokumen Advokat
      */
-    public function dokumen()
+    public function dokumen(): HasMany
     {
         return $this->hasMany(DokumenAdvokat::class, 'profil_advokat_id');
     }
@@ -130,7 +134,7 @@ class ProfilAdvokat extends Model
     /**
      * Relasi Many-to-Many ke Wilayah Praktik
      */
-    public function wilayahPraktik()
+    public function wilayahPraktik(): BelongsToMany
     {
         return $this->belongsToMany(Wilayah::class, 'advokat_wilayah', 'profil_advokat_id', 'wilayah_id')
                     ->withTimestamps();
@@ -139,7 +143,7 @@ class ProfilAdvokat extends Model
     /**
      * Relasi Many-to-Many ke Bidang Hukum
      */
-    public function bidangHukum()
+    public function bidangHukum(): BelongsToMany
     {
         return $this->belongsToMany(BidangHukum::class, 'advokat_bidang', 'profil_advokat_id', 'bidang_id')
                     ->withTimestamps();
@@ -148,7 +152,7 @@ class ProfilAdvokat extends Model
     /**
      * Relasi ke Ulasan Klien
      */
-    public function ulasan()
+    public function ulasan(): HasMany
     {
         return $this->hasMany(Ulasan::class, 'advokat_id', 'user_id');
     }
@@ -156,7 +160,7 @@ class ProfilAdvokat extends Model
     /**
      * Relasi ke Ulasan Klien yang telah lolos moderasi ('disetujui')
      */
-    public function ulasanDisetujui()
+    public function ulasanDisetujui(): HasMany
     {
         return $this->hasMany(Ulasan::class, 'advokat_id', 'user_id')
                     ->where('status_moderasi', 'disetujui');
