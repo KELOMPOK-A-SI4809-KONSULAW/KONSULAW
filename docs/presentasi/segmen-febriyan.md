@@ -69,7 +69,14 @@
 
 ## 8. Perbaikan Code Smell (Diisi Anggota)
 - **Jatah Waktu:** ±1,5 menit
-- *(Slot kosong — diisi sendiri oleh Febriyan dengan hasil perbaikan code smell masing-masing).*
+- **Code Smell yang Diperbaiki (`LAW-13`, `LAW-14`, `LAW-15` — commit `e22235f`, `d59611d`, `4e9584a`):**
+  1. ***Fat Controller / Long Method* & *Duplicated Code*:** Sebelumnya logika query filter, pencarian, pengurutan tarif, dan agregasi ulasan menumpuk di `AdvokatController` serta terduplikasi di `HomeController`.
+  2. **Solusi Refactoring:** Seluruh logika bisnis diekstrak ke `app/Services/AdvokatDirectoryService.php` dan dipecah menjadi method-method kecil yang terfokus (`queryDasarPublik`, `terapkanFilterUmum`, `terapkanFilterKataKunci`, `terapkanFilterWilayah`, `terapkanPengurutan`, `dataDetail`).
+  3. **Dampak:** `HomeController.php` menyusut menjadi 22 baris (1 method `index`) dan `AdvokatController.php` menjadi 30 baris (`index` & `show`) tanpa duplikasi query.
+- **Optimasi Performa & Pencegahan N+1 Query (`LAW-31` — commit `754cb62`):**
+  - Mengganti *eager-load* seluruh koleksi `ulasan` pada `dataBeranda()`, `dataDirektori()`, dan `ambilAdvokatSerupa()` dengan agregasi SQL `withCount('ulasanDisetujui')` dan `withAvg('ulasanDisetujui', 'rating')`, serta membaca atribut agregat langsung di `resources/views/components/advokat-card.blade.php` + `loading="lazy" decoding="async"`.
+- **Narasi Lisan Singkat (±1,5 menit):**
+  > *"Untuk perbaikan code smell, awalnya query filter dan pencarian advokat menumpuk di `AdvokatController` dan terduplikasi di `HomeController` sehingga memicu Fat Controller, Long Method, dan Duplicated Code. Saya mengekstrak seluruh logika tersebut ke `AdvokatDirectoryService` dan memecahnya menjadi method-method kecil per tanggung jawab, sehingga `HomeController` kini hanya 22 baris dan `AdvokatController` 30 baris. Di LAW-31, saya juga menghilangkan potensi N+1 query pada rating dengan `withCount` dan `withAvg` di level SQL serta menambahkan `loading=\"lazy\"` pada gambar profil."*
 
 ---
 
