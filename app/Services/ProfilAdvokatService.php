@@ -117,7 +117,7 @@ class ProfilAdvokatService
             'no_kta' => $noKta,
             'no_lisensi' => $noKta,
             'no_bas' => $noBas,
-            'pengalaman' => ($validated['pengalaman'] ?? 0) . ' tahun',
+            'pengalaman' => max(0, (int) ($validated['pengalaman'] ?? 0)) . ' tahun',
             'biografi' => $biografi,
             'nama_organisasi' => $namaOrganisasi,
         ];
