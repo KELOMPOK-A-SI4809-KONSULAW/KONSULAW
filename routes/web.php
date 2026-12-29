@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\EdukasiHukumController as AdminEdukasiHukumController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ModerasiController as AdminModerasiController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\TransaksiController as AdminTransaksiController;
@@ -178,7 +179,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     // 3. Rute Pengelolaan Profil & Pusat Kendali ADMINISTRATOR (Proposal Sdg 16)
     // ---------------------------------------------------------------------
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::get('/', [AdminVerifikasiProBonoController::class, 'redirectHome'])->name('home');
+        Route::get('/', [AdminDashboardController::class, 'index'])->name('home');
         Route::get('/profil', [AdminProfileController::class, 'edit'])->name('profil.edit');
         Route::put('/profil/info', [AdminProfileController::class, 'updateInfo'])->name('profil.update-info');
         Route::post('/profil/foto', [AdminProfileController::class, 'updateFoto'])->name('profil.foto');

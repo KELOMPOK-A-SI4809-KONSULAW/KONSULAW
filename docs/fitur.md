@@ -1,69 +1,116 @@
 # fitur.md — Fitur Konsulaw (sesuai Jira)
 
-Sprint 1: 28 Okt - 24 Nov (18 work item). Status dan SP dari screenshot Backlog terakhir, perbarui sesuai Jira.
-PIC dibaca dari inisial avatar (inferensi, cek di Jira): Z = Zuhdi, DN = Dylan, MF = Faris, FI = Febriyan. Avatar foto tidak terbaca.
-Nama epic terpotong di screenshot (perkiraan).
+Sumber: screenshot Backlog Jira terakhir (29 Des 2026), tampilan KONSULAW Sprint 2. Perbarui jika Jira berubah.
+Nama epic terpotong di screenshot (perkiraan). LAW-21 = epic "Layanan Bantuan Hukum Pro B..." (kemungkinan Pro Bono).
+PIC: inisial avatar (inferensi): Z = Zuhdi, DN = Dylan, MF = Faris, FI = Febriyan. Raden Fatir terkonfirmasi di LAW-26. Avatar foto merah sama dengan LAW-26 (inferensi: LAW-7, 8, 9, 27). Avatar foto emas belum teridentifikasi.
 
-| Key | Fitur | Status | SP | PIC |
-|---|---|---|---|---|
-| LAW-1 | Setup Repositori & Struktur Awal | Done | 2 | Z |
-| LAW-2 | Migration Database & Seeder | Done | 3 | Z |
-| LAW-18 | Layout Utama & Navigasi Responsif | Done | 3 | DN |
-| LAW-3 | Autentikasi & Middleware Role | Done | 8 | Z |
-| LAW-4 | Pengelolaan Profil Masyarakat | In Progress | 3 | (foto) |
-| LAW-5 | Pengelolaan Profil Profesional Advokat | In Progress | 5 | (foto) |
-| LAW-6 | Pengaturan Ketersediaan & Kuota Pro Bono | In Progress | 5 | (foto) |
-| LAW-7 | Upload Dokumen Legalitas Advokat | In Progress | 5 | (foto) |
-| LAW-8 | Dashboard Admin Verifikasi Advokat | In Progress | 5 | (foto) |
-| LAW-9 | Notifikasi Hasil Verifikasi Advokat | In Progress | 3 | (foto) |
-| LAW-10 | Pengajuan Status Pro Bono oleh Masyarakat | Done | 5 | MF |
-| LAW-11 | Pemeriksaan Dokumen Ekonomi oleh Admin | In Progress | 5 | MF |
-| LAW-12 | Notifikasi Perubahan Status Ekonomi | In Progress | 3 | MF |
-| LAW-13 | Halaman Beranda Responsif | In Progress | 3 | FI |
-| LAW-14 | Direktori Advokat Terverifikasi | In Progress | 5 | FI |
-| LAW-15 | Pencarian, Filter, & Detail Profil Advokat | In Progress | 5 | FI |
-| LAW-16 | Halaman Kamus Hukum & Direktori Peraturan | In Progress | 5 | DN |
-| LAW-17 | CRUD Konten Edukasi oleh Admin | In Progress | 5 | DN |
+## Ringkasan
 
-Total 83 SP. Done 21 SP (LAW-1, 2, 3, 10, 18). Sisa 62 SP (13 item).
+| Key | Fitur | Epic | Sprint | Status | SP | PIC |
+|---|---|---|---|---|---|---|
+| LAW-1 | Setup Repositori & Struktur Awal | Fondasi Aplikasi | 1 | Done | 2 | Z |
+| LAW-2 | Migration Database & Seeder | Fondasi Aplikasi | 1 | Done | 3 | Z |
+| LAW-3 | Autentikasi & Middleware Role | Fondasi Aplikasi | 1 | Done | 8 | Z |
+| LAW-4 | Pengelolaan Profil Masyarakat | Direktori dan Pencarian | 1 | Cek Jira | 3 | foto emas |
+| LAW-5 | Pengelolaan Profil Profesional Advokat | Profil dan Verifikasi | 1 | Cek Jira | 5 | foto emas |
+| LAW-6 | Pengaturan Ketersediaan & Kuota Pro Bono | Layanan Bantuan | 1 | Cek Jira | 5 | foto emas |
+| LAW-7 | Upload Dokumen Legalitas Advokat | Profil dan Verifikasi | 1 | Cek Jira | 5 | Raden Fatir |
+| LAW-8 | Dashboard Admin Verifikasi Advokat | Profil dan Verifikasi | 1 | Cek Jira | 5 | Raden Fatir |
+| LAW-9 | Notifikasi Hasil Verifikasi Advokat | Profil dan Verifikasi | 1 | Cek Jira | 3 | Raden Fatir |
+| LAW-10 | Pengajuan Status Pro Bono oleh Masyarakat | Layanan Bantuan | 1 | Done | 5 | MF |
+| LAW-11 | Pemeriksaan Dokumen Ekonomi oleh Admin | Layanan Bantuan | 1 → 2 | Done | 5 | MF |
+| LAW-12 | Notifikasi Perubahan Status Ekonomi | Layanan Bantuan | 1 → 2 | Done | 3 | MF |
+| LAW-13 | Halaman Beranda Responsif | Direktori dan Pencarian | 1 | Cek Jira | 3 | FI |
+| LAW-14 | Direktori Advokat Terverifikasi | Direktori dan Pencarian | 1 → 2 | Done | 5 | FI |
+| LAW-15 | Pencarian, Filter, & Detail Profil Advokat | Direktori dan Pencarian | 1 → 2 | Done | 5 | FI |
+| LAW-16 | Halaman Kamus Hukum & Direktori Peraturan | Profil dan Verifikasi (cek) | 1 → 2 | Done | 5 | DN |
+| LAW-17 | CRUD Konten Edukasi oleh Admin | Edukasi dan Informasi | 1 → 2 | Done | 5 | DN |
+| LAW-18 | Layout Utama & Navigasi Responsif | Fondasi Aplikasi | 1 | Done | 3 | DN |
+| LAW-24 | Modul Moderasi Laporan & Ulasan (Admin) | Layanan Bantuan | 2 | Done | 5 | foto emas |
+| LAW-25 | QA Black-Box & Audit Keamanan Akses | Fondasi Aplikasi | 2 | Done | 3 | foto emas |
+| LAW-26 | Fitur Pelaporan oleh Masyarakat | Layanan Bantuan | 2 | Done | 5 | Raden Fatir |
+| LAW-27 | Feature Test Pelaporan & Middleware Akun | Fondasi Aplikasi | 2 | Done | 3 | Raden Fatir |
+| LAW-28 | Dashboard Admin & Manajemen Status Akun | Fondasi Aplikasi | 2 | Done | 5 | Z |
+| LAW-29 | Setup Infrastruktur, Backup Database & Cron Scheduler | Fondasi Aplikasi | 2 | Done | 3 | Z |
+| LAW-30 | Penyempurnaan Beranda & Monitor Transaksi Admin | Direktori dan Pencarian | 2 | Done | 5 | FI |
+| LAW-31 | QA Visual UI & Pengujian Performa Muat Halaman | Fondasi Aplikasi | 2 | Done | 3 | FI |
+| LAW-32 | Logika Inti Chat, Pembaruan Rating & Guard Akses | Layanan Bantuan | 2 | Done | 5 | DN |
+| LAW-33 | Cleanup Codebase | Fondasi Aplikasi | 2 | Done | 3 | DN |
+| LAW-34 | Feature Test Modul Chat, Konsultasi & Notifikasi | Layanan Bantuan | 2 | Done | 5 | MF |
+| LAW-35 | Uji E2E Midtrans Sandbox & Verifikasi Akses Dokumen Hukum | Profil dan Verifikasi | 2 | Done | 3 | MF |
+
+## Total
+
+| Kelompok | Item | SP |
+|---|---|---|
+| Sprint 2 (terlihat), semua Done | 18 | 76 |
+| Sprint 1 Done (LAW-1, 2, 3, 10, 18) | 5 | 21 |
+| **Done terlihat** | **23** | **97** |
+| Status belum terlihat (LAW-4, 5, 6, 7, 8, 9, 13) | 7 | 29 |
+
+Sprint 2 menyelesaikan 76 SP, termasuk 28 SP carry-over dari Sprint 1 (LAW-11, 12, 14, 15, 16, 17) dan 48 SP ticket baru (LAW-24 sampai 35).
+LAW-19 sampai 23 tidak terlihat (LAW-21 = epic). Cek isinya di Jira.
 
 ## Fondasi Aplikasi
 - **LAW-1:** repo, Laravel + Tailwind, struktur MVC + Service Layer, `.env`, aturan branch. Terkait: TR-02, TR-08.
-- **LAW-2:** migration sesuai `erd.md`, relasi FK, seeder (admin, wilayah, bidang hukum). Tambah: tabel `pembayaran`, `kamus_hukum`, `peraturan`; kolom `konsultasi.tarif`, `profil_advokat.tersedia`. Terkait: TR-03.
-- **LAW-18:** layout master Blade sesuai `baselineui.md`. Tiga layout: `warga`, `advokat`, `admin`, dengan penanda peran. Terkait: NFR-04, NFR-06.
-- **LAW-3:** registrasi warga dan advokat, login, logout, reset sandi, middleware role, hashing sandi. Redirect login per peran (`/`, `/advokat`, `/admin`). Terkait: FR-01, FR-16, NFR-01.
+- **LAW-2:** migration sesuai `erd.md`, relasi FK, seeder (admin, wilayah, bidang hukum). Terkait: TR-03.
+- **LAW-3:** registrasi warga dan advokat, login, logout, reset sandi, middleware role, hashing sandi, redirect login per peran. Terkait: FR-01, FR-16, NFR-01.
+- **LAW-18:** layout master Blade sesuai `baselineui.md`: tiga layout (`warga`, `advokat`, `admin`) dengan penanda peran. Terkait: NFR-04, NFR-06.
+- **LAW-25:** QA black-box dan audit keamanan akses. Terkait: `skenario_alur.md` S16.
+- **LAW-27:** feature test pelaporan dan middleware akun.
+- **LAW-28:** dashboard admin dan manajemen status akun (aktif, nonaktif). Terkait: UC-28, S14.
+- **LAW-29:** setup infrastruktur, backup database, cron scheduler. Terkait: NFR-03, S06.
+- **LAW-31:** QA visual UI dan pengujian performa muat halaman. Terkait: NFR-02, NFR-04.
+- **LAW-33:** cleanup codebase.
 
 ## Profil dan Verifikasi Advokat
 - **LAW-5:** bio, pengalaman, tarif, KTA, BAS, bidang, wilayah, toggle ketersediaan. Terkait: FR-02.
 - **LAW-7:** upload Ijazah, BAS, KTA. Validasi tipe dan ukuran. Storage privat. Status awal pending. Terkait: FR-03, TR-04.
-- **LAW-8:** menu admin **Verifikasi Advokat**. Antrean, preview dokumen, Setujui atau Tolak (alasan wajib), status Terverifikasi. Terkait: FR-03, UC-25.
+- **LAW-8:** menu admin **Verifikasi Advokat**: antrean, preview dokumen, Setujui atau Tolak (alasan wajib). Terkait: FR-03, UC-25.
 - **LAW-9:** notifikasi ke advokat saat disetujui atau ditolak (+ alasan). Terkait: TR-06.
+- **LAW-35:** uji E2E Midtrans Sandbox dan verifikasi akses dokumen hukum. Terkait: `transaksi.md`.
 
-## Layanan Bantuan (Pro Bono)
-- **LAW-6:** menu advokat **Kuota Pro Bono**. Lihat dan edit kuota (Total, Terpakai, Sisa). Total tidak boleh di bawah Terpakai. Atur ketersediaan. Terkait: FR-09, UC-22.
+## Layanan Bantuan (Pro Bono, Konsultasi, Pelaporan)
+- **LAW-6:** menu advokat **Kuota Pro Bono**: lihat dan edit (Total, Terpakai, Sisa). Total tidak boleh di bawah Terpakai. Atur ketersediaan. Terkait: FR-09, UC-22.
 - **LAW-10:** form upload dokumen ekonomi. Status awal Pending. Terkait: FR-04.
 - **LAW-11:** menu admin **Verifikasi Warga Pro Bono**, terpisah dari Verifikasi Advokat. Tetapkan Pro Bono / Reguler / Pending + catatan. Terkait: FR-04, UC-26.
 - **LAW-12:** notifikasi ke warga tiap status ekonomi berubah. Terkait: TR-06.
+- **LAW-24:** moderasi laporan dan ulasan oleh admin. Terkait: UC-29, S12.
+- **LAW-26:** tombol dan modal pop-up "Laporkan" di halaman detail advokat dan halaman ruang konsultasi. Warga melaporkan profil advokat, layanan, atau ulasan yang melanggar ketentuan. Terkait: UC-18, S12.
+- **LAW-32:** logika inti chat, pembaruan rating, dan guard akses. Terkait: UC-15, UC-17, S07 (D sampai F).
+- **LAW-34:** feature test modul chat, konsultasi, dan notifikasi.
 
 ## Direktori dan Pencarian
 - **LAW-4:** lihat dan edit nama, kontak, domisili warga. Terkait: FR-02. Catatan: secara isi lebih cocok ke epic akun.
 - **LAW-13:** beranda sesuai `baselineui.md` bagian 5. Terkait: NFR-04.
 - **LAW-14:** card advokat (nama, bidang, wilayah, rating, tarif, badge pro bono), pagination. Hanya advokat terverifikasi, aktif, tersedia. Terkait: FR-05.
 - **LAW-15:** filter kasus, wilayah, rating, pro bono. Detail profil + tombol Ajukan Konsultasi. Terkait: FR-05, FR-06, NFR-02.
+- **LAW-30:** penyempurnaan beranda dan monitor transaksi admin (read-only). Terkait: UC-30, S14.
 
 ## Edukasi dan Informasi
 - **LAW-16:** kamus (istilah bahasa awam) dan daftar peraturan per bidang, publik, dengan pencarian. Terkait: FR-14.
-- **LAW-17:** menu admin **Kamus Hukum**. Tambah, edit, hapus istilah. Peraturan: CRUD serupa. Terkait: FR-14, UC-27.
+- **LAW-17:** menu admin **Kamus Hukum**: tambah, edit, hapus istilah. Peraturan: CRUD serupa. Terkait: FR-14, UC-27.
 
-## Belum ada di Jira
-Ticket: `alur_pengembangan.md` bagian 7.
+## Pemetaan fase ke ticket
 
-| Fase | Isi |
-|---|---|
-| F7 | Pengajuan konsultasi, status warga, batal sebelum bayar |
-| F8 | Pembayaran Midtrans, notice tanpa refund, webhook |
-| F9 | Beranda advokat, menu Konsultasi advokat, terima atau tolak |
-| F10 | Chat dan penyelesaian |
-| F11 | Rating dan ulasan |
-| F12 | Pelaporan, kelola akun, batasan layanan |
-| F13 | QA, performa, backup, deploy |
+| Fase | Ticket terlihat | Catatan |
+|---|---|---|
+| F0 Fondasi | LAW-1, 2, 29, 33 | |
+| F1 Akun dan layout | LAW-3, 4, 18, 27, 28 | |
+| F2 Notifikasi | LAW-9, 12, 34 | Service notifikasi bersama: cek apakah ada ticket sendiri |
+| F3 Verifikasi Advokat | LAW-5, 7, 8, 9 | |
+| F4 Verifikasi Warga Pro Bono dan Kuota | LAW-6, 10, 11, 12 | |
+| F5 Direktori | LAW-13, 14, 15, 30 | |
+| F6 Edukasi | LAW-16, 17 | |
+| F7 Pengajuan konsultasi | tidak terlihat | Cek LAW-19 sampai 23 |
+| F8 Pembayaran | LAW-35 (E2E), LAW-30 (monitor) | Ticket pembangunan pembayaran tidak terlihat |
+| F9 Beranda dan Konsultasi advokat | tidak terlihat | Cek LAW-19 sampai 23 |
+| F10 Chat | LAW-32, 34 | |
+| F11 Rating | LAW-32 | Digabung dengan chat |
+| F12 Moderasi dan pelaporan | LAW-24, 26, 27, 28 | |
+| F13 QA dan deploy | LAW-25, 29, 31, 35 | Deploy dan dokumentasi pengujian: tidak terlihat |
+
+## Catatan data
+- LAW-16 kini berepik "Profil dan Verifikas..." (sebelumnya "Edukasi dan Infor...") sedangkan LAW-17 tetap Edukasi. Kemungkinan salah parent, cek dan samakan.
+- LAW-4 sampai 9 dan LAW-13 tidak muncul di Sprint 2 dan berstatus "Cek Jira". Commit untuk LAW-4 sampai 9 sudah terlihat di repo. Samakan status Jira dengan kondisi kode.
+- Deskripsi ticket baru (LAW-24 sampai 35) diambil dari judul dan dari panel LAW-26. Cek deskripsi aslinya di Jira sebelum dijadikan acuan.
