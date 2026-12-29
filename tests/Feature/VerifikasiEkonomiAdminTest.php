@@ -528,9 +528,9 @@ class VerifikasiEkonomiAdminTest extends TestCase
 
         $berkasValid = [
             UploadedFile::fake()->createWithContent('sktm.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"),
-            UploadedFile::fake()->image('kis.jpg'),
-            UploadedFile::fake()->image('kks.jpeg'),
-            UploadedFile::fake()->image('sktm.png'),
+            $this->buatGambarUji('kis.jpg'),
+            $this->buatGambarUji('kks.jpeg'),
+            $this->buatGambarUji('sktm.png'),
         ];
 
         foreach ($berkasValid as $berkas) {

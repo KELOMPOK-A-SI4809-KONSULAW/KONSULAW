@@ -96,9 +96,9 @@ class ProBonoApplicationTest extends TestCase
         Storage::fake('local');
 
         $berkasValid = [
-            UploadedFile::fake()->image('ktp-sktm.jpg'),
-            UploadedFile::fake()->image('kartu-kis.jpeg'),
-            UploadedFile::fake()->image('kartu-kks.png'),
+            $this->buatGambarUji('ktp-sktm.jpg'),
+            $this->buatGambarUji('kartu-kis.jpeg'),
+            $this->buatGambarUji('kartu-kks.png'),
         ];
 
         foreach ($berkasValid as $file) {

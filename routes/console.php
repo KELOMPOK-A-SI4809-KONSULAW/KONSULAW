@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\DatabaseBackupService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -26,5 +27,12 @@ use Illuminate\Support\Facades\Schedule;
         }
     })->name('batalkan-konsultasi-kadaluarsa')
         ->everyMinute()
+        ->timezone('Asia/Jakarta')
+        ->withoutOverlapping();
+
+    Schedule::call(function (DatabaseBackupService $backupService): void {
+        $backupService->buatBackup();
+    })->name('backup-database-harian')
+        ->dailyAt('02:00')
         ->timezone('Asia/Jakarta')
         ->withoutOverlapping();
