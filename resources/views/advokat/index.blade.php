@@ -342,54 +342,76 @@
                         @endif
                     </div>
 
-                    @if ($advokatList->count() > 0)
-                        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-                            @foreach ($advokatList as $advokat)
-                                <x-advokat-card :advokat="$advokat" />
-                            @endforeach
-                        </div>
+                    {{-- Skeleton Loading Kartu Advokat (tampil saat filter disubmit — baselineui.md §7) --}}
+                    <div id="direktori-skeleton-advokat" class="hidden">
+                        <x-skeleton variant="card-advokat" :count="3" />
+                    </div>
 
-                        @if ($advokatList->hasPages())
-                            <div class="mt-10 border-t border-line pt-6">
-                                {{ $advokatList->links() }}
+                    <div id="direktori-daftar-advokat">
+                        @if ($advokatList->count() > 0)
+                            <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+                                @foreach ($advokatList as $advokat)
+                                    <x-advokat-card :advokat="$advokat" />
+                                @endforeach
                             </div>
-                        @endif
-                    @else
-                        <div class="mx-auto max-w-md rounded-[20px] border border-line bg-paper p-10 text-center shadow-card">
-                            <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent">
-                                <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                                </svg>
-                            </div>
-                            @if ($hasFilter)
-                                <h2 class="font-display text-lg font-semibold text-ink">Tidak ada advokat yang sesuai</h2>
-                                <p class="mt-1.5 text-xs sm:text-sm text-ink-soft leading-relaxed">
-                                    Coba ubah kata kunci pencarian, perluas pilihan wilayah, atau atur ulang filter yang sedang aktif.
-                                </p>
-                                <div class="mt-5">
-                                    <a
-                                        href="{{ route('advokat.index') }}"
-                                        class="inline-flex items-center rounded-full bg-accent px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-btn transition hover:bg-accent-dark"
-                                    >
-                                        Reset Filter
-                                    </a>
-                                </div>
-                            @else
-                                <h2 class="font-display text-lg font-semibold text-ink">Belum ada advokat terverifikasi</h2>
-                                <p class="mt-1.5 text-xs sm:text-sm text-ink-soft leading-relaxed">
-                                    Saat ini belum ada praktisi hukum yang selesai diverifikasi dan tampil di direktori publik.
-                                </p>
-                                <div class="mt-5">
-                                    <a
-                                        href="{{ route('home') }}"
-                                        class="inline-flex items-center rounded-full bg-accent px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-btn transition hover:bg-accent-dark"
-                                    >
-                                        Kembali ke Beranda
-                                    </a>
+
+                            @if ($advokatList->hasPages())
+                                <div class="mt-10 border-t border-line pt-6">
+                                    {{ $advokatList->links() }}
                                 </div>
                             @endif
-                        </div>
-                    @endif
+                        @else
+                            <div class="mx-auto max-w-md rounded-[20px] border border-line bg-paper p-10 text-center shadow-card">
+                                <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent">
+                                    <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                    </svg>
+                                </div>
+                                @if ($hasFilter)
+                                    <h2 class="font-display text-lg font-semibold text-ink">Tidak ada advokat yang sesuai</h2>
+                                    <p class="mt-1.5 text-xs sm:text-sm text-ink-soft leading-relaxed">
+                                        Coba ubah kata kunci pencarian, perluas pilihan wilayah, atau atur ulang filter yang sedang aktif.
+                                    </p>
+                                    <div class="mt-5">
+                                        <a
+                                            href="{{ route('advokat.index') }}"
+                                            class="inline-flex items-center rounded-full bg-accent px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-btn transition hover:bg-accent-dark"
+                                        >
+                                            Reset Filter
+                                        </a>
+                                    </div>
+                                @else
+                                    <h2 class="font-display text-lg font-semibold text-ink">Belum ada advokat terverifikasi</h2>
+                                    <p class="mt-1.5 text-xs sm:text-sm text-ink-soft leading-relaxed">
+                                        Saat ini belum ada praktisi hukum yang selesai diverifikasi dan tampil di direktori publik.
+                                    </p>
+                                    <div class="mt-5">
+                                        <a
+                                            href="{{ route('home') }}"
+                                            class="inline-flex items-center rounded-full bg-accent px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-btn transition hover:bg-accent-dark"
+                                        >
+                                            Kembali ke Beranda
+                                        </a>
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+
+                    <script>
+                        document.addEventListener('DOMContentLoaded', function () {
+                            const skeleton = document.getElementById('direktori-skeleton-advokat');
+                            const daftar = document.getElementById('direktori-daftar-advokat');
+                            document.querySelectorAll('form[action="{{ route('advokat.index') }}"]').forEach(function (f) {
+                                f.addEventListener('submit', function () {
+                                    if (skeleton && daftar) {
+                                        daftar.classList.add('hidden');
+                                        skeleton.classList.remove('hidden');
+                                    }
+                                });
+                            });
+                        });
+                    </script>
                 </div>
             </div>
         </div>

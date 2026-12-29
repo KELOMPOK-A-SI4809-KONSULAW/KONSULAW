@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\EdukasiHukumService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -26,6 +27,29 @@ class KamusHukumController extends Controller
         );
 
         return view('kamus.index', $data);
+    }
+
+    /**
+     * Alias rute /kamus sesuai skenario_alur.md S13.
+     */
+    public function redirectKamus(Request $request): RedirectResponse
+    {
+        return redirect()->route('kamus.index', $request->query());
+    }
+
+    /**
+     * Menampilkan halaman publik khusus Daftar Peraturan Perundang-undangan (/peraturan — S13 & baselineui.md).
+     */
+    public function peraturan(Request $request): View
+    {
+        $data = $this->edukasiService->ambilDataPublik(
+            $request->query('q'),
+            $request->query('bidang'),
+            'peraturan',
+            null
+        );
+
+        return view('peraturan.index', $data);
     }
 
     /**

@@ -452,9 +452,14 @@
                             <h2 class="font-display text-lg font-bold text-ink">Daftar Pengguna Konsulaw</h2>
                             <p class="text-xs text-ink-soft">Data seluruh akun masyarakat, advokat, dan administrator yang terdaftar.</p>
                         </div>
-                        <span class="self-start rounded-full bg-ivory border border-line px-3 py-1 text-xs font-semibold text-ink">
-                            Total: {{ $totalUser }} Akun
-                        </span>
+                        <div class="flex flex-wrap items-center gap-2 self-start">
+                            <span class="rounded-full bg-ivory border border-line px-3 py-1 text-xs font-semibold text-ink">
+                                Total: {{ $totalUser }} Akun
+                            </span>
+                            <a href="{{ route('admin.pengguna.index') }}" class="inline-flex min-h-[36px] items-center rounded-full border border-line bg-paper px-3.5 text-xs font-semibold text-accent hover:border-accent">
+                                Buka Halaman Lengkap
+                            </a>
+                        </div>
                     </div>
 
                     {{-- Desktop Table --}}
@@ -467,11 +472,15 @@
                                     <th class="py-2.5 px-3 font-semibold">Kontak</th>
                                     <th class="py-2.5 px-3 font-semibold">Domisili</th>
                                     <th class="py-2.5 px-3 font-semibold">Status</th>
+                                    <th class="py-2.5 px-3 text-right font-semibold">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-line">
                                 @foreach($daftarPengguna as $p)
-                                    @php $isAktif = ($p->status_akun ?? 'aktif') === 'aktif'; @endphp
+                                    @php
+                                        $isAktif = ($p->status_akun ?? 'aktif') === 'aktif';
+                                        $isDiriSendiri = auth()->id() === $p->id;
+                                    @endphp
                                     <tr class="hover:bg-ivory/40">
                                         <td class="py-3 px-3">
                                             <p class="font-bold text-ink">{{ $p->nama ?? $p->name }}</p>
@@ -493,6 +502,24 @@
                                                 {{ ucfirst($p->status_akun ?? 'aktif') }}
                                             </span>
                                         </td>
+                                        <td class="py-3 px-3 text-right">
+                                            @if($isDiriSendiri)
+                                                <span class="text-[11px] text-ink-soft">Akun Anda</span>
+                                            @else
+                                                <form method="POST" action="{{ route('admin.pengguna.status', $p->id) }}" class="inline">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="sumber" value="profil">
+                                                    <input type="hidden" name="status_akun" value="{{ $isAktif ? 'nonaktif' : 'aktif' }}">
+                                                    <button
+                                                        type="submit"
+                                                        class="inline-flex min-h-[34px] items-center rounded-full border px-3 text-[11px] font-bold transition cursor-pointer {{ $isAktif ? 'border-danger text-danger hover:bg-red-50' : 'border-success/40 bg-emerald-50 text-success hover:bg-emerald-100' }}"
+                                                    >
+                                                        {{ $isAktif ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -502,7 +529,10 @@
                     {{-- Mobile Cards (sesuai baselineui.md: tabel admin di mobile menjadi kartu) --}}
                     <div class="md:hidden space-y-3">
                         @foreach($daftarPengguna as $p)
-                            @php $isAktif = ($p->status_akun ?? 'aktif') === 'aktif'; @endphp
+                            @php
+                                $isAktif = ($p->status_akun ?? 'aktif') === 'aktif';
+                                $isDiriSendiri = auth()->id() === $p->id;
+                            @endphp
                             <article class="rounded-[14px] border border-line bg-ivory p-4 space-y-2 text-xs">
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0">
@@ -526,6 +556,20 @@
                                         <span class="text-[11px] text-ink-soft">&bull; {{ $p->wilayah->nama }}</span>
                                     @endif
                                 </div>
+                                @if(! $isDiriSendiri)
+                                    <form method="POST" action="{{ route('admin.pengguna.status', $p->id) }}" class="pt-2 border-t border-line/70">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="sumber" value="profil">
+                                        <input type="hidden" name="status_akun" value="{{ $isAktif ? 'nonaktif' : 'aktif' }}">
+                                        <button
+                                            type="submit"
+                                            class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border px-4 text-xs font-bold transition cursor-pointer {{ $isAktif ? 'border-danger bg-paper text-danger hover:bg-red-50' : 'border-success/40 bg-emerald-50 text-success hover:bg-emerald-100' }}"
+                                        >
+                                            {{ $isAktif ? 'Nonaktifkan Akun' : 'Aktifkan Kembali' }}
+                                        </button>
+                                    </form>
+                                @endif
                             </article>
                         @endforeach
                     </div>

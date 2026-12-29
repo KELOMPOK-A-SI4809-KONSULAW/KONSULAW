@@ -11,6 +11,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        if ($trustedProxies = env('TRUSTED_PROXIES')) {
+            $proxies = $trustedProxies === '*'
+                ? '*'
+                : array_map('trim', explode(',', (string) $trustedProxies));
+            $middleware->trustProxies(at: $proxies);
+        }
+
         $middleware->alias([
             'role'  => \App\Http\Middleware\RoleMiddleware::class,
             'aktif' => \App\Http\Middleware\EnsureUserIsActive::class,

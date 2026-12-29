@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EdukasiHukumController as AdminEdukasiHukumController;
 use App\Http\Controllers\Admin\ModerasiController as AdminModerasiController;
+use App\Http\Controllers\Admin\PenggunaController as AdminPenggunaController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\TransaksiController as AdminTransaksiController;
 use App\Http\Controllers\Admin\VerifikasiAdvokatController as AdminVerifikasiAdvokatController;
@@ -43,8 +45,10 @@ Route::get('/advokat/{id}', [AdvokatController::class, 'show'])
     ->whereNumber('id')
     ->name('advokat.show');
 
-// Halaman Publik Kamus Hukum Populer & Direktori Peraturan (LAW-16 / FR-14)
+// Halaman Publik Kamus Hukum Populer & Direktori Peraturan (LAW-16 / FR-14 / S13)
 Route::get('/kamus-hukum', [KamusHukumController::class, 'index'])->name('kamus.index');
+Route::get('/kamus', [KamusHukumController::class, 'redirectKamus'])->name('kamus.alias');
+Route::get('/peraturan', [KamusHukumController::class, 'peraturan'])->name('peraturan.index');
 Route::get('/kamus-hukum/peraturan/{id}/pdf', [KamusHukumController::class, 'lihatPdf'])
     ->whereNumber('id')
     ->name('kamus.peraturan.pdf');
@@ -185,7 +189,8 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     // 3. Rute Pengelolaan Profil & Pusat Kendali ADMINISTRATOR (Proposal Sdg 16)
     // ---------------------------------------------------------------------
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::get('/', [AdminVerifikasiProBonoController::class, 'redirectHome'])->name('home');
+        Route::get('/', [AdminDashboardController::class, 'index'])->name('home');
+        Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/profil', [AdminProfileController::class, 'edit'])->name('profil.edit');
         Route::put('/profil/info', [AdminProfileController::class, 'updateInfo'])->name('profil.update-info');
         Route::post('/profil/foto', [AdminProfileController::class, 'updateFoto'])->name('profil.foto');
@@ -225,6 +230,29 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             Route::post('/peraturan', [AdminEdukasiHukumController::class, 'storePeraturan'])->name('peraturan.store');
             Route::put('/peraturan/{id}', [AdminEdukasiHukumController::class, 'updatePeraturan'])->whereNumber('id')->name('peraturan.update');
             Route::delete('/peraturan/{id}', [AdminEdukasiHukumController::class, 'destroyPeraturan'])->whereNumber('id')->name('peraturan.destroy');
+        });
+
+        // Rute Terpisah Admin Kamus Hukum & Peraturan (baselineui.md §10 / S13)
+        Route::prefix('kamus')->name('kamus.')->group(function () {
+            Route::get('/', [AdminEdukasiHukumController::class, 'kamusIndex'])->name('index');
+            Route::post('/', [AdminEdukasiHukumController::class, 'storeKamus'])->name('store');
+            Route::put('/{id}', [AdminEdukasiHukumController::class, 'updateKamus'])->whereNumber('id')->name('update');
+            Route::delete('/{id}', [AdminEdukasiHukumController::class, 'destroyKamus'])->whereNumber('id')->name('destroy');
+        });
+
+        Route::prefix('peraturan')->name('peraturan.')->group(function () {
+            Route::get('/', [AdminEdukasiHukumController::class, 'peraturanIndex'])->name('index');
+            Route::post('/', [AdminEdukasiHukumController::class, 'storePeraturan'])->name('store');
+            Route::put('/{id}', [AdminEdukasiHukumController::class, 'updatePeraturan'])->whereNumber('id')->name('update');
+            Route::delete('/{id}', [AdminEdukasiHukumController::class, 'destroyPeraturan'])->whereNumber('id')->name('destroy');
+        });
+
+        // Manajemen Akun Pengguna Admin (UC-28 / S12 / LAW-28)
+        Route::prefix('pengguna')->name('pengguna.')->group(function () {
+            Route::get('/', [AdminPenggunaController::class, 'index'])->name('index');
+            Route::match(['patch', 'post'], '/{id}/status', [AdminPenggunaController::class, 'updateStatus'])
+                ->whereNumber('id')
+                ->name('status');
         });
 
         // Moderasi Laporan Pengguna & Ulasan oleh Admin (FR-15 / PBI-08 / S12)

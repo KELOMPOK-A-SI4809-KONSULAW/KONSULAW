@@ -84,6 +84,16 @@ class User extends Authenticatable
         return $this->hasMany(VerifikasiEkonomi::class, 'user_id');
     }
 
+    public function konsultasiMasyarakat(): HasMany
+    {
+        return $this->hasMany(Konsultasi::class, 'masyarakat_id');
+    }
+
+    public function konsultasiAdvokat(): HasMany
+    {
+        return $this->hasMany(Konsultasi::class, 'advokat_id');
+    }
+
     /**
      * Status ekonomi efektif sesuai erd.md & skenario_alur.md:
      * Mengutamakan record verifikasi_ekonomi terbaru berstatus final (pro_bono / reguler),

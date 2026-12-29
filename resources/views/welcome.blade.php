@@ -265,28 +265,51 @@
                 </a>
             </div>
 
-            @if (isset($advokatList) && $advokatList->count() > 0)
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    @foreach ($advokatList as $advokat)
-                        <x-advokat-card :advokat="$advokat" />
-                    @endforeach
-                </div>
-            @else
-                <div class="rounded-[20px] border border-line bg-paper p-10 text-center max-w-md mx-auto shadow-card">
-                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent mb-3">
-                        <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                        </svg>
+            {{-- Skeleton Loading Kartu Advokat (tampil saat filter/pencarian disubmit — baselineui.md §7) --}}
+            <div id="beranda-skeleton-advokat" class="hidden">
+                <x-skeleton variant="card-advokat" :count="3" />
+            </div>
+
+            <div id="beranda-daftar-advokat">
+                @if (isset($advokatList) && $advokatList->count() > 0)
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        @foreach ($advokatList as $advokat)
+                            <x-advokat-card :advokat="$advokat" />
+                        @endforeach
                     </div>
-                    <h3 class="font-display font-semibold text-base text-ink">Belum ada advokat untuk kasus ini</h3>
-                    <p class="text-xs text-ink-soft mt-1">Silakan sesuaikan pilihan kasus atau reset filter pencarian Anda.</p>
-                    <div class="mt-4">
-                        <a href="{{ route('home') }}" class="inline-flex rounded-full border border-line bg-ivory px-4 py-2 text-xs font-semibold text-ink hover:border-accent">
-                            Reset filter
-                        </a>
+                @else
+                    <div class="rounded-[20px] border border-line bg-paper p-10 text-center max-w-md mx-auto shadow-card">
+                        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent mb-3">
+                            <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                            </svg>
+                        </div>
+                        <h3 class="font-display font-semibold text-base text-ink">Belum ada advokat untuk kasus ini</h3>
+                        <p class="text-xs text-ink-soft mt-1">Silakan sesuaikan pilihan kasus atau reset filter pencarian Anda.</p>
+                        <div class="mt-4">
+                            <a href="{{ route('home') }}" class="inline-flex rounded-full border border-line bg-ivory px-4 py-2 text-xs font-semibold text-ink hover:border-accent">
+                                Reset filter
+                            </a>
+                        </div>
                     </div>
-                </div>
-            @endif
+                @endif
+            </div>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const skeleton = document.getElementById('beranda-skeleton-advokat');
+                    const daftar = document.getElementById('beranda-daftar-advokat');
+                    const tampilkanSkeleton = function () {
+                        if (skeleton && daftar) {
+                            daftar.classList.add('hidden');
+                            skeleton.classList.remove('hidden');
+                        }
+                    };
+                    document.querySelectorAll('form[action="{{ route('home') }}"]').forEach(function (f) {
+                        f.addEventListener('submit', tampilkanSkeleton);
+                    });
+                });
+            </script>
 
             {{-- Banner Informasi Verifikasi Pro Bono (LAW-30 / Mockup 4.5.1) --}}
             <div class="mt-10 rounded-[20px] border border-line bg-paper p-6 sm:p-8 shadow-card">

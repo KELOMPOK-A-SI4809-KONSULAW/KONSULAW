@@ -68,6 +68,7 @@ class MobileUiDanKonsistensiBaselineTest extends TestCase
             route('advokat.index'),
             route('advokat.show', $profil->id),
             route('kamus.index'),
+            route('peraturan.index'),
             route('pro-bono.create'),
             route('login'),
             route('register'),
@@ -77,6 +78,14 @@ class MobileUiDanKonsistensiBaselineTest extends TestCase
                 ->assertSee('id="navigasi-bawah-mobile"', false)
                 ->assertDontSee('backdrop-blur-md', false);
         }
+
+        // Bottom nav mobile warga memiliki tepat 4 item (Beranda, Konsultasi, Kamus, Akun) sesuai baselineui.md §4 & §7
+        $berandaWargaHtml = $this->actingAs($warga)->get(route('home'))->assertOk()->getContent();
+        $this->assertSame(4, substr_count($berandaWargaHtml, 'data-bottom-nav-item'));
+        $this->assertStringContainsString('id="beranda-skeleton-advokat"', $berandaWargaHtml);
+
+        $direktoriHtml = $this->get(route('advokat.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('id="direktori-skeleton-advokat"', $direktoriHtml);
 
         // 2. Halaman advokat memakai layout advokat (bottom-nav advokat + tombol keluar mobile)
         foreach ([
@@ -96,9 +105,14 @@ class MobileUiDanKonsistensiBaselineTest extends TestCase
 
         // 3. Halaman admin memakai layout admin (hamburger drawer + badge notifikasi + kartu mobile pengguna)
         foreach ([
+            route('admin.home'),
+            route('admin.dashboard'),
             route('admin.verifikasi.index'),
             route('admin.verifikasi-probono.index'),
             route('admin.edukasi.index'),
+            route('admin.kamus.index'),
+            route('admin.peraturan.index'),
+            route('admin.pengguna.index'),
             route('admin.laporan.index'),
             route('admin.transaksi.index'),
             route('admin.profil.edit', ['tab' => 'manajemen-pengguna']),
@@ -174,7 +188,8 @@ class MobileUiDanKonsistensiBaselineTest extends TestCase
         $this->actingAs($warga)
             ->get(route('konsultasi.chat', $berlangsung->id))
             ->assertOk()
-            ->assertSee('id="navigasi-bawah-mobile"', false);
+            ->assertSee('id="navigasi-bawah-mobile"', false)
+            ->assertSee('id="chat-skeleton-loading"', false);
 
         $this->actingAs($advokat)
             ->get(route('konsultasi.chat', $berlangsung->id))

@@ -23,6 +23,13 @@
                             Kamus Istilah Hukum &amp; Peraturan
                         </span>
 
+                        <a
+                            href="{{ route('peraturan.index') }}"
+                            class="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3.5 py-1 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
+                        >
+                            Daftar Peraturan (/peraturan) &rarr;
+                        </a>
+
                         @auth
                             @if (auth()->user()->role === 'admin')
                                 <a

@@ -62,6 +62,167 @@ class DatabaseBackupService
         ];
     }
 
+    /**
+     * Memulihkan database dari arsip backup (.sql.gz atau .sql) secara aman terhadap foreign key constraint (NFR-03).
+     *
+     * @return array{path: string, connection: string, driver: string, fk_violations: int}
+     */
+    public function restoreBackup(string $path, ?string $connectionName = null, string $disk = 'local'): array
+    {
+        $resolvedConnection = $connectionName ?: (string) config('database.default');
+        $config = config("database.connections.{$resolvedConnection}");
+
+        if (! is_array($config) || empty($config['driver'])) {
+            throw new RuntimeException("Konfigurasi koneksi database '{$resolvedConnection}' tidak ditemukan.");
+        }
+
+        $storage = Storage::disk($disk);
+        if (! $storage->exists($path)) {
+            throw new RuntimeException("File arsip backup '{$path}' tidak ditemukan pada disk '{$disk}'.");
+        }
+
+        $rawContent = $storage->get($path);
+        if (! is_string($rawContent) || $rawContent === '') {
+            throw new RuntimeException("File arsip backup '{$path}' kosong.");
+        }
+
+        $sql = str_ends_with(strtolower($path), '.gz') ? @gzdecode($rawContent) : $rawContent;
+        if (! is_string($sql) || trim($sql) === '') {
+            throw new RuntimeException("File arsip backup '{$path}' rusak atau gagal didekompresi.");
+        }
+
+        $driver = strtolower((string) $config['driver']);
+        $connection = DB::connection($resolvedConnection);
+
+        $fkViolations = match ($driver) {
+            'sqlite' => $this->restoreSqlite($connection, $sql),
+            'mysql', 'mariadb' => $this->restoreMysql($connection, $config, $sql),
+            default => throw new RuntimeException("Driver database '{$driver}' belum didukung untuk restore otomatis."),
+        };
+
+        return [
+            'path' => $path,
+            'connection' => $resolvedConnection,
+            'driver' => $driver,
+            'fk_violations' => $fkViolations,
+        ];
+    }
+
+    private function restoreSqlite(Connection $connection, string $sql): int
+    {
+        $pdo = $connection->getPdo();
+        $alreadyInTransaction = $pdo->inTransaction();
+
+        if ($alreadyInTransaction) {
+            $pdo->exec('PRAGMA defer_foreign_keys = ON;');
+            $sqlToRun = (string) preg_replace('/^\s*(BEGIN\s+TRANSACTION|COMMIT)\s*;\s*$/im', '', $sql);
+        } else {
+            $pdo->exec('PRAGMA foreign_keys = OFF;');
+            $sqlToRun = $sql;
+        }
+
+        try {
+            $pdo->exec($sqlToRun);
+        } catch (Throwable $exception) {
+            if (! $alreadyInTransaction && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if (! $alreadyInTransaction) {
+                $pdo->exec('PRAGMA foreign_keys = ON;');
+            }
+            throw new RuntimeException('Gagal melakukan restore SQLite: ' . $exception->getMessage(), 0, $exception);
+        }
+
+        if (! $alreadyInTransaction) {
+            $pdo->exec('PRAGMA foreign_keys = ON;');
+        }
+
+        $violations = $pdo->query('PRAGMA foreign_key_check;')->fetchAll(PDO::FETCH_ASSOC);
+
+        if ($violations !== []) {
+            throw new RuntimeException('Restore selesai tetapi ditemukan ' . count($violations) . ' pelanggaran foreign key.');
+        }
+
+        return 0;
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function restoreMysql(Connection $connection, array $config, string $sql): int
+    {
+        $wrappedSql = "SET FOREIGN_KEY_CHECKS=0;\n{$sql}\nSET FOREIGN_KEY_CHECKS=1;\n";
+
+        $binary = $this->temukanBinaryMysqlClient();
+        $database = (string) ($config['database'] ?? '');
+
+        if ($binary !== null && $database !== '') {
+            $command = [
+                $binary,
+                '--host=' . (string) ($config['host'] ?? '127.0.0.1'),
+                '--port=' . (string) ($config['port'] ?? '3306'),
+                '--user=' . (string) ($config['username'] ?? ''),
+                $database,
+            ];
+
+            $env = array_merge($_ENV, [
+                'MYSQL_PWD' => (string) ($config['password'] ?? ''),
+            ]);
+
+            $process = new Process($command, null, $env, $wrappedSql, 300);
+            $process->run();
+
+            if ($process->isSuccessful()) {
+                return 0;
+            }
+        }
+
+        $pdo = $connection->getPdo();
+        $pdo->exec('SET FOREIGN_KEY_CHECKS=0;');
+
+        try {
+            $pdo->exec($sql);
+        } finally {
+            $pdo->exec('SET FOREIGN_KEY_CHECKS=1;');
+        }
+
+        return 0;
+    }
+
+    private function temukanBinaryMysqlClient(): ?string
+    {
+        $configured = env('MYSQL_CLIENT_PATH');
+        if (is_string($configured) && $configured !== '' && is_file($configured)) {
+            return $configured;
+        }
+
+        $candidates = DIRECTORY_SEPARATOR === '\\'
+            ? ['mysql', 'C:\\xampp\\mysql\\bin\\mysql.exe']
+            : ['mysql', '/usr/bin/mysql', '/usr/local/bin/mysql'];
+
+        foreach ($candidates as $candidate) {
+            if (str_contains($candidate, DIRECTORY_SEPARATOR)) {
+                if (is_file($candidate)) {
+                    return $candidate;
+                }
+
+                continue;
+            }
+
+            try {
+                $check = new Process([$candidate, '--version']);
+                $check->run();
+                if ($check->isSuccessful()) {
+                    return $candidate;
+                }
+            } catch (Throwable) {
+                continue;
+            }
+        }
+
+        return null;
+    }
+
     private function dumpSqlite(Connection $connection, string $connectionName): string
     {
         $pdo = $connection->getPdo();

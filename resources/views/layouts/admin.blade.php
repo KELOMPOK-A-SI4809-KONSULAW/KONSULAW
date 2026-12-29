@@ -29,7 +29,7 @@
         </div>
 
         <nav class="flex-1 px-3 py-4 space-y-1 text-sm" aria-label="Menu Admin">
-            <a href="{{ route('admin.home') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.home') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+            <a href="{{ route('admin.home') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.home', 'admin.dashboard') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                 Dashboard
             </a>
             <a href="{{ route('admin.verifikasi.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.verifikasi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
@@ -38,20 +38,23 @@
             <a href="{{ route('admin.verifikasi-probono.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.verifikasi-probono.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                 Verifikasi Warga Pro Bono
             </a>
-            <a href="{{ route('admin.edukasi.index', ['tab' => 'kamus']) }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.edukasi.*') && request('tab', 'kamus') === 'kamus' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+            <a href="{{ route('admin.kamus.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.kamus.*') || (request()->routeIs('admin.edukasi.*') && request('tab', 'kamus') === 'kamus') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                 Kamus Hukum
             </a>
-            <a href="{{ route('admin.edukasi.index', ['tab' => 'peraturan']) }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.edukasi.*') && request('tab') === 'peraturan' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+            <a href="{{ route('admin.peraturan.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.peraturan.*') || (request()->routeIs('admin.edukasi.*') && request('tab') === 'peraturan') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                 Peraturan
             </a>
-            <a href="{{ route('admin.profil.edit', ['tab' => 'manajemen-pengguna']) }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.profil.*') && request('tab') === 'manajemen-pengguna' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                Daftar Pengguna
+            <a href="{{ route('admin.pengguna.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.pengguna.*') || (request()->routeIs('admin.profil.*') && request('tab') === 'manajemen-pengguna') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                Pengguna
             </a>
             <a href="{{ route('admin.laporan.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.laporan.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                 Laporan &amp; Moderasi
             </a>
             <a href="{{ route('admin.transaksi.index') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.transaksi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                 Transaksi
+            </a>
+            <a href="{{ route('admin.profil.edit') }}" class="block rounded-[12px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('admin.profil.*') && request('tab') !== 'manajemen-pengguna' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                Profil Admin
             </a>
         </nav>
 
@@ -123,14 +126,15 @@
             </div>
 
             <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm">
-                <a href="{{ route('admin.home') }}" class="flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 font-semibold {{ request()->routeIs('admin.home') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Dashboard</a>
+                <a href="{{ route('admin.home') }}" class="flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 font-semibold {{ request()->routeIs('admin.home', 'admin.dashboard') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Dashboard</a>
                 <a href="{{ route('admin.verifikasi.index') }}" class="flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 font-semibold {{ request()->routeIs('admin.verifikasi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Verifikasi Advokat</a>
                 <a href="{{ route('admin.verifikasi-probono.index') }}" class="flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 font-semibold {{ request()->routeIs('admin.verifikasi-probono.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Verifikasi Warga Pro Bono</a>
-                <a href="{{ route('admin.edukasi.index', ['tab' => 'kamus']) }}" class="flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 font-semibold {{ request()->routeIs('admin.edukasi.*') && request('tab', 'kamus') === 'kamus' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Kamus Hukum</a>
-                <a href="{{ route('admin.edukasi.index', ['tab' => 'peraturan']) }}" class="flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 font-semibold {{ request()->routeIs('admin.edukasi.*') && request('tab') === 'peraturan' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Peraturan</a>
-                <a href="{{ route('admin.profil.edit', ['tab' => 'manajemen-pengguna']) }}" class="flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 font-semibold {{ request()->routeIs('admin.profil.*') && request('tab') === 'manajemen-pengguna' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Daftar Pengguna</a>
+                <a href="{{ route('admin.kamus.index') }}" class="flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 font-semibold {{ request()->routeIs('admin.kamus.*') || (request()->routeIs('admin.edukasi.*') && request('tab', 'kamus') === 'kamus') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Kamus Hukum</a>
+                <a href="{{ route('admin.peraturan.index') }}" class="flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 font-semibold {{ request()->routeIs('admin.peraturan.*') || (request()->routeIs('admin.edukasi.*') && request('tab') === 'peraturan') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Peraturan</a>
+                <a href="{{ route('admin.pengguna.index') }}" class="flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 font-semibold {{ request()->routeIs('admin.pengguna.*') || (request()->routeIs('admin.profil.*') && request('tab') === 'manajemen-pengguna') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Pengguna</a>
                 <a href="{{ route('admin.laporan.index') }}" class="flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 font-semibold {{ request()->routeIs('admin.laporan.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Laporan &amp; Moderasi</a>
                 <a href="{{ route('admin.transaksi.index') }}" class="flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 font-semibold {{ request()->routeIs('admin.transaksi.*') ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Transaksi</a>
+                <a href="{{ route('admin.profil.edit') }}" class="flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 font-semibold {{ request()->routeIs('admin.profil.*') && request('tab') !== 'manajemen-pengguna' ? 'bg-accent text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">Profil Admin</a>
             </nav>
 
             <div class="border-t border-white/10 p-4">

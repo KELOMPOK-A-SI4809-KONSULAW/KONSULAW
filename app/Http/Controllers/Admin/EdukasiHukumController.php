@@ -28,6 +28,30 @@ class EdukasiHukumController extends Controller
             ? $request->query('tab')
             : 'kamus';
 
+        return view('admin.edukasi.index', $this->siapkanDataIndex($request, $tab, null));
+    }
+
+    /**
+     * Halaman khusus CRUD Kamus Hukum (/admin/kamus — baselineui.md §10 / S13).
+     */
+    public function kamusIndex(Request $request): View
+    {
+        return view('admin.kamus.index', $this->siapkanDataIndex($request, 'kamus', 'kamus'));
+    }
+
+    /**
+     * Halaman khusus CRUD Peraturan (/admin/peraturan — baselineui.md §10 / S13).
+     */
+    public function peraturanIndex(Request $request): View
+    {
+        return view('admin.peraturan.index', $this->siapkanDataIndex($request, 'peraturan', 'peraturan'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function siapkanDataIndex(Request $request, string $tab, ?string $halamanKhusus): array
+    {
         $kataKunci = trim((string) $request->query('q', ''));
         $bidangFilter = trim((string) $request->query('bidang', ''));
         $tabelSiap = $this->edukasiService->tabelTersedia();
@@ -36,8 +60,9 @@ class EdukasiHukumController extends Controller
             : collect();
 
         if (! $tabelSiap) {
-            return view('admin.edukasi.index', [
+            return [
                 'tab' => $tab,
+                'halamanKhusus' => $halamanKhusus,
                 'kataKunci' => $kataKunci,
                 'bidangFilter' => $bidangFilter,
                 'tabelSiap' => false,
@@ -47,7 +72,7 @@ class EdukasiHukumController extends Controller
                 'totalPeraturanPdf' => 0,
                 'kamusList' => collect(),
                 'peraturanList' => collect(),
-            ]);
+            ];
         }
 
         $totalKamus = KamusHukum::query()->count();
@@ -72,8 +97,9 @@ class EdukasiHukumController extends Controller
             $peraturanQuery->where('bidang_hukum_id', $bidangFilter);
         }
 
-        return view('admin.edukasi.index', [
+        return [
             'tab' => $tab,
+            'halamanKhusus' => $halamanKhusus,
             'kataKunci' => $kataKunci,
             'bidangFilter' => $bidangFilter,
             'tabelSiap' => true,
@@ -83,7 +109,7 @@ class EdukasiHukumController extends Controller
             'totalPeraturanPdf' => $totalPeraturanPdf,
             'kamusList' => $kamusQuery->paginate(10, ['*'], 'kamus_page')->withQueryString(),
             'peraturanList' => $peraturanQuery->paginate(10, ['*'], 'peraturan_page')->withQueryString(),
-        ]);
+        ];
     }
 
     /**
@@ -92,8 +118,7 @@ class EdukasiHukumController extends Controller
     public function storeKamus(Request $request): RedirectResponse
     {
         if (! $this->edukasiService->tabelTersedia()) {
-            return redirect()
-                ->route('admin.edukasi.index', ['tab' => 'kamus'])
+            return $this->redirectTujuan($request, 'kamus')
                 ->with('error', 'Tabel kamus_hukum belum dimigrasi. Jalankan migrasi database terlebih dahulu.');
         }
 
@@ -116,8 +141,7 @@ class EdukasiHukumController extends Controller
             'dibuat_oleh' => $request->user()?->id,
         ]);
 
-        return redirect()
-            ->route('admin.edukasi.index', ['tab' => 'kamus'])
+        return $this->redirectTujuan($request, 'kamus')
             ->with('success', 'Istilah kamus hukum berhasil ditambahkan.');
     }
 
@@ -146,21 +170,19 @@ class EdukasiHukumController extends Controller
             'contoh' => isset($validated['contoh']) && trim($validated['contoh']) !== '' ? trim($validated['contoh']) : null,
         ]);
 
-        return redirect()
-            ->route('admin.edukasi.index', ['tab' => 'kamus'])
+        return $this->redirectTujuan($request, 'kamus')
             ->with('success', 'Istilah kamus hukum berhasil diperbarui.');
     }
 
     /**
      * Menghapus istilah Kamus Hukum (LAW-17).
      */
-    public function destroyKamus(int $id): RedirectResponse
+    public function destroyKamus(Request $request, int $id): RedirectResponse
     {
         $kamus = KamusHukum::query()->findOrFail($id);
         $kamus->delete();
 
-        return redirect()
-            ->route('admin.edukasi.index', ['tab' => 'kamus'])
+        return $this->redirectTujuan($request, 'kamus')
             ->with('success', 'Istilah kamus hukum berhasil dihapus.');
     }
 
@@ -170,8 +192,7 @@ class EdukasiHukumController extends Controller
     public function storePeraturan(Request $request): RedirectResponse
     {
         if (! $this->edukasiService->tabelTersedia()) {
-            return redirect()
-                ->route('admin.edukasi.index', ['tab' => 'peraturan'])
+            return $this->redirectTujuan($request, 'peraturan')
                 ->with('error', 'Tabel peraturan belum dimigrasi. Jalankan migrasi database terlebih dahulu.');
         }
 
@@ -206,8 +227,7 @@ class EdukasiHukumController extends Controller
             'dibuat_oleh' => $request->user()?->id,
         ]);
 
-        return redirect()
-            ->route('admin.edukasi.index', ['tab' => 'peraturan'])
+        return $this->redirectTujuan($request, 'peraturan')
             ->with('success', 'Peraturan perundang-undangan berhasil ditambahkan.');
     }
 
@@ -257,15 +277,14 @@ class EdukasiHukumController extends Controller
             $this->edukasiService->hapusPdfPeraturan($pdfLama);
         }
 
-        return redirect()
-            ->route('admin.edukasi.index', ['tab' => 'peraturan'])
+        return $this->redirectTujuan($request, 'peraturan')
             ->with('success', 'Peraturan perundang-undangan berhasil diperbarui.');
     }
 
     /**
      * Menghapus Peraturan Perundang-undangan beserta file PDF terkait (LAW-17).
      */
-    public function destroyPeraturan(int $id): RedirectResponse
+    public function destroyPeraturan(Request $request, int $id): RedirectResponse
     {
         $peraturan = Peraturan::query()->findOrFail($id);
         $pdfLama = $peraturan->file_pdf_path;
@@ -273,8 +292,20 @@ class EdukasiHukumController extends Controller
 
         $this->edukasiService->hapusPdfPeraturan($pdfLama);
 
-        return redirect()
-            ->route('admin.edukasi.index', ['tab' => 'peraturan'])
+        return $this->redirectTujuan($request, 'peraturan')
             ->with('success', 'Peraturan perundang-undangan berhasil dihapus.');
+    }
+
+    private function redirectTujuan(Request $request, string $tab): RedirectResponse
+    {
+        if ($request->routeIs('admin.kamus.*')) {
+            return redirect()->route('admin.kamus.index');
+        }
+
+        if ($request->routeIs('admin.peraturan.*')) {
+            return redirect()->route('admin.peraturan.index');
+        }
+
+        return redirect()->route('admin.edukasi.index', ['tab' => $tab]);
     }
 }

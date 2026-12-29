@@ -1,6 +1,21 @@
 @extends('layouts.admin')
 
-@section('title', 'Kelola Konten Edukasi Hukum — Admin Konsulaw')
+@php
+    $modeHalaman = $halamanKhusus ?? null;
+    $judulHalaman = match ($modeHalaman) {
+        'kamus' => 'Kamus Hukum — Admin Konsulaw',
+        'peraturan' => 'Direktori Peraturan — Admin Konsulaw',
+        default => 'Kelola Konten Edukasi Hukum — Admin Konsulaw',
+    };
+    $formFilterAction = match ($modeHalaman) {
+        'kamus' => route('admin.kamus.index'),
+        'peraturan' => route('admin.peraturan.index'),
+        default => route('admin.edukasi.index'),
+    };
+    $urlPublikTerkait = $tab === 'peraturan' ? route('peraturan.index') : route('kamus.index');
+@endphp
+
+@section('title', $judulHalaman)
 
 @section('content')
 <div class="mx-auto max-w-6xl space-y-8 pb-10">
@@ -8,10 +23,16 @@
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3.5 py-1 text-xs font-bold text-accent-dark">
-                    Panel Administrator &bull; PBI-07 / LAW-17
+                    Panel Administrator &bull; {{ $modeHalaman === 'kamus' ? 'Kamus Hukum' : ($modeHalaman === 'peraturan' ? 'Direktori Peraturan' : 'PBI-07 / LAW-17') }}
                 </span>
                 <h1 class="mt-2 font-display text-2xl sm:text-3xl font-bold text-ink">
-                    Kelola Konten <span class="em">Edukasi Hukum</span>
+                    @if ($modeHalaman === 'kamus')
+                        Kelola <span class="em">Kamus Hukum</span>
+                    @elseif ($modeHalaman === 'peraturan')
+                        Kelola <span class="em">Peraturan</span>
+                    @else
+                        Kelola Konten <span class="em">Edukasi Hukum</span>
+                    @endif
                 </h1>
                 <p class="mt-1 text-sm text-ink-soft">
                     Tambah, lihat, ubah, dan hapus istilah Kamus Hukum Populer serta Direktori Peraturan Perundang-undangan beserta dokumen PDF.
@@ -20,7 +41,7 @@
 
             <div class="flex flex-wrap items-center gap-2 self-start">
                 <a
-                    href="{{ route('kamus.index') }}"
+                    href="{{ $urlPublikTerkait }}"
                     class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
                 >
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
@@ -30,13 +51,13 @@
                     Lihat Halaman Publik
                 </a>
                 <a
-                    href="{{ route('admin.profil.edit') }}"
+                    href="{{ route('admin.home') }}"
                     class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
                 >
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
                     </svg>
-                    Profil Admin
+                    Dashboard Admin
                 </a>
             </div>
         </div>
@@ -102,13 +123,13 @@
                 {{-- Tab Switcher --}}
                 <div class="inline-flex flex-wrap items-center gap-1.5 rounded-[20px] sm:rounded-full border border-line bg-ivory p-1 self-start">
                     <a
-                        href="{{ route('admin.edukasi.index', ['tab' => 'kamus']) }}"
+                        href="{{ $modeHalaman !== null ? route('admin.kamus.index') : route('admin.edukasi.index', ['tab' => 'kamus']) }}"
                         class="inline-flex min-h-[40px] items-center rounded-full px-4 py-2 text-xs font-bold transition {{ $tab === 'kamus' ? 'bg-accent text-white shadow-btn' : 'text-ink-soft hover:text-ink' }}"
                     >
                         Kamus Hukum ({{ $totalKamus }})
                     </a>
                     <a
-                        href="{{ route('admin.edukasi.index', ['tab' => 'peraturan']) }}"
+                        href="{{ $modeHalaman !== null ? route('admin.peraturan.index') : route('admin.edukasi.index', ['tab' => 'peraturan']) }}"
                         class="inline-flex min-h-[40px] items-center rounded-full px-4 py-2 text-xs font-bold transition {{ $tab === 'peraturan' ? 'bg-accent text-white shadow-btn' : 'text-ink-soft hover:text-ink' }}"
                     >
                         Direktori Peraturan ({{ $totalPeraturan }})
@@ -117,8 +138,10 @@
 
                 {{-- Filter + Tombol Tambah --}}
                 <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                    <form method="GET" action="{{ route('admin.edukasi.index') }}" class="flex flex-wrap items-center gap-2">
-                        <input type="hidden" name="tab" value="{{ $tab }}">
+                    <form method="GET" action="{{ $formFilterAction }}" class="flex flex-wrap items-center gap-2">
+                        @if ($modeHalaman === null)
+                            <input type="hidden" name="tab" value="{{ $tab }}">
+                        @endif
                         <label for="admin-search-edukasi" class="sr-only">Cari konten edukasi</label>
                         <input
                             id="admin-search-edukasi"
@@ -651,10 +674,10 @@
 </div>
 
 <script>
-    const urlStoreKamus = @js(route('admin.edukasi.kamus.store'));
-    const urlUpdateKamusBase = @js(url('/admin/edukasi/kamus'));
-    const urlStorePeraturan = @js(route('admin.edukasi.peraturan.store'));
-    const urlUpdatePeraturanBase = @js(url('/admin/edukasi/peraturan'));
+    const urlStoreKamus = @js($modeHalaman === 'kamus' ? route('admin.kamus.store') : route('admin.edukasi.kamus.store'));
+    const urlUpdateKamusBase = @js($modeHalaman === 'kamus' ? url('/admin/kamus') : url('/admin/edukasi/kamus'));
+    const urlStorePeraturan = @js($modeHalaman === 'peraturan' ? route('admin.peraturan.store') : route('admin.edukasi.peraturan.store'));
+    const urlUpdatePeraturanBase = @js($modeHalaman === 'peraturan' ? url('/admin/peraturan') : url('/admin/edukasi/peraturan'));
 
     function bukaModal(id) {
         const el = document.getElementById(id);

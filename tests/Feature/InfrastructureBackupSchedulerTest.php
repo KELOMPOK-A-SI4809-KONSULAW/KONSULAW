@@ -275,4 +275,71 @@ class InfrastructureBackupSchedulerTest extends TestCase
             'Scheduler harian pukul 02:00 WIB seharusnya menjalankan backup:database dan membuat file .sql.gz.'
         );
     }
+
+    public function test_command_backup_restore_memulihkan_data_tanpa_error_foreign_key_dan_file_infra_tersedia(): void
+    {
+        Storage::fake('local');
+
+        $advokat = User::factory()->create(['role' => 'advokat', 'status_akun' => 'aktif']);
+        $warga = User::factory()->create(['role' => 'masyarakat', 'status_akun' => 'aktif']);
+        $bidang = BidangHukum::create(['nama' => 'Hukum Agraria']);
+
+        $konsultasi = Konsultasi::create([
+            'masyarakat_id' => $warga->id,
+            'advokat_id' => $advokat->id,
+            'bidang_id' => $bidang->id,
+            'jenis_layanan' => 'reguler',
+            'tarif' => 175000,
+            'judul' => 'Data Sebelum Restore CLI',
+            'kronologi' => 'Data untuk verifikasi command backup:restore.',
+            'status' => 'diajukan',
+        ]);
+
+        Pembayaran::create([
+            'konsultasi_id' => $konsultasi->id,
+            'order_id' => 'KSL-RESTORE-CLI-001',
+            'gross_amount' => 175000,
+            'jumlah' => 175000,
+            'status' => 'lunas',
+        ]);
+
+        $this->artisan('backup:database')->assertSuccessful();
+
+        $backupFile = collect(Storage::disk('local')->allFiles('backups'))
+            ->first(fn (string $file) => str_ends_with($file, '.sql.gz'));
+        $this->assertNotNull($backupFile);
+
+        // Pulihkan arsip ke koneksi SQLite target terpisah (tanpa outer transaction RefreshDatabase)
+        config([
+            'database.connections.sqlite_restore_target' => [
+                'driver' => 'sqlite',
+                'database' => ':memory:',
+                'prefix' => '',
+                'foreign_key_constraints' => true,
+            ],
+        ]);
+
+        $this->artisan('backup:restore', [
+            'path' => $backupFile,
+            '--connection' => 'sqlite_restore_target',
+            '--force' => true,
+        ])->assertSuccessful();
+
+        $restoredConn = \Illuminate\Support\Facades\DB::connection('sqlite_restore_target');
+        $this->assertSame(
+            'KSL-RESTORE-CLI-001',
+            $restoredConn->table('pembayaran')->where('order_id', 'KSL-RESTORE-CLI-001')->value('order_id')
+        );
+        $this->assertSame(
+            'Data Sebelum Restore CLI',
+            $restoredConn->table('konsultasi')->where('judul', 'Data Sebelum Restore CLI')->value('judul')
+        );
+
+        // Pastikan konfigurasi HTTPS/SSL & script deploy/backup tersedia (TR-05 & NFR-03)
+        $this->assertIsBool(config('app.force_https'));
+        $this->assertFileExists(base_path('scripts/backup-db.sh'));
+        $this->assertFileExists(base_path('scripts/restore-db.sh'));
+        $this->assertFileExists(base_path('deploy/nginx-konsulaw-ssl.conf'));
+        $this->assertFileExists(base_path('docs/panduan_infrastruktur_ssl_backup.md'));
+    }
 }

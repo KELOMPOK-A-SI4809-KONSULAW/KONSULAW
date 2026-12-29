@@ -1,4 +1,4 @@
-{{-- Komponen Navigasi Bawah Khusus Tampilan Mobile — Soft Editorial (Floating Dark Pill) sesuai baselineui.md --}}
+{{-- Komponen Navigasi Bawah Khusus Tampilan Mobile — Soft Editorial (Floating Dark Pill, tepat 4 item sesuai baselineui.md §4 & §7) --}}
 <nav
     id="navigasi-bawah-mobile"
     aria-label="Navigasi Bawah Mobile"
@@ -8,7 +8,8 @@
         {{-- 1. Beranda --}}
         <a
             href="{{ route('home') }}"
-            class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->routeIs('home') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
+            data-bottom-nav-item
+            class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->routeIs('home', 'advokat.index', 'advokat.show') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
         >
             <div class="flex h-5 w-5 items-center justify-center">
                 <svg class="h-4.5 w-4.5 transition group-hover:scale-105" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
@@ -18,50 +19,39 @@
             <span class="text-[10px] leading-tight mt-0.5 truncate max-w-full">Beranda</span>
         </a>
 
+        {{-- 2. Konsultasi (atau pintasan peran untuk Admin/Advokat saat di halaman publik) --}}
         @auth
             @if(auth()->user()->role === 'admin')
-                {{-- Admin: Verifikasi --}}
                 <a
-                    href="{{ route('admin.profil.edit', ['tab' => 'verifikasi-advokat']) }}"
-                    class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->is('admin/profil*') && request('tab') === 'verifikasi-advokat' ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
+                    href="{{ route('admin.home') }}"
+                    data-bottom-nav-item
+                    class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->is('admin*') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
                 >
                     <div class="flex h-5 w-5 items-center justify-center">
                         <svg class="h-4.5 w-4.5 transition group-hover:scale-105" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
                         </svg>
                     </div>
-                    <span class="text-[10px] leading-tight mt-0.5 truncate max-w-full">Verifikasi</span>
+                    <span class="text-[10px] leading-tight mt-0.5 truncate max-w-full">Dashboard</span>
                 </a>
             @elseif(auth()->user()->role === 'advokat')
-                {{-- Advokat: Dasbor --}}
                 <a
-                    href="{{ route('advokat.dashboard') }}"
-                    class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->routeIs('advokat.dashboard') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
+                    href="{{ route('advokat.konsultasi.index') }}"
+                    data-bottom-nav-item
+                    class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->routeIs('advokat.konsultasi.*', 'advokat.dashboard', 'advokat.home') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
                 >
                     <div class="flex h-5 w-5 items-center justify-center">
                         <svg class="h-4.5 w-4.5 transition group-hover:scale-105" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5m.75-9 3-3 2.143 2.143L18.75 4.5" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a.75.75 0 0 1-.974-.94 5.942 5.942 0 0 0 .97-2.73A8.77 8.77 0 0 1 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" />
                         </svg>
                     </div>
-                    <span class="text-[10px] leading-tight mt-0.5 truncate max-w-full">Dasbor</span>
+                    <span class="text-[10px] leading-tight mt-0.5 truncate max-w-full">Konsultasi</span>
                 </a>
             @else
-                {{-- Masyarakat: Cari Advokat --}}
-                <a
-                    href="{{ route('advokat.index') }}"
-                    class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->routeIs('advokat.*') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
-                >
-                    <div class="flex h-5 w-5 items-center justify-center">
-                        <svg class="h-4.5 w-4.5 transition group-hover:scale-105" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                        </svg>
-                    </div>
-                    <span class="text-[10px] leading-tight mt-0.5 truncate max-w-full">Cari</span>
-                </a>
-                {{-- Masyarakat: Konsultasi Saya (B4) --}}
                 <a
                     href="{{ route('masyarakat.profil.edit', ['tab' => 'konsultasi-saya']) }}"
-                    class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->is('masyarakat/profil*') && request('tab') === 'konsultasi-saya' ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
+                    data-bottom-nav-item
+                    class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ (request()->is('masyarakat/profil*') && request('tab') === 'konsultasi-saya') || request()->routeIs('konsultasi.*', 'pembayaran.*') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
                 >
                     <div class="flex h-5 w-5 items-center justify-center">
                         <svg class="h-4.5 w-4.5 transition group-hover:scale-105" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
@@ -72,35 +62,25 @@
                 </a>
             @endif
         @else
-            {{-- Guest: Cari & Pro Bono --}}
             <a
-                href="{{ route('advokat.index') }}"
-                class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->routeIs('advokat.*') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
+                href="{{ route('konsultasi.create') }}"
+                data-bottom-nav-item
+                class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->routeIs('konsultasi.*') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
             >
                 <div class="flex h-5 w-5 items-center justify-center">
                     <svg class="h-4.5 w-4.5 transition group-hover:scale-105" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a.75.75 0 0 1-.974-.94 5.942 5.942 0 0 0 .97-2.73A8.77 8.77 0 0 1 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" />
                     </svg>
                 </div>
-                <span class="text-[10px] leading-tight mt-0.5 truncate max-w-full">Cari</span>
-            </a>
-            <a
-                href="{{ url('/pro-bono') }}"
-                class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->is('pro-bono*') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
-            >
-                <div class="flex h-5 w-5 items-center justify-center">
-                    <svg class="h-4.5 w-4.5 transition group-hover:scale-105" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.333A48.51 48.51 0 0 0 12 9.75c-2.551 0-5.056.2-7.5.583V21" />
-                    </svg>
-                </div>
-                <span class="text-[10px] leading-tight mt-0.5 truncate max-w-full">Pro Bono</span>
+                <span class="text-[10px] leading-tight mt-0.5 truncate max-w-full">Konsultasi</span>
             </a>
         @endauth
 
-        {{-- Kamus Hukum --}}
+        {{-- 3. Kamus --}}
         <a
             href="{{ route('kamus.index') }}"
-            class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->routeIs('kamus.*') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
+            data-bottom-nav-item
+            class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->routeIs('kamus.*', 'peraturan.*') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
         >
             <div class="flex h-5 w-5 items-center justify-center">
                 <svg class="h-4.5 w-4.5 transition group-hover:scale-105" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
@@ -110,17 +90,18 @@
             <span class="text-[10px] leading-tight mt-0.5 truncate max-w-full">Kamus</span>
         </a>
 
-        {{-- Profil / Akun --}}
+        {{-- 4. Akun --}}
         <a
             href="{{ auth()->check() ? route('profil.index') : route('login') }}"
-            class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ request()->is('profil*') || request()->is('*/profil*') || request()->is('login*') || request()->is('register*') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
+            data-bottom-nav-item
+            class="group flex flex-1 min-h-[44px] flex-col items-center justify-center rounded-full px-1 py-1 text-center transition {{ ((request()->is('profil*') || request()->is('*/profil*')) && request('tab') !== 'konsultasi-saya') || request()->is('pro-bono*') || request()->is('login*') || request()->is('register*') ? 'text-white font-bold bg-accent shadow-btn' : 'hover:text-white hover:bg-white/10' }}"
         >
             <div class="flex h-5 w-5 items-center justify-center">
                 <svg class="h-4.5 w-4.5 transition group-hover:scale-105" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
                 </svg>
             </div>
-            <span class="text-[10px] leading-tight mt-0.5 truncate max-w-full">{{ auth()->check() ? (auth()->user()->role === 'admin' ? 'Admin' : 'Profil') : 'Masuk' }}</span>
+            <span class="text-[10px] leading-tight mt-0.5 truncate max-w-full">Akun</span>
         </a>
     </div>
 </nav>

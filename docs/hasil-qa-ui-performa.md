@@ -55,3 +55,17 @@ Diuji melalui `tests/Feature/PerformaDanQaHalamanTest.php` dengan 15 advokat ter
    - Menyeragamkan footer kartu advokat (`flex-col gap-3` dan `min-h-[44px]`) agar sejajar di semua ukuran layar.
 3. **Optimasi Pemuatan Gambar (`advokat-card.blade.php` & `advokat/show.blade.php`):**
    - Menambahkan atribut `loading="lazy"` dan `decoding="async"` pada gambar foto profil advokat agar tidak menghambat *first paint*.
+
+---
+
+## 4. Pembaruan Perluasan Audit UI Mobile & Komponen Baseline (29 Desember 2026)
+
+- **Cakupan 3 Layout Peran (`layouts.warga`, `layouts.advokat`, `layouts.admin`):** Seluruh halaman publik, warga, advokat, dan admin (termasuk halaman baru `/admin`, `/admin/pengguna`, `/admin/kamus`, `/admin/peraturan`, dan `/peraturan`) telah diseragamkan tanpa tersisa `layouts.app` dan tanpa `backdrop-blur-*`.
+- **Komponen Baseline UI:**
+  - **Bottom Nav Mobile Warga (`components/bottom-nav.blade.php`):** diselaraskan menjadi tepat **4 item** (*Beranda, Konsultasi, Kamus, Akun*) sesuai `baselineui.md §4 & §7`.
+  - **Skeleton Loading (`components/skeleton.blade.php`):** ditambahkan untuk kartu advokat (Beranda & Direktori) serta ruang chat (`konsultasi/chat.blade.php`) sesuai `baselineui.md §7`.
+  - **Tabel Admin Mobile:** daftar pengguna (`/admin/pengguna` & tab `admin/profil`), verifikasi, edukasi, laporan, dan transaksi beralih menjadi tampilan kartu (`md:hidden`) di layar kecil.
+- **Hasil Build & Verifikasi Otomatis:**
+  - `npm run build`: **Sukses** — CSS `98,48 kB` (gzip `15,67 kB`), JS `59,10 kB` (gzip `22,24 kB`).
+  - `php artisan test`: **200 passed (`2.126 assertions`), 0 failed** (termasuk `MobileUiDanKonsistensiBaselineTest` dan `LayoutUtamaBerandaTest`).
+  - *Catatan:* Verifikasi otomatis menguji struktur layout peran, komponen, dan respons halaman; pemeriksaan visual langsung pada perangkat fisik (2 HP, 1 tablet, 1 desktop, 2 browser) tetap direkomendasikan sebelum rilis akhir.

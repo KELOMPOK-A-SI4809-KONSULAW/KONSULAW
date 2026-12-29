@@ -11,16 +11,16 @@ PIC: inisial avatar (inferensi): Z = Zuhdi, DN = Dylan, MF = Faris, FI = Febriya
 | LAW-1 | Setup Repositori & Struktur Awal | Fondasi Aplikasi | 1 | Done | 2 | Z |
 | LAW-2 | Migration Database & Seeder | Fondasi Aplikasi | 1 | Done | 3 | Z |
 | LAW-3 | Autentikasi & Middleware Role | Fondasi Aplikasi | 1 | Done | 8 | Z |
-| LAW-4 | Pengelolaan Profil Masyarakat | Direktori dan Pencarian | 1 | Cek Jira | 3 | foto emas |
-| LAW-5 | Pengelolaan Profil Profesional Advokat | Profil dan Verifikasi | 1 | Cek Jira | 5 | foto emas |
-| LAW-6 | Pengaturan Ketersediaan & Kuota Pro Bono | Layanan Bantuan | 1 | Cek Jira | 5 | foto emas |
-| LAW-7 | Upload Dokumen Legalitas Advokat | Profil dan Verifikasi | 1 | Cek Jira | 5 | Raden Fatir |
-| LAW-8 | Dashboard Admin Verifikasi Advokat | Profil dan Verifikasi | 1 | Cek Jira | 5 | Raden Fatir |
-| LAW-9 | Notifikasi Hasil Verifikasi Advokat | Profil dan Verifikasi | 1 | Cek Jira | 3 | Raden Fatir |
+| LAW-4 | Pengelolaan Profil Masyarakat | Direktori dan Pencarian | 1 | Done (Terverifikasi di Kode) | 3 | foto emas |
+| LAW-5 | Pengelolaan Profil Profesional Advokat | Profil dan Verifikasi | 1 | Done (Terverifikasi di Kode) | 5 | foto emas |
+| LAW-6 | Pengaturan Ketersediaan & Kuota Pro Bono | Layanan Bantuan | 1 | Done (Terverifikasi di Kode) | 5 | foto emas |
+| LAW-7 | Upload Dokumen Legalitas Advokat | Profil dan Verifikasi | 1 | Done (Terverifikasi di Kode) | 5 | Raden Fatir |
+| LAW-8 | Dashboard Admin Verifikasi Advokat | Profil dan Verifikasi | 1 | Done (Terverifikasi di Kode) | 5 | Raden Fatir |
+| LAW-9 | Notifikasi Hasil Verifikasi Advokat | Profil dan Verifikasi | 1 | Done (Terverifikasi di Kode) | 3 | Raden Fatir |
 | LAW-10 | Pengajuan Status Pro Bono oleh Masyarakat | Layanan Bantuan | 1 | Done | 5 | MF |
 | LAW-11 | Pemeriksaan Dokumen Ekonomi oleh Admin | Layanan Bantuan | 1 → 2 | Done | 5 | MF |
 | LAW-12 | Notifikasi Perubahan Status Ekonomi | Layanan Bantuan | 1 → 2 | Done | 3 | MF |
-| LAW-13 | Halaman Beranda Responsif | Direktori dan Pencarian | 1 | Cek Jira | 3 | FI |
+| LAW-13 | Halaman Beranda Responsif | Direktori dan Pencarian | 1 | Done (Terverifikasi di Kode) | 3 | FI |
 | LAW-14 | Direktori Advokat Terverifikasi | Direktori dan Pencarian | 1 → 2 | Done | 5 | FI |
 | LAW-15 | Pencarian, Filter, & Detail Profil Advokat | Direktori dan Pencarian | 1 → 2 | Done | 5 | FI |
 | LAW-16 | Halaman Kamus Hukum & Direktori Peraturan | Profil dan Verifikasi (cek) | 1 → 2 | Done | 5 | DN |
@@ -44,12 +44,11 @@ PIC: inisial avatar (inferensi): Z = Zuhdi, DN = Dylan, MF = Faris, FI = Febriya
 | Kelompok | Item | SP |
 |---|---|---|
 | Sprint 2 (terlihat), semua Done | 18 | 76 |
-| Sprint 1 Done (LAW-1, 2, 3, 10, 18) | 5 | 21 |
-| **Done terlihat** | **23** | **97** |
-| Status belum terlihat (LAW-4, 5, 6, 7, 8, 9, 13) | 7 | 29 |
+| Sprint 1 Done (LAW-1 s.d. LAW-10, LAW-13, LAW-18) | 12 | 50 |
+| **Total terverifikasi di kode** | **30** | **126** |
 
 Sprint 2 menyelesaikan 76 SP, termasuk 28 SP carry-over dari Sprint 1 (LAW-11, 12, 14, 15, 16, 17) dan 48 SP ticket baru (LAW-24 sampai 35).
-LAW-19 sampai 23 tidak terlihat (LAW-21 = epic). Cek isinya di Jira.
+*Catatan sinkronisasi 29 Des 2026:* Modul pada fase F7 (Pengajuan Konsultasi), F8 (Pembayaran Midtrans Snap Sandbox), dan F9 (Beranda & Menu Konsultasi Advokat) sudah terimplementasi penuh dan lulus pengujian otomatis di repo meskipun kode tiket Jira LAW-19 s.d. LAW-23 tidak terlihat di screenshot backlog.
 
 ## Fondasi Aplikasi
 - **LAW-1:** repo, Laravel + Tailwind, struktur MVC + Service Layer, `.env`, aturan branch. Terkait: TR-02, TR-08.
@@ -102,15 +101,15 @@ LAW-19 sampai 23 tidak terlihat (LAW-21 = epic). Cek isinya di Jira.
 | F4 Verifikasi Warga Pro Bono dan Kuota | LAW-6, 10, 11, 12 | |
 | F5 Direktori | LAW-13, 14, 15, 30 | |
 | F6 Edukasi | LAW-16, 17 | |
-| F7 Pengajuan konsultasi | tidak terlihat | Cek LAW-19 sampai 23 |
-| F8 Pembayaran | LAW-35 (E2E), LAW-30 (monitor) | Ticket pembangunan pembayaran tidak terlihat |
-| F9 Beranda dan Konsultasi advokat | tidak terlihat | Cek LAW-19 sampai 23 |
+| F7 Pengajuan konsultasi | Terimplementasi di kode (cek kode tiket LAW-19..23 di Jira) | `KonsultasiController`, `KonsultasiPrasyaratTest`, `KonsultasiAlurLengkapTest` |
+| F8 Pembayaran | LAW-35 (E2E), LAW-30 (monitor) | `PembayaranService`, `PembayaranController`, `PembayaranMidtransTest` |
+| F9 Beranda dan Konsultasi advokat | Terimplementasi di kode (cek kode tiket LAW-19..23 di Jira) | `Advokat\DashboardController`, `Advokat\KuotaController` |
 | F10 Chat | LAW-32, 34 | |
 | F11 Rating | LAW-32 | Digabung dengan chat |
-| F12 Moderasi dan pelaporan | LAW-24, 26, 27, 28 | |
-| F13 QA dan deploy | LAW-25, 29, 31, 35 | Deploy dan dokumentasi pengujian: tidak terlihat |
+| F12 Moderasi dan pelaporan | LAW-24, 26, 27, 28 | Termasuk Dashboard Admin KPI (`/admin`) & Nonaktifkan/Aktifkan pengguna (`/admin/pengguna`) |
+| F13 QA dan deploy | LAW-25, 29, 31, 35 | Termasuk `backup:database`, `backup:restore`, script `scripts/`, template SSL `deploy/nginx-konsulaw-ssl.conf`, dan `docs/panduan_infrastruktur_ssl_backup.md` |
 
 ## Catatan data
-- LAW-16 kini berepik "Profil dan Verifikas..." (sebelumnya "Edukasi dan Infor...") sedangkan LAW-17 tetap Edukasi. Kemungkinan salah parent, cek dan samakan.
-- LAW-4 sampai 9 dan LAW-13 tidak muncul di Sprint 2 dan berstatus "Cek Jira". Commit untuk LAW-4 sampai 9 sudah terlihat di repo. Samakan status Jira dengan kondisi kode.
+- LAW-16 kini berepik "Profil dan Verifikas..." (sebelumnya "Edukasi dan Infor...") sedangkan LAW-17 tetap Edukasi. Kemungkinan salah parent, cek dan samakan di Jira.
+- Status kode LAW-4 s.d. LAW-9 dan LAW-13 sudah diselaraskan menjadi `Done (Terverifikasi di Kode)` berdasarkan audit kode & 200/200 tes otomatis lulus (29 Des 2026); perbarui papan Jira bila status tiket di Jira belum ditutup.
 - Deskripsi ticket baru (LAW-24 sampai 35) diambil dari judul dan dari panel LAW-26. Cek deskripsi aslinya di Jira sebelum dijadikan acuan.

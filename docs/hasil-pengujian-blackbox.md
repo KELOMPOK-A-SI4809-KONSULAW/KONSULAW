@@ -73,3 +73,12 @@ Perintah: `php artisan test`
   - Jalur sukses kartu `4811 1111 1111 1114` (`KSL-4-a20d81daa2cf681c`, `Rp 175.000`, `credit_card`) → webhook `HTTP 200`, pembayaran `lunas`, konsultasi `#4` beralih ke `diajukan`, notifikasi warga terkirim.
   - Jalur ditolak kartu `4911 1111 1111 1113` (`KSL-6-27678010fbc4da52`, `Rp 250.000`, `credit_card`) → webhook `HTTP 200`, pembayaran `gagal`, konsultasi `#6` tetap `menunggu_pembayaran`.
   - Temuan live QA yang ditambal: dukungan `MIDTRANS_SIGNATURE_KEY` (Signature Secret Key terpisah pada Midtrans Sandbox Access Keys terbaru) dengan fallback `MIDTRANS_SERVER_KEY` di `config/midtrans.php` dan `app/Services/PembayaranService.php`.
+
+---
+
+## 5. Pembaruan Verifikasi Otomatis Penuh (29 Desember 2026)
+
+- **Eksekusi `php artisan test`:** **200 passed (`2.126 assertions`), 0 failed** (seluruh suite termasuk `AdminDashboardStatusAkunTest`, `InfrastructureBackupSchedulerTest`, `ProBonoApplicationTest`, `VerifikasiEkonomiAdminTest`, `EdukasiHukumTest`, dan `MobileUiDanKonsistensiBaselineTest`).
+- **`FR-15` & `UC-28` (Manajemen Status Akun Admin):** **Lulus (Automated)** — rute `GET /admin/pengguna` dan `PATCH /admin/pengguna/{id}/status` telah diimplementasikan lengkap dengan modal konfirmasi, pencabutan sesi aktif, larangan menonaktifkan akun admin sendiri, dan notifikasi admin bila akun nonaktif masih memiliki konsultasi berlangsung.
+- **`S14` & `LAW-28` (Dashboard Admin KPI):** **Lulus (Automated)** — `GET /admin` menampilkan 4 kartu KPI tertaut (Advokat pending 3 dokumen, Pro Bono pending, Laporan baru, Pembayaran lunas hari ini).
+- **`NFR-03` & `TR-05` (`LAW-29`):** **Lulus (Automated SQLite & Konfigurasi)** — `php artisan backup:database`, `php artisan backup:restore`, jadwal harian `02:00` WIB, script `scripts/backup-db.sh` & `scripts/restore-db.sh`, serta konfigurasi HTTPS/SSL (`APP_FORCE_HTTPS`, `TRUSTED_PROXIES`, `deploy/nginx-konsulaw-ssl.conf`) telah tersedia dan teruji otomatis (0 pelanggaran foreign key saat restore SQLite). Uji restore langsung pada database MySQL/MariaDB server staging tetap direkomendasikan saat deployment.

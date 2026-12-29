@@ -129,32 +129,29 @@ class VerifikasiEkonomiAdminTest extends TestCase
             ->assertSessionHasErrors('email');
     }
 
-    public function test_login_dan_landing_admin_mengarahkan_ke_halaman_law_11(): void
+    public function test_login_dan_landing_admin_menampilkan_dashboard_kpi_dengan_tautan_law_11(): void
     {
         $admin = $this->buatAdmin([
             'email'    => 'admin-law11@example.test',
             'password' => bcrypt('rahasia123'),
         ]);
 
-        // Login admin mengarahkan ke admin.home, yang lalu mengarahkan ke halaman index LAW-11
+        // Login admin mengarahkan ke Dashboard Admin (/admin) yang menampilkan kartu KPI tertaut ke LAW-11
         $loginRes = $this->post('/login', [
             'email'    => 'admin-law11@example.test',
             'password' => 'rahasia123',
         ]);
         $loginRes->assertRedirect(route('admin.home'));
 
-        $homeRes = $this->get(route('admin.home'));
-        $homeRes->assertRedirect(route('admin.verifikasi-probono.index'));
-
-        $this->followingRedirects()
-            ->get(route('admin.verifikasi-probono.index'))
+        $this->get(route('admin.home'))
             ->assertOk()
-            ->assertSee('Verifikasi Warga')
+            ->assertSee('Dashboard')
+            ->assertSee('Warga Pro Bono Menunggu')
+            ->assertSee(route('admin.verifikasi-probono.index'), false)
             ->assertSee('Selamat datang, Administrator Konsulaw.');
 
         $this->actingAs($admin)
-            ->followingRedirects()
-            ->get(route('admin.home'))
+            ->get(route('admin.verifikasi-probono.index'))
             ->assertOk()
             ->assertSee('Verifikasi Warga');
     }

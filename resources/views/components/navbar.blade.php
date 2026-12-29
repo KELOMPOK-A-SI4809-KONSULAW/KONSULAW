@@ -28,46 +28,46 @@
                 @if(auth()->user()->role === 'admin')
                     {{-- Navigasi khusus Administrator --}}
                     <a
+                        href="{{ route('admin.home') }}"
+                        class="rounded-full px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.home', 'admin.dashboard') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                    >
+                        Dashboard
+                    </a>
+                    <a
                         href="{{ route('admin.verifikasi.index') }}"
-                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.verifikasi.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                        class="rounded-full px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.verifikasi.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >
                         Verifikasi Advokat
                     </a>
                     <a
                         href="{{ route('admin.verifikasi-probono.index') }}"
-                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.verifikasi-probono.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                        class="rounded-full px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.verifikasi-probono.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >
-                        Verifikasi Pro Bono
+                        Pro Bono
                     </a>
                     <a
-                        href="{{ route('admin.edukasi.index') }}"
-                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.edukasi.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                        href="{{ route('admin.kamus.index') }}"
+                        class="rounded-full px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.kamus.*', 'admin.peraturan.*', 'admin.edukasi.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >
-                        Kelola Edukasi
+                        Edukasi
+                    </a>
+                    <a
+                        href="{{ route('admin.pengguna.index') }}"
+                        class="rounded-full px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.pengguna.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
+                    >
+                        Pengguna
                     </a>
                     <a
                         href="{{ route('admin.laporan.index') }}"
                         class="rounded-full px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.laporan.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >
-                        Laporan &amp; Moderasi
+                        Laporan
                     </a>
                     <a
                         href="{{ route('admin.transaksi.index') }}"
                         class="rounded-full px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('admin.transaksi.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
                     >
                         Transaksi
-                    </a>
-                    <a
-                        href="{{ route('kamus.index') }}"
-                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->routeIs('kamus.*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
-                    >
-                        Kamus Hukum
-                    </a>
-                    <a
-                        href="{{ route('admin.profil.edit') }}"
-                        class="rounded-full px-4 py-2 text-sm font-semibold transition {{ request()->is('admin/profil*') ? 'text-accent bg-accent-soft' : 'text-ink-soft hover:text-accent hover:bg-white/60' }}"
-                    >
-                        Profil Admin
                     </a>
                 @elseif(auth()->user()->role === 'advokat')
                     {{-- Navigasi khusus Advokat --}}

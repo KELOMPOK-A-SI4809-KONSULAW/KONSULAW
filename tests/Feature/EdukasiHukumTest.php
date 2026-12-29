@@ -310,4 +310,60 @@ class EdukasiHukumTest extends TestCase
 
         $this->assertDatabaseCount('peraturan', 0);
     }
+
+    public function test_rute_terpisah_peraturan_publik_dan_admin_kamus_serta_peraturan_berfungsi(): void
+    {
+        $admin = $this->buatAdmin();
+        $perdata = BidangHukum::create(['nama' => 'Perdata']);
+
+        Peraturan::create([
+            'bidang_hukum_id' => $perdata->id,
+            'nomor_tahun' => 'UU No. 16 Tahun 2011',
+            'judul' => 'Bantuan Hukum',
+            'ringkasan_awam' => 'Menjamin bantuan hukum gratis bagi masyarakat tidak mampu.',
+        ]);
+
+        // Publik /peraturan & alias /kamus
+        $this->get(route('peraturan.index'))
+            ->assertOk()
+            ->assertSee('Daftar')
+            ->assertSee('UU No. 16 Tahun 2011')
+            ->assertSee('Bantuan Hukum');
+
+        $this->get('/kamus?q=Somasi')
+            ->assertRedirect(route('kamus.index', ['q' => 'Somasi']));
+
+        // Admin terpisah /admin/kamus & /admin/peraturan
+        $this->actingAs($admin)
+            ->get(route('admin.kamus.index'))
+            ->assertOk()
+            ->assertSee('Kamus Hukum');
+
+        $this->actingAs($admin)
+            ->post(route('admin.kamus.store'), [
+                'istilah' => 'Mediasi',
+                'bidang_hukum_id' => $perdata->id,
+                'arti_awam' => 'Penyelesaian sengketa melalui perundingan yang dibantu pihak netral.',
+            ])
+            ->assertRedirect(route('admin.kamus.index'))
+            ->assertSessionHas('success');
+
+        $this->actingAs($admin)
+            ->get(route('admin.peraturan.index'))
+            ->assertOk()
+            ->assertSee('UU No. 16 Tahun 2011');
+
+        $this->actingAs($admin)
+            ->post(route('admin.peraturan.store'), [
+                'nomor_tahun' => 'UU No. 30 Tahun 1999',
+                'judul' => 'Arbitrase dan Alternatif Penyelesaian Sengketa',
+                'bidang_hukum_id' => $perdata->id,
+                'ringkasan_awam' => 'Mengatur penyelesaian sengketa perdata di luar pengadilan umum.',
+            ])
+            ->assertRedirect(route('admin.peraturan.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('kamus_hukum', ['istilah' => 'Mediasi']);
+        $this->assertDatabaseHas('peraturan', ['nomor_tahun' => 'UU No. 30 Tahun 1999']);
+    }
 }

@@ -134,6 +134,11 @@
                     </a>
                 </div>
 
+                {{-- Skeleton Loading Chat (tampil saat sinkronisasi pesan — baselineui.md §7) --}}
+                <div id="chat-skeleton-loading" class="hidden">
+                    <x-skeleton variant="chat" :count="3" />
+                </div>
+
                 {{-- Pesan-Pesan Percakapan --}}
                 @foreach ($pesanList as $pesan)
                     @php

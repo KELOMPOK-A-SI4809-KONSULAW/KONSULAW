@@ -56,6 +56,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Force HTTPS Scheme (TR-05)
+    |--------------------------------------------------------------------------
+    |
+    | Aktifkan di server produksi (APP_FORCE_HTTPS=true) agar seluruh URL aset
+    | dan tautan yang dihasilkan aplikasi selalu memakai skema HTTPS.
+    |
+    */
+
+    'force_https' => (bool) env('APP_FORCE_HTTPS', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |
