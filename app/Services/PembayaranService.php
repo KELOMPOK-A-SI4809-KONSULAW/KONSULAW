@@ -29,6 +29,10 @@ class PembayaranService
 
     private function pastikanKonsultasiBisaDibayar(Konsultasi $konsultasi): void
     {
+        if ($konsultasi->batas_bayar !== null && $konsultasi->batas_bayar->isPast()) {
+            throw new DomainException('Batas waktu pembayaran konsultasi ini telah berakhir.');
+        }
+
         if ($konsultasi->jenis_layanan === 'reguler'
             && $konsultasi->status === 'menunggu_pembayaran'
             && (int) $konsultasi->tarif > 0) {
