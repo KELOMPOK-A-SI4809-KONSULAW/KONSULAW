@@ -556,15 +556,27 @@ class KonsultasiController extends Controller
         }
 
         $item = $lampiran[$index];
-        $disk = Storage::disk('private')->exists($item['path'])
+        $path = is_array($item) ? (string) ($item['path'] ?? '') : '';
+        if ($path === '') {
+            return back()->with('error', 'Berkas lampiran tidak ditemukan.');
+        }
+
+        $disk = Storage::disk('private')->exists($path)
             ? Storage::disk('private')
-            : (Storage::disk('local')->exists($item['path']) ? Storage::disk('local') : null);
+            : (Storage::disk('local')->exists($path) ? Storage::disk('local') : null);
 
         if (! $disk) {
             return back()->with('error', 'Berkas fisik tidak ditemukan di server.');
         }
 
-        return response()->download($disk->path($item['path']), $item['nama_asli'] ?? 'Lampiran_Kasus');
+        $namaAsli = basename(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, (string) ($item['nama_asli'] ?? '')));
+        $namaUnduh = $namaAsli !== '' && $namaAsli !== '.' && $namaAsli !== '..'
+            ? $namaAsli
+            : 'Lampiran_Kasus';
+
+        return response()->download($disk->path($path), $namaUnduh, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**
