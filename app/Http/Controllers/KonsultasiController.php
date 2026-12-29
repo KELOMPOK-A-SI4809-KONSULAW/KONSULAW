@@ -458,7 +458,15 @@ class KonsultasiController extends Controller
         }
 
         $konsultasi->update(['status' => 'selesai', 'selesai_at' => now()]);
-        $this->notifikasiService->kirim($konsultasi->masyarakat, 'konsultasi_selesai', 'Konsultasi Selesai', 'Konsultasi Anda selesai. Silakan berikan rating dan ulasan.', route('konsultasi.show', $konsultasi->id));
+        if ($konsultasi->masyarakat) {
+            $this->notifikasiService->kirim(
+                $konsultasi->masyarakat,
+                'konsultasi_selesai',
+                'Konsultasi Selesai',
+                'Konsultasi Anda selesai. Silakan berikan rating dan ulasan.',
+                route('konsultasi.show', $konsultasi->id)
+            );
+        }
 
         return redirect()->route('konsultasi.show', $konsultasi->id)
             ->with('success', 'Sesi konsultasi hukum telah resmi diselesaikan. Terima kasih atas kerja sama Anda.');
