@@ -291,8 +291,8 @@ class ProfilAdvokatService
 
     public function perbaruiKuotaProBono(User $user, int $kuotaBaru): ?int
     {
-        $terpakai = (int) ($user->profilAdvokat?->kuota_terpakai ?? 0);
-        if ($kuotaBaru < $terpakai) {
+        $terpakai = max(0, (int) ($user->profilAdvokat?->kuota_terpakai ?? 0));
+        if ($kuotaBaru < 0 || $kuotaBaru < $terpakai) {
             return $terpakai;
         }
 
