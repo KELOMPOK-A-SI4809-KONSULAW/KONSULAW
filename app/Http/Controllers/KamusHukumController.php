@@ -20,10 +20,7 @@ class KamusHukumController extends Controller
     public function index(Request $request): View
     {
         $data = $this->edukasiService->ambilDataPublik(
-            $request->query('q'),
-            $request->query('bidang'),
-            $request->query('kategori', 'semua'),
-            $request->query('huruf')
+            $request->only(['q', 'bidang', 'kategori', 'huruf'])
         );
 
         return view('kamus.index', $data);

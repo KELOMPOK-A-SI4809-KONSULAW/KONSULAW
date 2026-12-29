@@ -44,4 +44,19 @@ class KamusHukum extends Model
                 ->orWhere('contoh', 'like', '%' . $kataKunci . '%');
         });
     }
+
+    /**
+     * Mengonversi model menjadi objek tampilan publik yang ringkas (LAW-16).
+     */
+    public function toPublikObject(): object
+    {
+        return (object) [
+            'id' => $this->id,
+            'istilah' => $this->istilah,
+            'arti_awam' => $this->arti_awam,
+            'contoh' => $this->contoh,
+            'bidang_nama' => $this->bidangHukum?->nama ?? 'Umum',
+            'updated_at' => $this->updated_at,
+        ];
+    }
 }

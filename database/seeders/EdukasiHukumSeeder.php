@@ -7,6 +7,7 @@ use App\Models\KamusHukum;
 use App\Models\Peraturan;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 
 class EdukasiHukumSeeder extends Seeder
@@ -75,6 +76,99 @@ class EdukasiHukumSeeder extends Seeder
         }
 
         return null;
+    }
+
+    /**
+     * Mengembalikan daftar istilah kamus bawaan dalam bentuk koleksi objek publik.
+     *
+     * @return Collection<int, object>
+     */
+    public static function defaultKamusObjects(): Collection
+    {
+        return collect(self::defaultKamus())->map(fn (array $item): object => (object) [
+            'id' => $item['id'],
+            'istilah' => $item['istilah'],
+            'arti_awam' => $item['arti_awam'],
+            'contoh' => $item['contoh'],
+            'bidang_nama' => $item['bidang'],
+            'updated_at' => null,
+        ]);
+    }
+
+    /**
+     * Mengembalikan daftar peraturan bawaan dalam bentuk koleksi objek publik.
+     *
+     * @return Collection<int, object>
+     */
+    public static function defaultPeraturanObjects(): Collection
+    {
+        return collect(self::defaultPeraturan())->map(fn (array $item): object => (object) [
+            'id' => $item['id'],
+            'judul' => $item['judul'],
+            'nomor_tahun' => $item['nomor_tahun'],
+            'ringkasan_awam' => $item['ringkasan_awam'],
+            'bidang_nama' => $item['bidang'],
+            'file_pdf_path' => $item['file_pdf_path'],
+            'punya_pdf_upload' => false,
+            'updated_at' => null,
+        ]);
+    }
+
+    /**
+     * Menyaring istilah kamus bawaan berdasarkan kriteria filter publik.
+     *
+     * @return Collection<int, object>
+     */
+    public static function saringKamusFallback(object $kriteria): Collection
+    {
+        $hasil = self::defaultKamusObjects()->filter(function (object $item) use ($kriteria): bool {
+            if ($kriteria->bidangFilter !== '' && mb_strtolower($item->bidang_nama) !== mb_strtolower($kriteria->bidangFilter)) {
+                return false;
+            }
+            if ($kriteria->huruf !== '' && strtoupper(mb_substr(trim($item->istilah), 0, 1)) !== $kriteria->huruf) {
+                return false;
+            }
+            if ($kriteria->kataKunci !== '') {
+                $teks = $item->istilah . ' ' . $item->arti_awam . ' ' . ($item->contoh ?? '') . ' ' . $item->bidang_nama;
+
+                return mb_stripos($teks, $kriteria->kataKunci) !== false;
+            }
+
+            return true;
+        });
+
+        return $hasil->sortBy('istilah')->values();
+    }
+
+    /**
+     * Menyaring direktori peraturan bawaan berdasarkan kriteria filter publik.
+     *
+     * @return Collection<int, object>
+     */
+    public static function saringPeraturanFallback(object $kriteria): Collection
+    {
+        $hasil = self::defaultPeraturanObjects()->filter(function (object $item) use ($kriteria): bool {
+            if ($kriteria->bidangFilter !== '' && mb_strtolower($item->bidang_nama) !== mb_strtolower($kriteria->bidangFilter)) {
+                return false;
+            }
+            if ($kriteria->kataKunci !== '') {
+                $teks = $item->nomor_tahun . ' ' . $item->judul . ' ' . $item->ringkasan_awam . ' ' . $item->bidang_nama;
+
+                return mb_stripos($teks, $kriteria->kataKunci) !== false;
+            }
+
+            return true;
+        });
+
+        return $hasil->values();
+    }
+
+    /**
+     * Mencari satu objek peraturan bawaan berdasarkan ID untuk fallback PDF.
+     */
+    public static function cariPeraturanFallback(int $id): ?object
+    {
+        return self::defaultPeraturanObjects()->firstWhere('id', $id);
     }
 
     /**
