@@ -101,8 +101,14 @@ class ProfilAdvokatService
     public function simpanDataProfesional(User $user, array $validated): bool
     {
         $profil = $user->profilAdvokat;
-        $noKta = (string) ($validated['no_kta'] ?? '');
-        $noBas = (string) ($validated['no_bas'] ?? '');
+        $noKta = trim((string) ($validated['no_kta'] ?? ''));
+        $noBas = trim((string) ($validated['no_bas'] ?? ''));
+        $biografi = isset($validated['biografi']) && trim((string) $validated['biografi']) !== ''
+            ? trim((string) $validated['biografi'])
+            : null;
+        $namaOrganisasi = isset($validated['nama_organisasi']) && trim((string) $validated['nama_organisasi']) !== ''
+            ? trim((string) $validated['nama_organisasi'])
+            : null;
         $kredensialBerubah = $profil
             && $profil->isTerverifikasi()
             && ($profil->no_kta !== $noKta || $profil->no_bas !== $noBas);
@@ -112,8 +118,8 @@ class ProfilAdvokatService
             'no_lisensi' => $noKta,
             'no_bas' => $noBas,
             'pengalaman' => ($validated['pengalaman'] ?? 0) . ' tahun',
-            'biografi' => $validated['biografi'] ?? null,
-            'nama_organisasi' => $validated['nama_organisasi'] ?? null,
+            'biografi' => $biografi,
+            'nama_organisasi' => $namaOrganisasi,
         ];
 
         if ($kredensialBerubah) {
